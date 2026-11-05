@@ -7,7 +7,57 @@ export interface MembershipLifecycleLike {
 
 export type NormalizedProjectRole = 'owner' | 'member';
 
+export interface ProjectOwnerState {
+  ownerUserId: string | null;
+  valid: boolean;
+  source: 'project' | 'legacy' | 'invalid';
+}
+
 type Query = Record<string, unknown>;
+
+export function getStoredProjectOwnerId(project: { owner_user_id?: unknown }): string | null {
+  return typeof project.owner_user_id === 'string' && project.owner_user_id
+    ? project.owner_user_id
+    : null;
+}
+
+/**
+ * Resolve the owner (组长) of many topics at once. A stored `owner_user_id`
+ * wins; legacy topics predate it and fall back to their single active member
+ * whose stored role is 'owner'. None or several such members leave the owner
+ * unknown and the state invalid. `activeMemberships` must hold active rows
+ * only; rows of other topics and non-owner rows are ignored.
+ * 批量解析组长：优先 owner_user_id；旧课题回退到唯一的 owner 角色有效成员，否则视为无效。
+ */
+export function resolveProjectOwnerStates(
+  projects: Array<{ id: string; owner_user_id?: unknown }>,
+  activeMemberships: Array<{ project_id: string; user_id: string; role?: unknown }>
+): Map<string, ProjectOwnerState> {
+  const legacyOwnerIds = new Map<string, Set<string>>();
+  for (const membership of activeMemberships) {
+    if (membership.role !== 'owner' || !membership.user_id) {
+      continue;
+    }
+    const ownerIds = legacyOwnerIds.get(membership.project_id) ?? new Set<string>();
+    ownerIds.add(membership.user_id);
+    legacyOwnerIds.set(membership.project_id, ownerIds);
+  }
+
+  return new Map(projects.map((project): [string, ProjectOwnerState] => {
+    const storedOwnerId = getStoredProjectOwnerId(project);
+    if (storedOwnerId) {
+      return [project.id, { ownerUserId: storedOwnerId, valid: true, source: 'project' }];
+    }
+
+    const legacyOwners = [...(legacyOwnerIds.get(project.id) ?? [])];
+    return [
+      project.id,
+      legacyOwners.length === 1
+        ? { ownerUserId: legacyOwners[0], valid: true, source: 'legacy' }
+        : { ownerUserId: null, valid: false, source: 'invalid' },
+    ];
+  }));
+}
 
 /**
  * Order members by role priority, then by earliest join time.

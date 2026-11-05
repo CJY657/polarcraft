@@ -6,7 +6,8 @@
 import { Request, Response } from "express";
 import { ProfileModel } from "../models/profile.model.js";
 import { ResearchModel } from "../models/research.model.js";
-import { TopicReferenceService, omitReferencedProjectIds } from "../services/topic-reference.service.js";
+import { TopicReferenceService } from "../services/topic-reference.service.js";
+import { TopicViewService } from "../services/topic-view.service.js";
 import { logger } from "../utils/logger.js";
 
 /**
@@ -231,8 +232,11 @@ export class ProfileController {
         }
       }
 
-      const projects = await ProfileModel.getPublicProjects(filters, userId);
-      res.json({ success: true, data: projects.map(omitReferencedProjectIds) });
+      const projects = await TopicViewService.listPublicProjects(filters, {
+        userId,
+        role: req.user?.role ?? "user",
+      });
+      res.json({ success: true, data: projects });
     } catch (error) {
       sendServerError(res, error, "Get public projects error:", "获取公开项目失败");
     }
@@ -248,9 +252,12 @@ export class ProfileController {
       const { id } = req.params;
       const userId = req.user?.sub;
 
-      const project = await ProfileModel.getPublicProjectById(id, userId);
+      const result = await TopicViewService.getPublicDetail(id, {
+        userId,
+        role: req.user?.role ?? "user",
+      });
 
-      if (!project) {
+      if (!result.ok) {
         res.status(404).json({
           success: false,
           error: { code: "PROJECT_NOT_FOUND", message: "公开课题不存在或暂未开放" },
@@ -258,20 +265,7 @@ export class ProfileController {
         return;
       }
 
-      // The raw target ids stay server-side: their count alone would tell an
-      // outsider how many topics they are not allowed to see.
-      // 原始引用 id 不下发：其数量本身就会暴露不可见课题的存在。
-      const { referenced_project_ids: referencedProjectIds, ...publicProject } = project;
-      res.json({
-        success: true,
-        data: {
-          ...publicProject,
-          references: await TopicReferenceService.resolveReferences(referencedProjectIds, {
-            userId,
-            role: req.user?.role ?? "user",
-          }),
-        },
-      });
+      res.json({ success: true, data: result.view });
     } catch (error) {
       sendServerError(res, error, "Get public project error:", "获取公开项目详情失败");
     }

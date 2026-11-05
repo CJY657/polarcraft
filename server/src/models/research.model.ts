@@ -13,6 +13,7 @@ import {
   buildInactiveMembershipFilter,
   compareMembersByRoleThenJoinedAt,
   isMembershipActive,
+  resolveProjectOwnerStates,
 } from './research-membership.util.js';
 import { getProjectCoverImageMap } from './research-cover.util.js';
 import {
@@ -220,12 +221,6 @@ export interface PendingLeadershipTransfer {
   expires_at: Date;
 }
 
-export interface ProjectOwnerState {
-  ownerUserId: string | null;
-  valid: boolean;
-  source: 'project' | 'legacy' | 'invalid';
-}
-
 export interface ProjectMemberRemovalResult {
   removed: boolean;
   ownerConflict: boolean;
@@ -364,28 +359,10 @@ export class ResearchModel {
 
     const memberCountMap = new Map<string, number>();
     const canvasCountMap = new Map<string, number>();
-    const ownerUserIdMap = new Map<string, string>();
-    const legacyOwnerIdsByProject = new Map<string, string[]>();
+    const ownerStates = resolveProjectOwnerStates(projects, members);
 
     for (const member of members) {
       memberCountMap.set(member.project_id, (memberCountMap.get(member.project_id) ?? 0) + 1);
-      if (member.role === 'owner') {
-        const ownerIds = legacyOwnerIdsByProject.get(member.project_id) ?? [];
-        ownerIds.push(member.user_id);
-        legacyOwnerIdsByProject.set(member.project_id, ownerIds);
-      }
-    }
-
-    for (const project of projects) {
-      if (typeof project.owner_user_id === 'string' && project.owner_user_id) {
-        ownerUserIdMap.set(project.id, project.owner_user_id);
-        continue;
-      }
-
-      const legacyOwnerIds = legacyOwnerIdsByProject.get(project.id) ?? [];
-      if (legacyOwnerIds.length === 1) {
-        ownerUserIdMap.set(project.id, legacyOwnerIds[0]);
-      }
     }
 
     for (const canvas of canvases) {
@@ -397,13 +374,15 @@ export class ResearchModel {
         pending_leadership_transfer: _pendingLeadershipTransfer,
         ...projectListItem
       } = project;
+      const ownerUserId = ownerStates.get(project.id)?.ownerUserId ?? null;
       return decorateResearchProject({
         ...projectListItem,
+        owner_user_id: ownerUserId,
         cover_image: coverMap.get(project.id) ?? null,
         member_count: memberCountMap.get(project.id) ?? 0,
         canvas_count: canvasCountMap.get(project.id) ?? 0,
         current_user_role: memberships.some((membership) => membership.project_id === project.id)
-          ? ownerUserIdMap.get(project.id) === userId ? 'owner' : 'member'
+          ? ownerUserId === userId ? 'owner' : 'member'
           : null,
       });
     });
@@ -1238,12 +1217,10 @@ export class ResearchModel {
         { projection: { _id: 0, owner_user_id: 1 } }
       )
     );
-    const legacyOwnerIds = members
-      .filter((member) => member.role === 'owner')
-      .map((member) => member.user_id);
-    const ownerUserId = typeof project?.owner_user_id === 'string' && project.owner_user_id
-      ? project.owner_user_id
-      : legacyOwnerIds.length === 1 ? legacyOwnerIds[0] : null;
+    const ownerUserId = resolveProjectOwnerStates(
+      [{ id: projectId, owner_user_id: project?.owner_user_id }],
+      members
+    ).get(projectId)?.ownerUserId ?? null;
     const normalizedMembers = members
       .map((member) => normalizeMembershipRecord({
         ...member,
@@ -1274,18 +1251,22 @@ export class ResearchModel {
     return [...new Set(members.map((member) => member.user_id).filter(Boolean))];
   }
 
-  static async getLegacyProjectOwnerState(projectId: string): Promise<ProjectOwnerState> {
+  /**
+   * Active members stored with role 'owner' — the legacy owner candidates.
+   * Who actually owns the topic is decided by resolveProjectOwnerStates.
+   * 读取 owner 角色的有效成员（旧版组长候选）；组长判定见 resolveProjectOwnerStates。
+   */
+  static async getActiveOwnerMemberships(
+    projectId: string
+  ): Promise<Array<{ project_id: string; user_id: string; role: 'owner' }>> {
     const legacyOwners = normalizeDocuments<{ user_id: string }>(
       await projectMembersCollection()
         .find(buildActiveMembershipFilter({ project_id: projectId, role: 'owner' }))
         .project({ _id: 0, user_id: 1 })
         .toArray()
     );
-    const ownerUserIds = [...new Set(legacyOwners.map((member) => member.user_id).filter(Boolean))];
 
-    return ownerUserIds.length === 1
-      ? { ownerUserId: ownerUserIds[0], valid: true, source: 'legacy' }
-      : { ownerUserId: null, valid: false, source: 'invalid' };
+    return legacyOwners.map((member) => ({ project_id: projectId, user_id: member.user_id, role: 'owner' }));
   }
 
   static async replacePendingLeadershipTransfer(

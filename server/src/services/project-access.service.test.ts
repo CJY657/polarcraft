@@ -4,7 +4,7 @@ const { mockResearchModel, mockProfileModel } = vi.hoisted(() => ({
   mockResearchModel: {
     getProjectById: vi.fn(),
     getActiveProjectMembership: vi.fn(),
-    getLegacyProjectOwnerState: vi.fn(),
+    getActiveOwnerMemberships: vi.fn(),
     setLegacyProjectVisibility: vi.fn(),
   },
   mockProfileModel: {
@@ -34,11 +34,7 @@ describe('ProjectAccessService.getProjectAccess', () => {
       owner_user_id: 'owner-1',
     });
     mockResearchModel.getActiveProjectMembership.mockResolvedValue(null);
-    mockResearchModel.getLegacyProjectOwnerState.mockResolvedValue({
-      ownerUserId: 'owner-1',
-      valid: true,
-      source: 'legacy',
-    });
+    mockResearchModel.getActiveOwnerMemberships.mockResolvedValue([]);
   });
 
   it('denies everything when the project does not exist', async () => {
@@ -184,11 +180,10 @@ describe('ProjectAccessService.getProjectAccess', () => {
       id: 'project-1',
       visibility: 'private',
     });
-    mockResearchModel.getLegacyProjectOwnerState.mockResolvedValue({
-      ownerUserId: null,
-      valid: false,
-      source: 'invalid',
-    });
+    mockResearchModel.getActiveOwnerMemberships.mockResolvedValue([
+      { project_id: 'project-1', user_id: 'owner-1', role: 'owner' },
+      { project_id: 'project-1', user_id: 'owner-2', role: 'owner' },
+    ]);
     mockResearchModel.getActiveProjectMembership.mockResolvedValue({
       user_id: 'owner-1',
       role: 'owner',
@@ -202,6 +197,35 @@ describe('ProjectAccessService.getProjectAccess', () => {
       role: 'member',
       canManage: false,
     }));
+  });
+
+  it('resolves a legacy owner from its single owner-role membership', async () => {
+    mockResearchModel.getProjectById.mockResolvedValue({
+      id: 'project-1',
+      visibility: 'private',
+    });
+    mockResearchModel.getActiveOwnerMemberships.mockResolvedValue([
+      { project_id: 'project-1', user_id: 'owner-1', role: 'owner' },
+    ]);
+    mockResearchModel.getActiveProjectMembership.mockResolvedValue({
+      user_id: 'owner-1',
+      role: 'owner',
+    });
+
+    const access = await ProjectAccessService.getProjectAccess('project-1', 'owner-1', 'user');
+
+    expect(access).toEqual(expect.objectContaining({
+      ownerUserId: 'owner-1',
+      ownerStateValid: true,
+      role: 'owner',
+      canManage: true,
+    }));
+  });
+
+  it('does not look up legacy owners when the owner is stored', async () => {
+    await ProjectAccessService.getProjectAccess('project-1', 'owner-1', 'user');
+
+    expect(mockResearchModel.getActiveOwnerMemberships).not.toHaveBeenCalled();
   });
 
   it('skips the membership lookup for anonymous callers', async () => {

@@ -16,6 +16,7 @@ import {
   buildActiveMembershipFilter,
   compareMembersByRoleThenJoinedAt,
   normalizeProjectRole,
+  resolveProjectOwnerStates,
 } from './research-membership.util.js';
 import { getProjectCoverImageMap } from './research-cover.util.js';
 import { decorateResearchProject } from './research-project.util.js';
@@ -125,6 +126,7 @@ async function enrichPublicProjects(
   const userMap = await getUserIdentityMap(members.map((member) => member.user_id));
 
   const settingsMap = new Map(settings.map((item) => [item.project_id, item]));
+  const ownerStates = resolveProjectOwnerStates(projects, members);
   const membersByProject = new Map<string, any[]>();
   const pendingProjectIds = new Set(pendingApplications.map((application) => application.project_id));
 
@@ -137,12 +139,7 @@ async function enrichPublicProjects(
   return projects.map((project) => {
     const setting = settingsMap.get(project.id);
     const storedProjectMembers = membersByProject.get(project.id) || [];
-    const legacyOwnerIds = storedProjectMembers
-      .filter((member) => member.role === 'owner')
-      .map((member) => member.user_id);
-    const ownerUserId = typeof project.owner_user_id === 'string' && project.owner_user_id
-      ? project.owner_user_id
-      : legacyOwnerIds.length === 1 ? legacyOwnerIds[0] : null;
+    const ownerUserId = ownerStates.get(project.id)?.ownerUserId ?? null;
     const projectMembers = storedProjectMembers
       .map((member) => ({
         ...member,

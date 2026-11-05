@@ -12,6 +12,10 @@
 
 import { ResearchModel, type ResearchProjectRole } from '../models/research.model.js';
 import { ProfileModel } from '../models/profile.model.js';
+import {
+  getStoredProjectOwnerId,
+  resolveProjectOwnerStates,
+} from '../models/research-membership.util.js';
 import type {
   CreateProjectSettingsInput,
   ProjectVisibility,
@@ -66,12 +70,11 @@ export class ProjectAccessService {
     const membership = userId
       ? await ResearchModel.getActiveProjectMembership(projectId, userId)
       : null;
-    const storedOwnerUserId = typeof project.owner_user_id === 'string' && project.owner_user_id
-      ? project.owner_user_id
-      : null;
-    const ownerState = storedOwnerUserId
-      ? { ownerUserId: storedOwnerUserId, valid: true }
-      : await ResearchModel.getLegacyProjectOwnerState(projectId);
+    // Legacy candidates only matter without a stored owner; skip the query otherwise.
+    const legacyOwnerMemberships = getStoredProjectOwnerId(project)
+      ? []
+      : await ResearchModel.getActiveOwnerMemberships(projectId);
+    const ownerState = resolveProjectOwnerStates([project], legacyOwnerMemberships).get(project.id)!;
     const role = membership
       ? ownerState.ownerUserId === membership.user_id ? 'owner' : 'member'
       : null;

@@ -437,6 +437,9 @@ async function createCollectionIndexes(
 
 export interface ConnectDatabaseOptions {
   ensureIndexes?: boolean;
+  /** Overrides the configured server, e.g. an in-memory server in tests. */
+  uri?: string;
+  dbName?: string;
 }
 
 export async function connectDatabase(
@@ -451,12 +454,12 @@ export async function connectDatabase(
     return database;
   }
 
-  client = new MongoClient(config.database.uri, {
+  client = new MongoClient(options.uri ?? config.database.uri, {
     maxPoolSize: config.database.maxPoolSize,
   });
 
   await client.connect();
-  database = client.db(config.database.name);
+  database = client.db(options.dbName ?? config.database.name);
 
   if (shouldEnsureIndexes) {
     await ensureIndexes(database);

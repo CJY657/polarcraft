@@ -29,7 +29,13 @@ import {
   ProjectAccessService,
   type ProjectAccessLevel,
 } from '../services/project-access.service.js';
-import { TopicReferenceService, omitReferencedProjectIds } from '../services/topic-reference.service.js';
+import {
+  clearExpiredLeadershipTransfer,
+  deleteLeadershipTransferInvitation,
+  getPendingLeadershipTransfer,
+} from '../services/leadership-transfer.service.js';
+import { TopicReferenceService } from '../services/topic-reference.service.js';
+import { TopicViewService, type TopicDenial } from '../services/topic-view.service.js';
 import {
   RESEARCH_AGENT_SYSTEM_PROMPT,
   ResearchAgentDisabledError,
@@ -82,55 +88,6 @@ const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   relay_open: '接力开放',
   archived: '已归档',
 };
-
-function getPendingLeadershipTransfer(project: any): PendingLeadershipTransfer | null {
-  const pending = project?.pending_leadership_transfer;
-  if (
-    !pending
-    || typeof pending.id !== 'string'
-    || typeof pending.outgoing_owner_user_id !== 'string'
-    || typeof pending.nominee_user_id !== 'string'
-    || typeof pending.initiated_by_user_id !== 'string'
-    || typeof pending.invitation_notification_id !== 'string'
-  ) {
-    return null;
-  }
-  return pending as PendingLeadershipTransfer;
-}
-
-function isLeadershipTransferExpired(
-  transfer: PendingLeadershipTransfer,
-  now: Date = new Date()
-): boolean {
-  const expiresAt = new Date(transfer.expires_at).getTime();
-  return !Number.isFinite(expiresAt) || expiresAt <= now.getTime();
-}
-
-async function deleteLeadershipTransferInvitation(
-  transfer: PendingLeadershipTransfer | null | undefined
-): Promise<void> {
-  if (!transfer?.invitation_notification_id) {
-    return;
-  }
-  await NotificationModel.deleteNotification(
-    transfer.invitation_notification_id,
-    transfer.nominee_user_id
-  );
-}
-
-async function clearExpiredLeadershipTransfer(
-  projectId: string,
-  transfer: PendingLeadershipTransfer,
-  now: Date = new Date()
-): Promise<boolean> {
-  if (!isLeadershipTransferExpired(transfer, now)) {
-    return false;
-  }
-
-  const cleared = await ResearchModel.clearExpiredLeadershipTransfer(projectId, transfer.id, now);
-  await deleteLeadershipTransferInvitation(cleared);
-  return true;
-}
 
 async function notifyLeadershipTransferResolution({
   transfer,
@@ -617,6 +574,25 @@ async function notifyApplicationResult({
   });
 }
 
+function topicViewerOf(req: Request) {
+  return { userId: req.user!.sub, role: req.user!.role };
+}
+
+function sendTopicDenial(res: Response, denial: TopicDenial, forbiddenMessage: string) {
+  return denial === 'not_found'
+    ? res.error('项目未找到', 'PROJECT_NOT_FOUND', 404)
+    : res.error(forbiddenMessage, 'FORBIDDEN', 403);
+}
+
+/**
+ * The detail a writer gets back after creating or editing a topic. They can
+ * always read it, so a denial here only means the topic vanished meanwhile.
+ */
+async function getWrittenTopicDetail(req: Request, projectId: string) {
+  const result = await TopicViewService.getDetail(projectId, topicViewerOf(req));
+  return result.ok ? result.view : null;
+}
+
 /**
  * HTTP adapter over ProjectAccessService: resolves the access decision and
  * maps a denial onto the matching response. The policy itself lives in the
@@ -735,8 +711,7 @@ export class ResearchController {
    * 获取用户的项目列表
    */
   static getUserProjects = asyncHandler(async (req: Request, res: Response) => {
-    const projects = await ResearchModel.getUserProjects(req.user!.sub, req.user!.role);
-    res.success(projects.map(omitReferencedProjectIds));
+    res.success(await TopicViewService.listMyProjects(topicViewerOf(req)));
   });
 
   /**
@@ -744,77 +719,11 @@ export class ResearchController {
    * 获取项目详情
    */
   static getProject = asyncHandler(async (req: Request, res: Response) => {
-    const { id } = req.params;
-    const access = await ensureProjectAccess(
-      res,
-      id,
-      req.user!.sub,
-      req.user!.role,
-      'read',
-      '你只能查看公开课题或已加入的课题'
-    );
-    if (!access) {
-      return;
+    const result = await TopicViewService.getDetail(req.params.id, topicViewerOf(req));
+    if (!result.ok) {
+      return sendTopicDenial(res, result.denial, '你只能查看公开课题或已加入的课题');
     }
-
-    let pendingLeadershipTransfer = getPendingLeadershipTransfer(access.project);
-    if (
-      pendingLeadershipTransfer
-      && await clearExpiredLeadershipTransfer(id, pendingLeadershipTransfer)
-    ) {
-      pendingLeadershipTransfer = null;
-    }
-
-    // Get members
-    const [members, formerMembers, pendingApplication] = await Promise.all([
-      ResearchModel.getProjectMembers(id),
-      access.canManage ? ResearchModel.getFormerProjectMembers(id) : Promise.resolve(undefined),
-      ProfileModel.getPendingApplication(id, req.user!.sub),
-    ]);
-    const isActiveNominee = Boolean(
-      pendingLeadershipTransfer
-      && access.membership
-      && req.user!.sub === pendingLeadershipTransfer.nominee_user_id
-    );
-    const canViewLeadershipTransfer = Boolean(
-      pendingLeadershipTransfer
-      && (
-        req.user!.role === 'admin'
-        || req.user!.sub === access.ownerUserId
-        || isActiveNominee
-      )
-    );
-    const leadershipTransferView = canViewLeadershipTransfer && pendingLeadershipTransfer
-      ? {
-          ...(await ResearchModel.getLeadershipTransferIdentityView(pendingLeadershipTransfer)),
-          can_accept: isActiveNominee,
-          can_decline: isActiveNominee,
-          can_cancel: req.user!.role === 'admin' || req.user!.sub === access.ownerUserId,
-          can_replace: req.user!.role === 'admin' || req.user!.sub === access.ownerUserId,
-        }
-      : null;
-    const {
-      pending_leadership_transfer: _storedLeadershipTransfer,
-      // Resolved into `references` below; the raw ids stay server-side because
-      // their count alone would reveal targets the viewer may not see.
-      referenced_project_ids: referencedProjectIds,
-      ...projectResponse
-    } = access.project;
-
-    res.success({
-      ...projectResponse,
-      references: await TopicReferenceService.resolveReferences(referencedProjectIds, {
-        userId: req.user!.sub,
-        role: req.user!.role,
-      }),
-      owner_user_id: access.ownerUserId,
-      members,
-      has_pending_application: Boolean(pendingApplication),
-      ...(formerMembers ? { former_members: formerMembers } : {}),
-      ...(leadershipTransferView
-        ? { pending_leadership_transfer: leadershipTransferView }
-        : {}),
-    });
+    res.success(result.view);
   });
 
   /**
@@ -871,9 +780,9 @@ export class ResearchController {
     );
     await ProjectAccessService.initializeProjectSettings(projectId, { visibility });
 
-    const project = await ResearchModel.getProjectById(projectId);
+    const project = await getWrittenTopicDetail(req, projectId);
     logger.info(`Project created by user ${req.user!.username}: ${projectId}`);
-    res.success(project ? omitReferencedProjectIds(project) : null, '项目创建成功', 201);
+    res.success(project, '项目创建成功', 201);
   });
 
   /**
@@ -982,18 +891,14 @@ export class ResearchController {
       });
     }
 
-    const project = await ResearchModel.getProjectById(id);
+    const project = await getWrittenTopicDetail(req, id);
     if (req.body.thumbnail !== undefined && previousThumbnail && previousThumbnail !== req.body.thumbnail) {
       await ManagedUploadCleanupService.cleanupUrls([previousThumbnail], {
         reason: `research.project.cover-change:${id}`,
       });
     }
     logger.info(`Project updated by user ${req.user!.username}: ${id}`);
-    const {
-      pending_leadership_transfer: _pendingLeadershipTransfer,
-      ...projectResponse
-    } = omitReferencedProjectIds(project ?? {});
-    res.success(projectResponse, '项目更新成功');
+    res.success(project, '项目更新成功');
   });
 
   /**
@@ -2738,8 +2643,8 @@ export class ResearchController {
       await ProjectAccessService.initializeProjectSettings(projectId, { visibility });
     }
 
-    const result = await ResearchModel.getProjectById(projectId);
+    const result = await getWrittenTopicDetail(req, projectId);
     logger.info(`Project with profile created by user ${req.user!.username}: ${projectId}`);
-    res.success(result ? omitReferencedProjectIds(result) : null, '项目创建成功', 201);
+    res.success(result, '项目创建成功', 201);
   });
 }

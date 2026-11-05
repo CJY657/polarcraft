@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockProfileModel, mockResearchModel } = vi.hoisted(() => ({
+const { mockProfileModel, mockResearchModel, mockTopicViewService } = vi.hoisted(() => ({
   mockProfileModel: {
     getPublicProjectById: vi.fn(),
-    getPublicProjects: vi.fn(),
   },
   mockResearchModel: {
     getProjectEvidence: vi.fn(),
+  },
+  mockTopicViewService: {
+    listPublicProjects: vi.fn(),
+    getPublicDetail: vi.fn(),
   },
 }));
 
@@ -16,6 +19,10 @@ vi.mock('../models/profile.model.js', () => ({
 
 vi.mock('../models/research.model.js', () => ({
   ResearchModel: mockResearchModel,
+}));
+
+vi.mock('../services/topic-view.service.js', () => ({
+  TopicViewService: mockTopicViewService,
 }));
 
 vi.mock('../utils/logger.js', () => ({
@@ -90,19 +97,42 @@ describe('ProfileController.getPublicProjects', () => {
     vi.clearAllMocks();
   });
 
-  it('keeps raw reference target ids out of anonymous list cards', async () => {
-    // `#n` targets are stored without a permission check, so the raw ids would
-    // confirm that private topics exist.
-    mockProfileModel.getPublicProjects.mockResolvedValue([
-      { id: 'project-1', name_zh: '公开课题', referenced_project_ids: ['private-topic-1'] },
-    ]);
+  it('passes only allowlisted filters and the viewer to the topic view module', async () => {
+    const cards = [{ id: 'project-1', name_zh: '公开课题' }];
+    mockTopicViewService.listPublicProjects.mockResolvedValue(cards);
     const res = createResponse();
 
-    await ProfileController.getPublicProjects({ query: {}, user: undefined } as any, res as any);
+    await ProfileController.getPublicProjects({
+      query: { recruiting: 'true', status: 'active', limit: '500', search: '偏振' },
+      user: undefined,
+    } as any, res as any);
 
-    expect(res.json).toHaveBeenCalledWith({
-      success: true,
-      data: [{ id: 'project-1', name_zh: '公开课题' }],
+    expect(mockTopicViewService.listPublicProjects).toHaveBeenCalledWith(
+      { recruiting: true, search: '偏振', limit: 100 },
+      { userId: undefined, role: 'user' }
+    );
+    expect(res.json).toHaveBeenCalledWith({ success: true, data: cards });
+  });
+});
+
+describe('ProfileController.getPublicProject', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('answers 404 when the topic view module denies the public detail', async () => {
+    mockTopicViewService.getPublicDetail.mockResolvedValue({ ok: false, denial: 'not_found' });
+    const res = createResponse();
+
+    await ProfileController.getPublicProject({
+      params: { id: 'project-1' },
+      user: { sub: 'member-1', role: 'user' },
+    } as any, res as any);
+
+    expect(mockTopicViewService.getPublicDetail).toHaveBeenCalledWith('project-1', {
+      userId: 'member-1',
+      role: 'user',
     });
+    expect(res.status).toHaveBeenCalledWith(404);
   });
 });

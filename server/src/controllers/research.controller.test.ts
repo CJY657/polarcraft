@@ -8,6 +8,7 @@ const {
   mockResearchAgentService,
   mockProjectAccessService,
   mockResearchMeetingModel,
+  mockTopicViewService,
 } = vi.hoisted(() => ({
   mockResearchModel: {
     getUserProjects: vi.fn(),
@@ -97,6 +98,12 @@ const {
     setProjectVisibility: vi.fn(),
     applyProjectSettings: vi.fn(),
   },
+  // What each viewer may see is covered by topic-view.service.test.ts against a
+  // real database; handlers here only need to pass views through and map denials.
+  mockTopicViewService: {
+    getDetail: vi.fn(async (projectId: string): Promise<any> => ({ ok: true, view: { id: projectId } })),
+    listMyProjects: vi.fn(async (): Promise<any[]> => []),
+  },
 }));
 
 vi.mock('../models/research.model.js', () => ({
@@ -121,6 +128,10 @@ vi.mock('../services/managed-upload-cleanup.service.js', () => ({
 
 vi.mock('../services/project-access.service.js', () => ({
   ProjectAccessService: mockProjectAccessService,
+}));
+
+vi.mock('../services/topic-view.service.js', () => ({
+  TopicViewService: mockTopicViewService,
 }));
 
 vi.mock('../services/research-agent.service.js', () => ({
@@ -168,107 +179,6 @@ describe('ResearchController member management', () => {
     mockResearchMeetingModel.getProjectMeetingRawFileUrls.mockResolvedValue([]);
     mockProfileModel.getOrCreateProjectSettings.mockResolvedValue({ visibility: 'private' });
     mockResearchAgentService.isEnabled.mockReturnValue(false);
-  });
-
-  it('includes former_members when the requester is the owner', async () => {
-    mockProjectAccessService.getProjectAccess.mockResolvedValue({
-      project: { id: 'project-1', name_zh: '课题', member_count: 1 },
-      membership: { user_id: 'owner-1', role: 'owner' },
-      role: 'owner',
-      isMember: true,
-      canRead: true,
-      canWrite: true,
-      canManage: true,
-      canAccessDiscussion: true,
-      canModerate: true,
-    });
-    mockResearchModel.getProjectById.mockResolvedValue({ id: 'project-1', name_zh: '课题', member_count: 1 });
-    mockResearchModel.getProjectMembers.mockResolvedValue([
-      { user_id: 'owner-1', role: 'owner', username: 'owner' },
-    ]);
-    mockResearchModel.getFormerProjectMembers.mockResolvedValue([
-      { user_id: 'former-1', role: 'member', username: 'former', removed_at: new Date().toISOString() },
-    ]);
-    mockProfileModel.getPendingApplication.mockResolvedValue(null);
-
-    const req = { params: { id: 'project-1' }, user: { sub: 'owner-1' } };
-    const res = createResponse();
-
-    await invokeHandler(ResearchController.getProject, req, res);
-
-    expect(mockResearchModel.getFormerProjectMembers).toHaveBeenCalledWith('project-1');
-    expect(res.success).toHaveBeenCalledWith(
-      expect.objectContaining({
-        members: expect.any(Array),
-        former_members: expect.any(Array),
-      })
-    );
-  });
-
-  it('includes former_members when the requester is an admin without membership', async () => {
-    mockProjectAccessService.getProjectAccess.mockResolvedValue({
-      project: { id: 'project-1', name_zh: '课题', member_count: 1 },
-      membership: null,
-      role: null,
-      isAdmin: true,
-      isMember: false,
-      canRead: true,
-      canWrite: true,
-      canManage: true,
-      canAccessDiscussion: true,
-      canModerate: true,
-    });
-    mockResearchModel.getProjectMembers.mockResolvedValue([
-      { user_id: 'owner-1', role: 'owner', username: 'owner' },
-    ]);
-    mockResearchModel.getFormerProjectMembers.mockResolvedValue([
-      { user_id: 'former-1', role: 'member', username: 'former', removed_at: new Date().toISOString() },
-    ]);
-    mockProfileModel.getPendingApplication.mockResolvedValue(null);
-
-    const req = { params: { id: 'project-1' }, user: { sub: 'admin-1', username: 'admin', role: 'admin' } };
-    const res = createResponse();
-
-    await invokeHandler(ResearchController.getProject, req, res);
-
-    expect(mockResearchModel.getFormerProjectMembers).toHaveBeenCalledWith('project-1');
-    expect(res.success).toHaveBeenCalledWith(
-      expect.objectContaining({
-        members: expect.any(Array),
-        former_members: expect.any(Array),
-      })
-    );
-  });
-
-  it('includes pending-application state for non-members', async () => {
-    mockProjectAccessService.getProjectAccess.mockResolvedValue({
-      project: { id: 'project-1', name_zh: '课题', member_count: 1 },
-      membership: null,
-      role: null,
-      isMember: false,
-      canRead: true,
-      canWrite: false,
-      canManage: false,
-      canAccessDiscussion: false,
-      canModerate: false,
-    });
-    mockResearchModel.getProjectById.mockResolvedValue({ id: 'project-1', name_zh: '课题', member_count: 1 });
-    mockResearchModel.getProjectMembers.mockResolvedValue([
-      { user_id: 'owner-1', role: 'owner', username: 'owner' },
-    ]);
-    mockProfileModel.getPendingApplication.mockResolvedValue({ id: 'application-1', status: 'pending' });
-
-    const req = { params: { id: 'project-1' }, user: { sub: 'candidate-1' } };
-    const res = createResponse();
-
-    await invokeHandler(ResearchController.getProject, req, res);
-
-    expect(mockProfileModel.getPendingApplication).toHaveBeenCalledWith('project-1', 'candidate-1');
-    expect(res.success).toHaveBeenCalledWith(
-      expect.objectContaining({
-        has_pending_application: true,
-      })
-    );
   });
 
   it('rejects addProjectMember when the requester is not the owner', async () => {
@@ -999,9 +909,9 @@ describe('ResearchController member management', () => {
       canModerate: true,
     });
     mockResearchModel.updateProject.mockResolvedValue(true);
-    mockResearchModel.getProjectById.mockResolvedValue({
-      id: 'project-1',
-      thumbnail: null,
+    mockTopicViewService.getDetail.mockResolvedValueOnce({
+      ok: true,
+      view: { id: 'project-1', thumbnail: null },
     });
 
     const req = {
@@ -2000,7 +1910,6 @@ describe('ResearchController Phase 0 project policy', () => {
     });
     mockResearchModel.updateProject.mockResolvedValue('updated');
     mockResearchModel.getDiscussedProjectQuestionIndexes.mockResolvedValue([]);
-    mockResearchModel.getProjectById.mockResolvedValue({ ...completeProject, status: 'review_pending' });
     mockResearchModel.getActiveProjectMemberUserIds.mockResolvedValue(['owner-1', 'member-1', 'member-2']);
   });
 
@@ -2268,7 +2177,6 @@ describe('ResearchController Phase 0 project policy', () => {
 
   it('allows incomplete projects to be created as public', async () => {
     mockResearchModel.createProject.mockResolvedValue('project-new');
-    mockResearchModel.getProjectById.mockResolvedValue({ id: 'project-new', status: 'draft', is_public: true });
     const res = createResponse();
     await invokeHandler(ResearchController.createProjectWithProfile, {
       body: {
@@ -2543,7 +2451,6 @@ describe('ResearchController peer review quorum gate', () => {
       canModerate: true,
     });
     mockResearchModel.updateProject.mockResolvedValue('updated');
-    mockResearchModel.getProjectById.mockResolvedValue({ ...reviewPendingProject, status: 'showcased' });
     mockResearchModel.getActiveProjectMemberUserIds.mockResolvedValue(['owner-1']);
     mockResearchModel.ensureCurrentProjectCycle.mockResolvedValue({ id: 'cycle-1', cycle_number: 1 });
   });
@@ -3145,122 +3052,6 @@ describe('ResearchController leadership transfers', () => {
     );
   });
 
-  it('exposes only the sanitized transfer view to the current owner', async () => {
-    setAccess({
-      project: {
-        id: 'project-1',
-        name_zh: '偏振课题',
-        owner_user_id: 'owner-1',
-        pending_leadership_transfer: activeTransfer,
-      },
-    });
-    mockResearchModel.getLeadershipTransferIdentityView.mockResolvedValue({
-      id: 'transfer-1',
-      nominee: { user_id: 'member-1', username: 'member' },
-      outgoing_owner: { user_id: 'owner-1', username: 'owner' },
-      initiator: { user_id: 'owner-1', username: 'owner' },
-      created_at: activeTransfer.created_at,
-      expires_at: activeTransfer.expires_at,
-    });
-    const res = createResponse();
-
-    await invokeHandler(ResearchController.getProject, {
-      params: { id: 'project-1' },
-      user: { sub: 'owner-1', username: 'owner', role: 'user' },
-    }, res);
-
-    const response = res.success.mock.calls[0][0];
-    expect(response.pending_leadership_transfer).toEqual(expect.objectContaining({
-      id: 'transfer-1',
-      can_cancel: true,
-      can_replace: true,
-      can_accept: false,
-    }));
-    expect(JSON.stringify(response.pending_leadership_transfer))
-      .not.toContain('invitation_notification_id');
-  });
-
-  it('omits pending transfer state from ordinary member project details', async () => {
-    setAccess({
-      project: {
-        id: 'project-1',
-        name_zh: '偏振课题',
-        owner_user_id: 'owner-1',
-        pending_leadership_transfer: activeTransfer,
-      },
-      membership: { user_id: 'member-2', role: 'member' },
-      role: 'member',
-      canManage: false,
-      canModerate: false,
-    });
-    const res = createResponse();
-
-    await invokeHandler(ResearchController.getProject, {
-      params: { id: 'project-1' },
-      user: { sub: 'member-2', username: 'member2', role: 'user' },
-    }, res);
-
-    const response = res.success.mock.calls[0][0];
-    expect(response).not.toHaveProperty('pending_leadership_transfer');
-    expect(mockResearchModel.getLeadershipTransferIdentityView).not.toHaveBeenCalled();
-  });
-
-  it('exposes accept and decline only to an active nominee', async () => {
-    setAccess({
-      project: {
-        id: 'project-1',
-        name_zh: '偏振课题',
-        owner_user_id: 'owner-1',
-        pending_leadership_transfer: activeTransfer,
-      },
-      membership: { user_id: 'member-1', role: 'member' },
-      role: 'member',
-      canManage: false,
-      canModerate: false,
-    });
-    const res = createResponse();
-
-    await invokeHandler(ResearchController.getProject, {
-      params: { id: 'project-1' },
-      user: { sub: 'member-1', username: 'member', role: 'user' },
-    }, res);
-
-    expect(res.success.mock.calls[0][0].pending_leadership_transfer)
-      .toEqual(expect.objectContaining({
-        id: 'transfer-1',
-        can_accept: true,
-        can_decline: true,
-        can_cancel: false,
-        can_replace: false,
-      }));
-  });
-
-  it('omits pending transfer state from a removed nominee on a public project', async () => {
-    setAccess({
-      project: {
-        id: 'project-1',
-        name_zh: '偏振课题',
-        owner_user_id: 'owner-1',
-        pending_leadership_transfer: activeTransfer,
-      },
-      membership: null,
-      role: null,
-      isMember: false,
-      canManage: false,
-      canModerate: false,
-    });
-    const res = createResponse();
-
-    await invokeHandler(ResearchController.getProject, {
-      params: { id: 'project-1' },
-      user: { sub: 'member-1', username: 'member', role: 'user' },
-    }, res);
-
-    const response = res.success.mock.calls[0][0];
-    expect(response).not.toHaveProperty('pending_leadership_transfer');
-    expect(mockResearchModel.getLeadershipTransferIdentityView).not.toHaveBeenCalled();
-  });
-
   it('rejects nomination when legacy ownership is missing or ambiguous', async () => {
     setAccess({ ownerUserId: null, ownerStateValid: false, isAdmin: true });
     const res = createResponse();
@@ -3492,24 +3283,14 @@ describe('ResearchController leadership transfers', () => {
   });
 });
 
-describe('ResearchController raw topic reference ids', () => {
-  // `#n` targets are stored without a permission check, so the raw ids would
-  // confirm that private topics exist.
-  const storedProject = {
-    id: 'project-1',
-    name_zh: '偏振课题',
-    status: 'active',
-    thumbnail: null,
-    referenced_project_ids: ['private-topic-1'],
-  };
-  const { referenced_project_ids: _referencedProjectIds, ...visibleProject } = storedProject;
+describe('ResearchController topic views', () => {
   const owner = { sub: 'owner-1', username: 'owner', role: 'user' };
+  const writtenView = { id: 'project-1', name_zh: '偏振课题', owner_user_id: 'owner-1' };
 
   beforeEach(() => {
     vi.clearAllMocks();
     mockProfileModel.getOrCreateProjectSettings.mockResolvedValue({ visibility: 'private' });
     mockProjectAccessService.getProjectAccess.mockResolvedValue(projectAccess({
-      project: storedProject,
       membership: { user_id: 'owner-1', role: 'owner' },
       role: 'owner',
       canManage: true,
@@ -3517,50 +3298,61 @@ describe('ResearchController raw topic reference ids', () => {
     }));
     mockResearchModel.createProject.mockResolvedValue('project-1');
     mockResearchModel.updateProject.mockResolvedValue('updated');
-    mockResearchModel.getProjectById.mockResolvedValue(storedProject);
+    mockTopicViewService.getDetail.mockResolvedValue({ ok: true, view: writtenView });
   });
 
-  it('keeps them out of the my-projects list', async () => {
-    mockResearchModel.getUserProjects.mockResolvedValue([storedProject]);
+  it('lists my projects as the viewer sees them', async () => {
+    const cards = [{ id: 'project-1', current_user_role: 'owner' }];
+    mockTopicViewService.listMyProjects.mockResolvedValue(cards);
     const res = createResponse();
 
     await invokeHandler(ResearchController.getUserProjects, { user: owner }, res);
 
-    expect(res.success).toHaveBeenCalledWith([visibleProject]);
+    expect(mockTopicViewService.listMyProjects).toHaveBeenCalledWith({ userId: 'owner-1', role: 'user' });
+    expect(res.success).toHaveBeenCalledWith(cards);
   });
 
-  it('keeps them out of a newly created project', async () => {
-    const res = createResponse();
+  it('maps a missing topic to 404 and an unreadable one to 403', async () => {
+    mockTopicViewService.getDetail.mockResolvedValueOnce({ ok: false, denial: 'not_found' });
+    const missing = createResponse();
+    await invokeHandler(ResearchController.getProject, { params: { id: 'project-1' }, user: owner }, missing);
 
+    mockTopicViewService.getDetail.mockResolvedValueOnce({ ok: false, denial: 'forbidden' });
+    const forbidden = createResponse();
+    await invokeHandler(ResearchController.getProject, { params: { id: 'project-1' }, user: owner }, forbidden);
+
+    expect(missing.error).toHaveBeenCalledWith('项目未找到', 'PROJECT_NOT_FOUND', 404);
+    expect(forbidden.error).toHaveBeenCalledWith(
+      '你只能查看公开课题或已加入的课题',
+      'FORBIDDEN',
+      403
+    );
+  });
+
+  it('answers create, create-with-profile and update with the written topic detail', async () => {
+    const created = createResponse();
     await invokeHandler(ResearchController.createProject, {
-      body: { name_zh: '偏振课题', description_zh: '见 #7' },
+      body: { name_zh: '偏振课题' },
       user: owner,
-    }, res);
+    }, created);
 
-    expect(res.success).toHaveBeenCalledWith(visibleProject, '项目创建成功', 201);
-  });
-
-  it('keeps them out of a project created with a profile', async () => {
-    const res = createResponse();
-
+    const createdWithProfile = createResponse();
     await invokeHandler(ResearchController.createProjectWithProfile, {
-      body: { project: { name_zh: '偏振课题', description_zh: '见 #7' } },
+      body: { project: { name_zh: '偏振课题' } },
       user: owner,
-    }, res);
+    }, createdWithProfile);
 
-    expect(res.success).toHaveBeenCalledWith(visibleProject, '项目创建成功', 201);
-  });
-
-  it('keeps them out of an updated project', async () => {
-    const res = createResponse();
-
+    const updated = createResponse();
     await invokeHandler(ResearchController.updateProject, {
       params: { id: 'project-1' },
-      body: { description_zh: '见 #7' },
+      body: { description_zh: '新的背景' },
       user: owner,
-    }, res);
+    }, updated);
 
-    expect(res.error).not.toHaveBeenCalled();
-    expect(res.success).toHaveBeenCalledWith(visibleProject, '项目更新成功');
+    expect(mockTopicViewService.getDetail).toHaveBeenCalledTimes(3);
+    expect(mockTopicViewService.getDetail).toHaveBeenCalledWith('project-1', { userId: 'owner-1', role: 'user' });
+    expect(created.success).toHaveBeenCalledWith(writtenView, '项目创建成功', 201);
+    expect(createdWithProfile.success).toHaveBeenCalledWith(writtenView, '项目创建成功', 201);
+    expect(updated.success).toHaveBeenCalledWith(writtenView, '项目更新成功');
   });
 });

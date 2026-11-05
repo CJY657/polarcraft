@@ -541,18 +541,17 @@ describe('ResearchModel leadership transfers', () => {
     membersUpdateOne.mockResolvedValue({ matchedCount: 1 });
   });
 
-  it('requires exactly one active owner for a legacy project', async () => {
+  it('reads legacy owner candidates from active owner-role memberships only', async () => {
     membersFind.mockReturnValue({
       project: () => ({
         toArray: async () => [{ user_id: 'owner-1' }, { user_id: 'owner-2' }],
       }),
     });
 
-    await expect(ResearchModel.getLegacyProjectOwnerState('project-1')).resolves.toEqual({
-      ownerUserId: null,
-      valid: false,
-      source: 'invalid',
-    });
+    await expect(ResearchModel.getActiveOwnerMemberships('project-1')).resolves.toEqual([
+      { project_id: 'project-1', user_id: 'owner-1', role: 'owner' },
+      { project_id: 'project-1', user_id: 'owner-2', role: 'owner' },
+    ]);
 
     expect(membersFind).toHaveBeenCalledWith({
       project_id: 'project-1',
