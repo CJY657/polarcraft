@@ -11,7 +11,7 @@ import { UserService } from '../services/user.service.js';
 import { asyncHandler } from '../middleware/error.middleware.js';
 import { logger } from '../utils/logger.js';
 import { createAuthCookieOptions } from '../utils/cookie-options.util.js';
-import { PostHogAnalyticsError } from '../services/posthog.service.js';
+import { PostHogAnalyticsError } from '../services/posthog-read.port.js';
 import { resolveActivityDateRange } from '../utils/activity-range.util.js';
 
 const ADMIN_ACTIVITY_DASHBOARD_RANGE = { defaultDays: 7, maxSpanDays: 366 };

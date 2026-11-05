@@ -12,7 +12,7 @@ vi.mock('../utils/response.util.js', () => ({
   setupResponseHelpers: vi.fn(),
 }));
 
-import { PostHogAnalyticsError } from '../services/posthog.service.js';
+import { PostHogAnalyticsError } from '../services/posthog-read.port.js';
 import { StatsController } from './stats.controller.js';
 
 function invoke(req: unknown) {

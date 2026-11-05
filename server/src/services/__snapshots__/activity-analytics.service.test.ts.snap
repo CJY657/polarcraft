@@ -1,0 +1,411 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`activity analytics query contract > lists every user of the other segments when no user limit is set 1`] = `
+{
+  "all": [
+    {
+      "name": "admin user activity top users",
+      "query": "SELECT
+argMax(distinct_id, timestamp),
+any(person.properties.username),
+any(person.properties.user_type),
+count(),
+countIf(event = '$pageview'),
+countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed')),
+toString(max(timestamp))
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type IN ('student', 'teacher') OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY person_id
+ORDER BY count() DESC
+LIMIT 50000",
+      "values": {
+        "end": "2026-07-09",
+        "start": "2026-07-08",
+      },
+    },
+  ],
+  "teacher": [
+    {
+      "name": "admin user activity top users",
+      "query": "SELECT
+argMax(distinct_id, timestamp),
+any(person.properties.username),
+any(person.properties.user_type),
+count(),
+countIf(event = '$pageview'),
+countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed')),
+toString(max(timestamp))
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND person.properties.user_type = 'teacher'
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY person_id
+ORDER BY count() DESC
+LIMIT 50000",
+      "values": {
+        "end": "2026-07-09",
+        "start": "2026-07-08",
+      },
+    },
+  ],
+}
+`;
+
+exports[`activity analytics query contract > reads one learner across the range and the window before it 1`] = `
+[
+  {
+    "name": "admin learner detail daily",
+    "query": "SELECT
+toDate(timestamp) AS day,
+coalesce(
+nullIf(toString(properties.pathname), ''),
+nullIf(toString(properties.route), ''),
+toString(properties.$current_url)
+),
+toString(max(timestamp)),
+count(),
+countIf(event = '$pageview'),
+countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+FROM events
+WHERE timestamp >= toDate({previous_start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND distinct_id = {user_id}
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY 1, 2
+ORDER BY 1
+LIMIT 50000",
+    "values": {
+      "end": "2026-07-09",
+      "previous_start": "2026-07-06",
+      "user_id": "user-1",
+    },
+  },
+  {
+    "name": "admin learner detail pages",
+    "query": "SELECT
+coalesce(
+nullIf(toString(properties.pathname), ''),
+nullIf(toString(properties.route), ''),
+toString(properties.$current_url)
+),
+count()
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND distinct_id = {user_id}
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event = '$pageview'
+GROUP BY 1
+ORDER BY count() DESC
+LIMIT 10",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+      "user_id": "user-1",
+    },
+  },
+  {
+    "name": "admin learner detail hourly",
+    "query": "SELECT
+toDayOfWeek(toTimeZone(timestamp, 'Asia/Shanghai')),
+toHour(toTimeZone(timestamp, 'Asia/Shanghai')),
+count()
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND distinct_id = {user_id}
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY 1, 2
+LIMIT 168",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+      "user_id": "user-1",
+    },
+  },
+]
+`;
+
+exports[`activity analytics query contract > reads the 10-day summary for one account 1`] = `
+[
+  {
+    "name": "admin user analytics summary",
+    "query": "SELECT
+toDate(timestamp) AS day,
+toString(max(timestamp)) AS last_activity,
+count() AS meaningful_events,
+countIf(event = '$pageview') AS pageviews,
+countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed')) AS learning_actions
+FROM events
+WHERE distinct_id = {user_id}
+AND timestamp >= toStartOfDay(now()) - INTERVAL 9 DAY
+AND timestamp < toStartOfDay(now()) + INTERVAL 1 DAY
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY day
+ORDER BY day",
+    "values": {
+      "user_id": "user-1",
+    },
+  },
+]
+`;
+
+exports[`activity analytics query contract > reads the public snapshot without usernames 1`] = `
+[
+  {
+    "name": "public activity daily",
+    "query": "SELECT
+toDate(timestamp) AS day,
+count(DISTINCT person_id),
+countIf(event = '$pageview'),
+countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY day
+ORDER BY day
+LIMIT 2",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+    },
+  },
+  {
+    "name": "public activity top pages",
+    "query": "SELECT
+coalesce(
+nullIf(toString(properties.pathname), ''),
+nullIf(toString(properties.route), ''),
+toString(properties.$current_url)
+),
+count()
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event = '$pageview'
+GROUP BY 1
+ORDER BY count() DESC
+LIMIT 10",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+    },
+  },
+  {
+    "name": "public activity learners",
+    "query": "SELECT
+argMax(distinct_id, timestamp),
+count(),
+countIf(event = '$pageview'),
+countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY person_id
+ORDER BY count() DESC
+LIMIT 50000",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+    },
+  },
+]
+`;
+
+exports[`activity analytics query contract > reads the student dashboard and the window before it 1`] = `
+[
+  {
+    "name": "admin user activity comparison",
+    "query": "SELECT
+if(timestamp >= toDate({start}), 'current', 'previous') AS period,
+count(DISTINCT person_id),
+count(),
+countIf(event = '$pageview'),
+countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+FROM events
+WHERE timestamp >= toDate({previous_start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY period",
+    "values": {
+      "end": "2026-07-09",
+      "previous_start": "2026-07-04",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity daily",
+    "query": "SELECT
+toDate(timestamp) AS day,
+count(DISTINCT person_id),
+countIf(event = '$pageview'),
+countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY day
+ORDER BY day
+LIMIT 3",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity top pages",
+    "query": "SELECT
+coalesce(
+nullIf(toString(properties.pathname), ''),
+nullIf(toString(properties.route), ''),
+toString(properties.$current_url)
+),
+count(),
+count(DISTINCT person_id)
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event = '$pageview'
+GROUP BY 1
+ORDER BY count() DESC
+LIMIT 10",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity breakdown",
+    "query": "SELECT event, count(), count(DISTINCT person_id)
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY event
+ORDER BY count() DESC
+LIMIT 10",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity top users",
+    "query": "SELECT
+argMax(distinct_id, timestamp),
+any(person.properties.username),
+any(person.properties.user_type),
+count(),
+countIf(event = '$pageview'),
+countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed')),
+toString(max(timestamp))
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+GROUP BY person_id
+ORDER BY count() DESC
+LIMIT 10",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity module usage",
+    "query": "SELECT
+coalesce(
+nullIf(toString(properties.pathname), ''),
+nullIf(toString(properties.route), ''),
+toString(properties.$current_url)
+),
+argMax(distinct_id, timestamp),
+any(person.properties.username),
+count()
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event = '$pageview'
+GROUP BY 1, person_id
+LIMIT 50000",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-07",
+    },
+  },
+]
+`;

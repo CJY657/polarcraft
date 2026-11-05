@@ -8,7 +8,7 @@
 
 import { createHmac } from 'node:crypto';
 import { config } from '../config/index.js';
-import { PostHogService } from './posthog.service.js';
+import { ActivityAnalyticsService } from './activity-analytics.service.js';
 import {
   PublicActivityResponse,
   PublicActivitySnapshot,
@@ -52,7 +52,7 @@ export class PublicStatsService {
     viewerUserId: string | null
   ): Promise<PublicActivityResponse> {
     const snapshot = await snapshots(`${range.start}:${range.end}`, () =>
-      PostHogService.getPublicActivitySnapshot(range.start, range.end)
+      ActivityAnalyticsService.getPublicActivitySnapshot(range.start, range.end)
     );
     const viewerIndex = viewerUserId
       ? snapshot.learners.findIndex((learner) => learner.user_id === viewerUserId)

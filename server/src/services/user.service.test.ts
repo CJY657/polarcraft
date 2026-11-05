@@ -49,8 +49,8 @@ vi.mock('../models/profile.model.js', () => ({
   },
 }));
 
-vi.mock('./posthog.service.js', () => ({
-  PostHogService: {
+vi.mock('./activity-analytics.service.js', () => ({
+  ActivityAnalyticsService: {
     getUserAnalytics,
     getActivityDashboard,
     getLearnerActivityDetail,

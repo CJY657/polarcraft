@@ -17,8 +17,8 @@ const { getPublicActivitySnapshot } = vi.hoisted(() => ({
   getPublicActivitySnapshot: vi.fn(),
 }));
 
-vi.mock('./posthog.service.js', () => ({
-  PostHogService: { getPublicActivitySnapshot },
+vi.mock('./activity-analytics.service.js', () => ({
+  ActivityAnalyticsService: { getPublicActivitySnapshot },
 }));
 
 function snapshot(overrides: Partial<PublicActivitySnapshot> = {}): PublicActivitySnapshot {

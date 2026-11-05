@@ -27,7 +27,7 @@ import {
 } from '../types/user.types.js';
 import { TokenService } from './token.service.js';
 import { AuthService } from './auth.service.js';
-import { PostHogService } from './posthog.service.js';
+import { ActivityAnalyticsService } from './activity-analytics.service.js';
 import { logger } from '../utils/logger.js';
 import { createSwrCache } from '../utils/swr-cache.js';
 
@@ -154,7 +154,7 @@ export class UserService {
       throw new AuthError('USER_NOT_FOUND', '用户未找到', 404);
     }
 
-    return PostHogService.getUserAnalytics(user.id);
+    return ActivityAnalyticsService.getUserAnalytics(user.id);
   }
 
   /** Get aggregate user activity for the administrator dashboard. */
@@ -168,7 +168,7 @@ export class UserService {
       userLimit === null ? null : MAX_BOUNDED_ACTIVITY_USER_LIMIT;
     const cachedDashboard = await activityDashboards(
       `${start}:${end}:${segment}:${cachedUserLimit ?? 'all'}`,
-      () => PostHogService.getActivityDashboard(start, end, cachedUserLimit, segment)
+      () => ActivityAnalyticsService.getActivityDashboard(start, end, cachedUserLimit, segment)
     );
     const dashboard =
       userLimit === null
@@ -216,7 +216,7 @@ export class UserService {
     }
 
     const activity = await learnerActivities(`${user.id}:${start}:${end}`, () =>
-      PostHogService.getLearnerActivityDetail(user.id, start, end)
+      ActivityAnalyticsService.getLearnerActivityDetail(user.id, start, end)
     );
     return {
       ...activity,

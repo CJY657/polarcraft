@@ -5,7 +5,7 @@
 
 import { Request, Response } from 'express';
 import { asyncHandler } from '../middleware/error.middleware.js';
-import { PostHogAnalyticsError } from '../services/posthog.service.js';
+import { PostHogAnalyticsError } from '../services/posthog-read.port.js';
 import { PublicStatsService } from '../services/public-stats.service.js';
 import { resolveActivityDateRange } from '../utils/activity-range.util.js';
 
