@@ -3491,3 +3491,76 @@ describe('ResearchController leadership transfers', () => {
     expect(mockResearchModel.logActivity).not.toHaveBeenCalled();
   });
 });
+
+describe('ResearchController raw topic reference ids', () => {
+  // `#n` targets are stored without a permission check, so the raw ids would
+  // confirm that private topics exist.
+  const storedProject = {
+    id: 'project-1',
+    name_zh: '偏振课题',
+    status: 'active',
+    thumbnail: null,
+    referenced_project_ids: ['private-topic-1'],
+  };
+  const { referenced_project_ids: _referencedProjectIds, ...visibleProject } = storedProject;
+  const owner = { sub: 'owner-1', username: 'owner', role: 'user' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockProfileModel.getOrCreateProjectSettings.mockResolvedValue({ visibility: 'private' });
+    mockProjectAccessService.getProjectAccess.mockResolvedValue(projectAccess({
+      project: storedProject,
+      membership: { user_id: 'owner-1', role: 'owner' },
+      role: 'owner',
+      canManage: true,
+      canModerate: true,
+    }));
+    mockResearchModel.createProject.mockResolvedValue('project-1');
+    mockResearchModel.updateProject.mockResolvedValue('updated');
+    mockResearchModel.getProjectById.mockResolvedValue(storedProject);
+  });
+
+  it('keeps them out of the my-projects list', async () => {
+    mockResearchModel.getUserProjects.mockResolvedValue([storedProject]);
+    const res = createResponse();
+
+    await invokeHandler(ResearchController.getUserProjects, { user: owner }, res);
+
+    expect(res.success).toHaveBeenCalledWith([visibleProject]);
+  });
+
+  it('keeps them out of a newly created project', async () => {
+    const res = createResponse();
+
+    await invokeHandler(ResearchController.createProject, {
+      body: { name_zh: '偏振课题', description_zh: '见 #7' },
+      user: owner,
+    }, res);
+
+    expect(res.success).toHaveBeenCalledWith(visibleProject, '项目创建成功', 201);
+  });
+
+  it('keeps them out of a project created with a profile', async () => {
+    const res = createResponse();
+
+    await invokeHandler(ResearchController.createProjectWithProfile, {
+      body: { project: { name_zh: '偏振课题', description_zh: '见 #7' } },
+      user: owner,
+    }, res);
+
+    expect(res.success).toHaveBeenCalledWith(visibleProject, '项目创建成功', 201);
+  });
+
+  it('keeps them out of an updated project', async () => {
+    const res = createResponse();
+
+    await invokeHandler(ResearchController.updateProject, {
+      params: { id: 'project-1' },
+      body: { description_zh: '见 #7' },
+      user: owner,
+    }, res);
+
+    expect(res.error).not.toHaveBeenCalled();
+    expect(res.success).toHaveBeenCalledWith(visibleProject, '项目更新成功');
+  });
+});

@@ -29,7 +29,7 @@ import {
   ProjectAccessService,
   type ProjectAccessLevel,
 } from '../services/project-access.service.js';
-import { TopicReferenceService } from '../services/topic-reference.service.js';
+import { TopicReferenceService, omitReferencedProjectIds } from '../services/topic-reference.service.js';
 import {
   RESEARCH_AGENT_SYSTEM_PROMPT,
   ResearchAgentDisabledError,
@@ -736,7 +736,7 @@ export class ResearchController {
    */
   static getUserProjects = asyncHandler(async (req: Request, res: Response) => {
     const projects = await ResearchModel.getUserProjects(req.user!.sub, req.user!.role);
-    res.success(projects);
+    res.success(projects.map(omitReferencedProjectIds));
   });
 
   /**
@@ -873,7 +873,7 @@ export class ResearchController {
 
     const project = await ResearchModel.getProjectById(projectId);
     logger.info(`Project created by user ${req.user!.username}: ${projectId}`);
-    res.success(project, '项目创建成功', 201);
+    res.success(project ? omitReferencedProjectIds(project) : null, '项目创建成功', 201);
   });
 
   /**
@@ -992,7 +992,7 @@ export class ResearchController {
     const {
       pending_leadership_transfer: _pendingLeadershipTransfer,
       ...projectResponse
-    } = project ?? {};
+    } = omitReferencedProjectIds(project ?? {});
     res.success(projectResponse, '项目更新成功');
   });
 
@@ -2740,6 +2740,6 @@ export class ResearchController {
 
     const result = await ResearchModel.getProjectById(projectId);
     logger.info(`Project with profile created by user ${req.user!.username}: ${projectId}`);
-    res.success(result, '项目创建成功', 201);
+    res.success(result ? omitReferencedProjectIds(result) : null, '项目创建成功', 201);
   });
 }

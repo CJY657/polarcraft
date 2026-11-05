@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { mockProfileModel, mockResearchModel } = vi.hoisted(() => ({
   mockProfileModel: {
     getPublicProjectById: vi.fn(),
+    getPublicProjects: vi.fn(),
   },
   mockResearchModel: {
     getProjectEvidence: vi.fn(),
@@ -80,6 +81,28 @@ describe('ProfileController.getPublicProjectEvidence', () => {
     expect(res.json).toHaveBeenCalledWith({
       success: false,
       error: { code: 'PROJECT_NOT_FOUND', message: '公开课题不存在或暂未开放' },
+    });
+  });
+});
+
+describe('ProfileController.getPublicProjects', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('keeps raw reference target ids out of anonymous list cards', async () => {
+    // `#n` targets are stored without a permission check, so the raw ids would
+    // confirm that private topics exist.
+    mockProfileModel.getPublicProjects.mockResolvedValue([
+      { id: 'project-1', name_zh: '公开课题', referenced_project_ids: ['private-topic-1'] },
+    ]);
+    const res = createResponse();
+
+    await ProfileController.getPublicProjects({ query: {}, user: undefined } as any, res as any);
+
+    expect(res.json).toHaveBeenCalledWith({
+      success: true,
+      data: [{ id: 'project-1', name_zh: '公开课题' }],
     });
   });
 });

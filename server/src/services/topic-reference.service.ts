@@ -48,6 +48,19 @@ export interface TopicReferenceViewer {
 export const BACKLINK_PAGE_SIZE = 20;
 
 /**
+ * Stored target ids map every `#n` to a topic without a permission check, so
+ * sending them would confirm that private topics exist. Every response built
+ * from a stored topic document drops them; viewers only ever see `references`.
+ * 存储的引用 id 未经权限过滤，任何下发的课题文档都必须去掉它。
+ */
+export function omitReferencedProjectIds<T extends { referenced_project_ids?: unknown }>(
+  document: T
+): Omit<T, 'referenced_project_ids'> {
+  const { referenced_project_ids: _referencedProjectIds, ...rest } = document;
+  return rest;
+}
+
+/**
  * Per-request memo over the access decision. Backlink pages touch the same
  * source topic many times (one description + many messages), and this keeps
  * that to one permission lookup each.

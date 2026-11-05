@@ -6,7 +6,7 @@
 import { Request, Response } from "express";
 import { ProfileModel } from "../models/profile.model.js";
 import { ResearchModel } from "../models/research.model.js";
-import { TopicReferenceService } from "../services/topic-reference.service.js";
+import { TopicReferenceService, omitReferencedProjectIds } from "../services/topic-reference.service.js";
 import { logger } from "../utils/logger.js";
 
 /**
@@ -232,7 +232,7 @@ export class ProfileController {
       }
 
       const projects = await ProfileModel.getPublicProjects(filters, userId);
-      res.json({ success: true, data: projects });
+      res.json({ success: true, data: projects.map(omitReferencedProjectIds) });
     } catch (error) {
       sendServerError(res, error, "Get public projects error:", "获取公开项目失败");
     }
