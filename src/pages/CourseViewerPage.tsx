@@ -5,26 +5,32 @@
  * 单元 → 内容条目 → 文件。
  */
 
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Suspense, lazy, useCallback, useEffect, useMemo, type ReactNode } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Loader2, MessageSquarePlus, MessageSquare } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { PersistentHeader } from "@/components/shared";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useCourseDetailStore } from "@/stores/courseStore";
 import {
+  resolveExperimentStatus,
+  useLearningProgressStore,
+} from "@/stores/learningProgressStore";
+import {
   ExperimentCurriculumTree,
   type ExperimentCurriculumNavigation,
 } from "@/feature/course/ExperimentCurriculumTree";
 import {
   findFirstExperimentId,
+  flattenHierarchyExperiments,
+  type CurriculumItemStatus,
   type ExperimentFile,
 } from "@/feature/course/experimentHierarchy";
 import { useExperimentHierarchy } from "@/feature/course/useExperimentHierarchy";
 import { normalizeKnowledgeTag, type KnowledgeTag } from "@/lib/course.service";
-import { capturePostHogEventOnce } from "@/lib/posthog";
+import { capturePostHogEvent, capturePostHogEventOnce } from "@/lib/posthog";
 
 const CourseViewer = lazy(() =>
   import("@/feature/course/CourseViewer").then((module) => ({ default: module.CourseViewer }))
@@ -32,12 +38,10 @@ const CourseViewer = lazy(() =>
 
 const EMPTY_PRESENTATION_FILES: ExperimentFile[] = [];
 
-function ViewerLoader({ theme }: { theme: "dark" | "light" }) {
+function ViewerLoader() {
   return (
-    <div
-      className={`min-h-[60vh] flex items-center justify-center ${theme === "dark" ? "bg-slate-900" : "bg-gray-50"}`}
-    >
-      <Loader2 className="w-8 h-8 animate-spin text-cyan-500" />
+    <div className="flex min-h-[60vh] items-center justify-center bg-exp-canvas">
+      <Loader2 className="h-5 w-5 animate-spin text-exp-muted" />
     </div>
   );
 }
@@ -58,18 +62,8 @@ function ExperimentWorkspaceShell({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={`flex min-h-[calc(100vh-64px)] flex-col overflow-visible border-t lg:h-[calc(100vh-64px)] lg:flex-row lg:overflow-hidden ${
-        theme === "dark" ? "border-slate-700/70 bg-slate-900/40" : "border-slate-200 bg-white/50"
-      }`}
-    >
-      <aside
-        className={`persistent-scrollbar w-full flex-shrink-0 overflow-visible border-b lg:h-full lg:w-[236px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[260px] 2xl:w-[288px] ${
-          theme === "dark"
-            ? "border-slate-700/70 bg-slate-800/40"
-            : "border-slate-200 bg-slate-50/50"
-        }`}
-      >
+    <div className="exp-workspace flex min-h-[calc(100vh-64px)] flex-col overflow-visible border-t border-exp-line bg-exp-canvas lg:h-[calc(100vh-64px)] lg:flex-row lg:overflow-hidden">
+      <aside className="persistent-scrollbar w-full flex-shrink-0 overflow-visible border-b border-exp-line bg-exp-rail lg:h-full lg:w-[248px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[264px] 2xl:w-[280px]">
         <ExperimentCurriculumTree
           navigation={navigation}
           presentationFiles={EMPTY_PRESENTATION_FILES}
@@ -107,6 +101,16 @@ export default function CourseViewerPage() {
 
   const { course, mainSlide, media, hyperlinks, isLoading, error, fetchCourse, reset } =
     useCourseDetailStore();
+  const progressItems = useLearningProgressStore((state) => state.items);
+  const syncUserScope = useLearningProgressStore((state) => state.syncUserScope);
+  const recordVisit = useLearningProgressStore((state) => state.recordVisit);
+  const toggleCompleted = useLearningProgressStore((state) => state.toggleCompleted);
+
+  const userScopeId = (user as { id?: string } | null)?.id ?? null;
+
+  useEffect(() => {
+    syncUserScope(userScopeId);
+  }, [syncUserScope, userScopeId]);
 
   useEffect(() => {
     if (resolvedContentId) {
@@ -119,6 +123,7 @@ export default function CourseViewerPage() {
   const isZh = i18n.language.startsWith("zh");
   const isApplicationRoute = location.pathname.startsWith("/applications");
   const viewerRootPath = isApplicationRoute ? "/applications" : "/experiments";
+  const contentKind = isApplicationRoute ? "application" : "experiment";
   const workspaceKnowledgeTag: KnowledgeTag = isApplicationRoute
     ? "optical_device"
     : "foundation";
@@ -169,6 +174,65 @@ export default function CourseViewerPage() {
     [navigate, resolvedContentId, viewerRootPath],
   );
 
+  const courseKnowledgeTag = course ? normalizeKnowledgeTag(course.knowledgeTag) : null;
+  const isCourseInCurrentWorkspace = courseKnowledgeTag === workspaceKnowledgeTag;
+
+  useEffect(() => {
+    if (!course || !isCourseInCurrentWorkspace) {
+      return;
+    }
+
+    recordVisit({
+      experimentId: course.id,
+      unitId: course.unitId,
+      titleZh: course.title["zh-CN"] || undefined,
+      titleEn: course.title["en-US"] || undefined,
+      contentKind,
+    });
+  }, [
+    contentKind,
+    course?.id,
+    course?.unitId,
+    course?.title,
+    isCourseInCurrentWorkspace,
+    recordVisit,
+    userScopeId,
+  ]);
+
+  const handleToggleComplete = useCallback(() => {
+    if (!course || !isCourseInCurrentWorkspace) {
+      return;
+    }
+
+    const nextStatus = toggleCompleted({
+      experimentId: course.id,
+      unitId: course.unitId,
+      titleZh: course.title["zh-CN"] || undefined,
+      titleEn: course.title["en-US"] || undefined,
+      contentKind,
+    });
+
+    capturePostHogEvent("experiment_completion_toggled", {
+      experiment_id: course.id,
+      unit_id: course.unitId,
+      completed: nextStatus === "completed",
+      route: location.pathname,
+    });
+  }, [contentKind, course, isCourseInCurrentWorkspace, location.pathname, toggleCompleted]);
+
+  const progressStatuses = useMemo<Record<string, CurriculumItemStatus>>(() => {
+    const statuses: Record<string, CurriculumItemStatus> = {};
+    for (const item of flattenHierarchyExperiments(hierarchyUnits)) {
+      statuses[item.id] = resolveExperimentStatus(progressItems, item.id);
+    }
+    if (resolvedContentId) {
+      const current = resolveExperimentStatus(progressItems, resolvedContentId);
+      statuses[resolvedContentId] =
+        current === "not_started" && isCourseInCurrentWorkspace ? "in_progress" : current;
+    }
+    return statuses;
+  }, [hierarchyUnits, isCourseInCurrentWorkspace, progressItems, resolvedContentId]);
+
   const navigation = useMemo<ExperimentCurriculumNavigation>(
     () => ({
       units: hierarchyUnits,
@@ -177,15 +241,24 @@ export default function CourseViewerPage() {
       error: hierarchyError,
       onRetry: hierarchy.retry,
       onSelectExperiment: handleSelectExperiment,
-      contentKind: isApplicationRoute ? "application" : "experiment",
+      contentKind,
+      progress: {
+        statuses: progressStatuses,
+        onToggleComplete:
+          course && isCourseInCurrentWorkspace ? handleToggleComplete : undefined,
+      },
     }),
     [
+      contentKind,
+      course,
       handleSelectExperiment,
+      handleToggleComplete,
       hierarchy.retry,
       hierarchyError,
       hierarchyIsLoading,
       hierarchyUnits,
-      isApplicationRoute,
+      isCourseInCurrentWorkspace,
+      progressStatuses,
       resolvedContentId,
     ],
   );
@@ -195,7 +268,7 @@ export default function CourseViewerPage() {
       ? "前沿应用"
       : "Frontier Applications"
     : isZh
-      ? "实验内容"
+      ? "经典实验"
       : "Experiments";
   const detailFallbackTitle = isApplicationRoute
     ? isZh
@@ -204,8 +277,6 @@ export default function CourseViewerPage() {
     : isZh
       ? "实验详情"
       : "Experiment";
-  const courseKnowledgeTag = course ? normalizeKnowledgeTag(course.knowledgeTag) : null;
-  const isCourseInCurrentWorkspace = courseKnowledgeTag === workspaceKnowledgeTag;
   const courseTitle =
     (isCourseInCurrentWorkspace ? getLabel(course?.title) : "") ||
     (!resolvedContentId ? fallbackTitle : detailFallbackTitle);
@@ -316,71 +387,25 @@ export default function CourseViewerPage() {
   );
 
   const isViewerPending = isLoading || isPendingInitialLoad;
-  // 交互课件独占工作区时隐藏右下角悬浮按钮，避免遮挡课件
-  const [isHtmlWorkspace, setIsHtmlWorkspace] = useState(false);
   const hasViewerContent =
     Boolean(course && courseData) &&
     isCourseInCurrentWorkspace &&
     !error &&
     !isViewerPending;
 
-  const renderViewerActions = () => (
-    <div className={`fixed bottom-6 right-6 z-30 flex flex-col gap-3 ${isHtmlWorkspace ? "hidden" : ""}`}>
-      <Link
-        to={`/feedback?${feedbackSearch}#feedback`}
-        className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold shadow-[0_14px_36px_rgba(15,23,42,0.18)] backdrop-blur transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(15,23,42,0.24)] sm:px-4 ${
-          theme === "dark"
-            ? "border-amber-300/30 bg-slate-950/88 text-amber-100 hover:border-amber-300/50 hover:bg-slate-900"
-            : "border-amber-200 bg-white/92 text-amber-900 hover:border-amber-300 hover:bg-white"
-        }`}
-        aria-label={isZh ? "提交实验反馈" : "Submit experiment feedback"}
-      >
-        <span
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
-            theme === "dark" ? "bg-amber-300/18 text-amber-200" : "bg-amber-100 text-amber-700"
-          }`}
-        >
-          <MessageSquarePlus className="h-4 w-4" />
-        </span>
-        <span className="hidden sm:inline">{isZh ? "实验反馈" : "Feedback"}</span>
-      </Link>
-
-      <button
-        onClick={() => {
-          const discussionElement = document.getElementById("experiment-discussion");
-          discussionElement?.scrollIntoView({ behavior: "smooth", block: "start" });
-        }}
-        className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold shadow-[0_14px_36px_rgba(15,23,42,0.18)] backdrop-blur transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(15,23,42,0.24)] sm:px-4 ${
-          theme === "dark"
-            ? "border-indigo-300/30 bg-indigo-950/88 text-indigo-100 hover:border-indigo-300/50 hover:bg-indigo-900"
-            : "border-indigo-200 bg-white/92 text-indigo-900 hover:border-indigo-300 hover:bg-white"
-        }`}
-        aria-label={isZh ? "跳转至实验讨论" : "Go to discussion"}
-      >
-        <span
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
-            theme === "dark" ? "bg-indigo-300/18 text-indigo-200" : "bg-indigo-100 text-indigo-700"
-          }`}
-        >
-          <MessageSquare className="h-4 w-4" />
-        </span>
-        <span className="hidden sm:inline">{isZh ? "参与讨论" : "Discussion"}</span>
-      </button>
-    </div>
-  );
-
   const renderWorkspaceFallbackMessage = () => {
     if (isViewerPending) {
-      return <Loader2 className="h-8 w-8 animate-spin text-cyan-500" />;
+      return <Loader2 className="h-5 w-5 animate-spin text-exp-muted" />;
     }
 
     if (error) {
       return (
         <div className="text-center">
-          <p className={`mb-4 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>{error}</p>
+          <p className="mb-4 text-sm text-exp-body">{error}</p>
           <button
+            type="button"
             onClick={() => resolvedContentId && fetchCourse(resolvedContentId)}
-            className="rounded-lg bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600"
+            className="inline-flex h-9 items-center rounded-lg bg-exp-ink px-4 text-sm font-semibold text-exp-on-ink transition-opacity duration-150 ease-exp hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exp-ink"
           >
             {isZh ? "重新加载" : "Retry"}
           </button>
@@ -390,37 +415,37 @@ export default function CourseViewerPage() {
 
     if (hierarchyError) {
       return (
-        <p className={`text-center ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+        <p className="text-center text-sm text-exp-body">
           {isApplicationRoute
             ? isZh
-              ? "请在左侧目录重试加载前沿应用。"
-              : "Retry loading the applications on the left."
+              ? "请在左侧目录重新加载前沿应用"
+              : "Retry loading the applications on the left"
             : isZh
-              ? "请在左侧目录重试加载实验内容。"
-              : "Retry loading the curriculum on the left."}
+              ? "请在左侧目录重新加载实验内容"
+              : "Retry loading the curriculum on the left"}
         </p>
       );
     }
 
     if (!hierarchyIsLoading && findFirstExperimentId(hierarchyUnits) === null) {
       return (
-        <p className={`text-center ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
+        <p className="text-center text-sm text-exp-body">
           {isApplicationRoute
             ? isZh
-              ? "暂时还没有可进入的前沿应用。"
-              : "No frontier applications are available yet."
+              ? "暂时还没有可进入的前沿应用"
+              : "No frontier applications are available yet"
             : isZh
-              ? "暂时还没有可进入的实验内容。"
-              : "No experiment content is available yet."}
+              ? "暂时还没有可进入的实验内容"
+              : "No experiment content is available yet"}
         </p>
       );
     }
 
-    return <Loader2 className="h-8 w-8 animate-spin text-cyan-500" />;
+    return <Loader2 className="h-5 w-5 animate-spin text-exp-muted" />;
   };
 
   return (
-    <div className={`min-h-screen ${theme === "dark" ? "bg-slate-900" : "bg-gray-50"}`}>
+    <div className="min-h-screen bg-exp-canvas">
       <PersistentHeader
         moduleKey={isApplicationRoute ? "applications" : "course"}
         moduleName={courseTitle}
@@ -430,21 +455,17 @@ export default function CourseViewerPage() {
       />
 
       {hasViewerContent && courseData ? (
-        <div>
-          <Suspense fallback={<ViewerLoader theme={theme} />}>
-            <CourseViewer
-              course={courseData}
-              theme={theme}
-              canDownloadResources={user?.role === "admin"}
-              backPath={viewerRootPath}
-              backLabel={isZh ? "返回" : "Back"}
-              navigation={navigation}
-              onHtmlWorkspaceChange={setIsHtmlWorkspace}
-            />
-          </Suspense>
-
-          {renderViewerActions()}
-        </div>
+        <Suspense fallback={<ViewerLoader />}>
+          <CourseViewer
+            course={courseData}
+            theme={theme}
+            canDownloadResources={user?.role === "admin"}
+            backPath={viewerRootPath}
+            backLabel={isZh ? "返回" : "Back"}
+            navigation={navigation}
+            feedbackHref={`/feedback?${feedbackSearch}#feedback`}
+          />
+        </Suspense>
       ) : (
         <ExperimentWorkspaceShell navigation={navigation} theme={theme} isZh={isZh}>
           {renderWorkspaceFallbackMessage()}

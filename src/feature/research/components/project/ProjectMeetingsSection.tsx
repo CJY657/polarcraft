@@ -46,17 +46,18 @@ interface ProjectMeetingsSectionProps {
   onCountChange?: (count: number) => void;
 }
 
+const MEETING_STATUS_DOT: Record<ProjectMeetingStatus, string> = {
+  scheduled: 'var(--research-accent)',
+  completed: 'var(--research-positive)',
+  cancelled: 'var(--research-muted)',
+};
+
 function MeetingStatusChip({ status }: { status: ProjectMeetingStatus }) {
   return (
-    <ResearchChip
-      className={cn(
-        'whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold',
-        status === 'scheduled' && 'research-chip-accent',
-        status === 'completed' && 'research-tint-mint border'
-      )}
-    >
+    <span className="research-status">
+      <span className="research-status-dot" style={{ background: MEETING_STATUS_DOT[status] }} aria-hidden="true" />
       {MEETING_STATUS_LABELS[status]}
-    </ResearchChip>
+    </span>
   );
 }
 
@@ -71,23 +72,23 @@ function LeaderboardRow({
 
   return (
     <li className="flex items-center gap-3">
-      <span className="w-14 shrink-0 text-base font-bold tabular-nums text-[var(--paper-foreground)]">
+      <span className="w-14 shrink-0 text-base tabular-nums text-[var(--research-muted)]">
         第 {entry.rank} 名
       </span>
       <span
         className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold',
+          'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-medium',
           highlight
-            ? 'research-tint-ochre text-[var(--clay-ochre)]'
+            ? 'border-[var(--research-edge)] bg-[var(--research-surface)] text-[var(--paper-foreground)]'
             : 'border-[var(--research-line)] bg-[var(--research-chip)] text-[var(--research-muted)]'
         )}
       >
         {getUserIdentityInitial(entry, '成')}
       </span>
-      <span className="min-w-0 flex-1 truncate text-base font-semibold text-[var(--paper-foreground)]">
+      <span className="min-w-0 flex-1 truncate text-base font-medium text-[var(--paper-foreground)]">
         {name}
       </span>
-      <span className="shrink-0 text-base font-bold tabular-nums text-[var(--paper-foreground)]">
+      <span className="shrink-0 text-base font-medium tabular-nums text-[var(--paper-foreground)]">
         {`综合 ${entry.composite.toFixed(1)} / 5`}
       </span>
     </li>
@@ -347,7 +348,7 @@ export function ProjectMeetingsSection({
 
   function renderMeetingActions(meeting: ProjectMeeting) {
     const linkClass =
-      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-[var(--paper-foreground)] hover:bg-[var(--research-head)]';
+      'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-[var(--paper-foreground)] transition-colors hover:bg-[var(--research-head)]';
 
     return (
       <>
@@ -366,7 +367,7 @@ export function ProjectMeetingsSection({
             <button
               type="button"
               onClick={() => setMinutesMeeting(meeting)}
-              className={cn(linkClass, 'text-[var(--clay-pink)]')}
+              className={cn(linkClass, 'text-[var(--research-accent-ink)]')}
             >
               整理纪要
             </button>
@@ -379,7 +380,7 @@ export function ProjectMeetingsSection({
             aria-label={`删除会议 ${meeting.title}`}
             className={cn(linkClass, 'text-[var(--color-destructive)]')}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
             删除
           </button>
         )}
@@ -387,7 +388,7 @@ export function ProjectMeetingsSection({
           <button
             type="button"
             onClick={() => setRatingMeeting(meeting)}
-            className={cn(linkClass, 'text-[var(--clay-pink)]')}
+            className={cn(linkClass, 'text-[var(--research-accent-ink)]')}
           >
             去互评
           </button>
@@ -401,8 +402,8 @@ export function ProjectMeetingsSection({
       <div className="research-rise border-t border-[var(--research-line)] px-5 py-4">
         {isDetailLoading && (
           <div className="flex items-center gap-3 text-[var(--research-muted)]" role="status">
-            <Loader2 className="h-4 w-4 animate-spin text-[var(--paper-accent)]" />
-            <span className="text-base font-medium">正在加载会议详情...</span>
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--research-muted)]" />
+            <span className="text-base font-medium">正在加载会议详情…</span>
           </div>
         )}
 
@@ -412,7 +413,7 @@ export function ProjectMeetingsSection({
             <button
               type="button"
               onClick={() => setDetailVersion((version) => version + 1)}
-              className="research-button inline-flex shrink-0 items-center justify-center self-start rounded-md px-4 py-2 text-base font-semibold sm:self-auto"
+              className="research-button inline-flex shrink-0 items-center justify-center self-start rounded-lg px-4 py-2 text-base font-medium sm:self-auto"
             >
               重试
             </button>
@@ -423,7 +424,7 @@ export function ProjectMeetingsSection({
           <div className="grid gap-4">
             {detail.agenda && (
               <div>
-                <h4 className="text-sm font-semibold text-[var(--research-muted)]">议程</h4>
+                <h4 className="text-sm font-medium text-[var(--research-muted)]">议程</h4>
                 <p className="mt-1 whitespace-pre-wrap text-base leading-7 text-[var(--paper-foreground)]">
                   {detail.agenda}
                 </p>
@@ -433,8 +434,8 @@ export function ProjectMeetingsSection({
             {detail.minutes?.content ? (
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h4 className="text-sm font-semibold text-[var(--research-muted)]">会议纪要</h4>
-                  <ResearchChip className="rounded-md px-2 py-0.5 text-xs font-semibold">
+                  <h4 className="text-sm font-medium text-[var(--research-muted)]">会议纪要</h4>
+                  <ResearchChip className="rounded-md px-2 py-0.5 text-xs font-medium">
                     {detail.minutes.generated_by_ai ? 'AI 生成' : '手动撰写'}
                   </ResearchChip>
                   <span className="text-sm text-[var(--research-muted)]">
@@ -453,7 +454,7 @@ export function ProjectMeetingsSection({
 
             {(detail.raw_notes || detail.raw_file) && (
               <div>
-                <h4 className="text-sm font-semibold text-[var(--research-muted)]">原始记录</h4>
+                <h4 className="text-sm font-medium text-[var(--research-muted)]">原始记录</h4>
                 {detail.raw_notes && (
                   <p className="mt-1.5 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-md border border-[var(--research-line)] px-4 py-3 text-base leading-7 text-[var(--paper-foreground)]">
                     {detail.raw_notes}
@@ -464,7 +465,7 @@ export function ProjectMeetingsSection({
                     href={detail.raw_file.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 text-base font-semibold text-[var(--paper-foreground)] underline decoration-[var(--paper-accent)] underline-offset-4"
+                    className="mt-2 inline-flex items-center gap-1.5 text-base font-semibold text-[var(--paper-foreground)] underline decoration-[var(--research-line)] underline-offset-4"
                   >
                     <Download className="h-4 w-4" />
                     {detail.raw_file.original_name ?? '会议记录文件'}
@@ -475,18 +476,18 @@ export function ProjectMeetingsSection({
 
             {detail.ai_scores && detail.ai_scores.length > 0 && (
               <div>
-                <h4 className="text-sm font-semibold text-[var(--research-muted)]">AI 表现分</h4>
+                <h4 className="text-sm font-medium text-[var(--research-muted)]">AI 表现分</h4>
                 <ul className="mt-1.5 grid gap-1.5">
                   {detail.ai_scores.map((score) => (
                     <li
                       key={score.user_id}
                       className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base text-[var(--paper-foreground)]"
                     >
-                      <span className="font-semibold">
+                      <span className="font-medium">
                         {getMemberName(score.user_id)}
                         {score.user_id === currentUserId ? '（我）' : ''}
                       </span>
-                      <span className="font-bold tabular-nums text-[var(--clay-pink)]">
+                      <span className="tabular-nums">
                         {score.score} 分
                       </span>
                       {score.comment && (
@@ -500,15 +501,15 @@ export function ProjectMeetingsSection({
 
             {ratings && ratings.aggregates.length > 0 && (
               <div>
-                <h4 className="text-sm font-semibold text-[var(--research-muted)]">组内互评</h4>
+                <h4 className="text-sm font-medium text-[var(--research-muted)]">组内互评</h4>
                 <ul className="mt-1.5 grid gap-1.5">
                   {ratings.aggregates.map((aggregate) => (
                     <li
                       key={aggregate.ratee_id}
                       className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base text-[var(--paper-foreground)]"
                     >
-                      <span className="font-semibold">{getMemberName(aggregate.ratee_id)}</span>
-                      <span className="inline-flex items-center gap-1 font-bold tabular-nums">
+                      <span className="font-medium">{getMemberName(aggregate.ratee_id)}</span>
+                      <span className="inline-flex items-center gap-1 tabular-nums">
                         <Star className="h-4 w-4 fill-current text-[var(--clay-ochre)]" />
                         {aggregate.avg.toFixed(1)}
                       </span>
@@ -521,14 +522,14 @@ export function ProjectMeetingsSection({
 
             {ratings && ratings.my_received_comments.length > 0 && (
               <div>
-                <h4 className="text-sm font-semibold text-[var(--research-muted)]">
+                <h4 className="text-sm font-medium text-[var(--research-muted)]">
                   我收到的匿名短评
                 </h4>
                 <ul className="mt-1.5 grid gap-1.5">
                   {ratings.my_received_comments.map((comment, index) => (
                     <li
                       key={index}
-                      className="rounded-md bg-[var(--research-chip)] px-3.5 py-2 text-base leading-6 text-[var(--paper-foreground)]"
+                      className="rounded-md bg-[var(--research-chip)] px-4 py-2 text-base leading-6 text-[var(--paper-foreground)]"
                     >
                       “{comment}”
                     </li>
@@ -555,7 +556,7 @@ export function ProjectMeetingsSection({
           <button
             type="button"
             onClick={openCreateDialog}
-            className="research-button inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-base font-semibold"
+            className="research-button inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-base font-medium"
           >
             <CalendarPlus className="h-4 w-4" />
             安排会议
@@ -584,7 +585,7 @@ export function ProjectMeetingsSection({
           <button
             type="button"
             onClick={() => void load()}
-            className="research-button inline-flex shrink-0 items-center justify-center self-start rounded-md px-4 py-2 text-base font-semibold sm:self-auto"
+            className="research-button inline-flex shrink-0 items-center justify-center self-start rounded-lg px-4 py-2 text-base font-medium sm:self-auto"
           >
             重试
           </button>
@@ -597,7 +598,7 @@ export function ProjectMeetingsSection({
           <div className="border-b border-[var(--research-line)] px-5 py-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-1.5 text-base font-semibold text-[var(--paper-foreground)]">
-                <Trophy className="h-4 w-4 text-[var(--clay-ochre)]" />
+                <Trophy className="h-4 w-4 text-[var(--research-muted)]" strokeWidth={1.5} />
                 表现榜
               </h3>
               {canManage && fullBoard && fullBoard.length > 0 && (
@@ -605,11 +606,12 @@ export function ProjectMeetingsSection({
                   type="button"
                   onClick={() => setIsFullBoardOpen((open) => !open)}
                   aria-expanded={isFullBoardOpen}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-[var(--paper-foreground)] hover:bg-[var(--research-head)]"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-[var(--paper-foreground)] transition-colors hover:bg-[var(--research-head)]"
                 >
                   {isFullBoardOpen ? '收起完整榜单' : '展开完整榜单'}
                   <ChevronDown
-                    className={cn('h-3.5 w-3.5 transition-transform', isFullBoardOpen && 'rotate-180')}
+                    className={cn('h-4 w-4 transition-transform', isFullBoardOpen && 'rotate-180')}
+                    strokeWidth={1.5}
                   />
                 </button>
               )}
@@ -628,14 +630,14 @@ export function ProjectMeetingsSection({
                 </ol>
 
                 {myStanding && (
-                  <p className="mt-3 border-t border-dashed border-[var(--research-line)] pt-3 text-base font-semibold text-[var(--paper-foreground)]">
+                  <p className="mt-3 border-t border-dashed border-[var(--research-line)] pt-3 text-base font-medium tabular-nums text-[var(--paper-foreground)]">
                     {`我的名次：第 ${myStanding.rank} 名 · 综合 ${myStanding.composite.toFixed(1)} / 5`}
                   </p>
                 )}
 
                 {isFullBoardOpen && fullBoard && fullBoard.length > 0 && (
-                  <div className="mt-3 rounded-[0.625rem] border border-[var(--research-line)] px-4 py-3">
-                    <p className="text-sm font-semibold text-[var(--research-muted)]">完整榜单</p>
+                  <div className="mt-3 rounded-lg border border-[var(--research-line)] px-4 py-3">
+                    <p className="text-sm font-medium text-[var(--research-muted)]">完整榜单</p>
                     <ol className="mt-2 grid gap-2">
                       {fullBoard.map((entry) => (
                         <LeaderboardRow key={entry.user_id} entry={entry} highlight={entry.rank <= 3} />
@@ -649,8 +651,8 @@ export function ProjectMeetingsSection({
 
           {/* 组长督促提示：没有已排期的未来会议 */}
           {showSchedulePrompt && (
-            <div className="research-tint-ochre mx-5 mt-4 flex flex-col gap-3 rounded-[0.625rem] border-[1.5px] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-base font-semibold text-[var(--paper-foreground)]">
+            <div className="research-tint-ochre mx-5 mt-4 flex flex-col gap-3 rounded-lg border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-base font-medium text-[var(--paper-foreground)]">
                 {daysSinceLastMeeting === null
                   ? '尚未安排第一次讨论'
                   : `距上次会议已 ${daysSinceLastMeeting} 天，尚未安排下次讨论`}
@@ -658,7 +660,7 @@ export function ProjectMeetingsSection({
               <button
                 type="button"
                 onClick={openCreateDialog}
-                className="research-button research-button-primary inline-flex shrink-0 items-center gap-1.5 self-start rounded-md px-4 py-2 text-base font-semibold text-white sm:self-auto"
+                className="research-button research-button-primary inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-4 py-2 text-base font-medium sm:self-auto"
               >
                 <CalendarPlus className="h-4 w-4" />
                 安排会议
@@ -668,12 +670,12 @@ export function ProjectMeetingsSection({
 
           {/* 下次会议高亮卡 */}
           {upcomingMeeting && (
-            <div className="research-tint-peach mx-5 mt-4 rounded-[0.625rem] border-[1.5px] px-5 py-4">
+            <div className="mx-5 mt-4 rounded-lg border border-[var(--research-line)] bg-[var(--research-head)] px-5 py-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="research-kicker">下次会议</span>
                 <MeetingStatusChip status={upcomingMeeting.status} />
               </div>
-              <p className="mt-2 text-lg font-bold leading-7 text-[var(--paper-foreground)]">
+              <p className="mt-2 text-lg font-semibold leading-7 text-[var(--paper-foreground)]">
                 {upcomingMeeting.title}
               </p>
               <p className="mt-1 text-base tabular-nums text-[var(--paper-foreground)]">
@@ -685,7 +687,7 @@ export function ProjectMeetingsSection({
                 </p>
               )}
               {canManage && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <div className="mt-3 flex flex-wrap items-center gap-1">
                   {renderMeetingActions(upcomingMeeting)}
                 </div>
               )}
@@ -710,7 +712,7 @@ export function ProjectMeetingsSection({
 
                 return (
                   <li key={meeting.id}>
-                    <div className="flex flex-col gap-2 px-5 py-3.5 hover:bg-[var(--research-head)] sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-2 px-5 py-4 hover:bg-[var(--research-head)] sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <MeetingStatusChip status={meeting.status} />
@@ -740,7 +742,7 @@ export function ProjectMeetingsSection({
                         >
                           详情
                           <ChevronDown
-                            className={cn('h-3.5 w-3.5 transition-transform', isExpanded && 'rotate-180')}
+                            className={cn('h-4 w-4 transition-transform', isExpanded && 'rotate-180')}
                           />
                         </button>
                       </div>

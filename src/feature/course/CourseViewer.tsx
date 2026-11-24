@@ -8,6 +8,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Play,
@@ -21,6 +22,7 @@ import {
   ListTree,
   Loader2,
   MessageSquare,
+  MessageSquarePlus,
 } from "lucide-react";
 import type { CourseData, MediaResource, MediaType, PdfHyperlink } from "@/data/courses";
 import {
@@ -37,7 +39,9 @@ import {
 import {
   buildExperimentalDataFiles,
   buildPresentationFiles,
+  findAdjacentExperiments,
   type ExperimentFile,
+  type ExperimentSummary,
 } from "./experimentHierarchy";
 import { getPptPdfFallbackUrl, hasPdfSidecar } from "./pptMedia";
 import { resolveApiEndpoint } from "@/lib/api";
@@ -57,6 +61,8 @@ interface CourseViewerProps {
   navigation?: ExperimentCurriculumNavigation;
   /** 交互课件独占工作区时通知父级（用于隐藏站点悬浮按钮，避免遮挡课件右下角） */
   onHtmlWorkspaceChange?: (active: boolean) => void;
+  /** 实验反馈入口（层级导航模式下显示在课件标题行） */
+  feedbackHref?: string;
 }
 
 // 媒体类型图标映射
@@ -76,6 +82,23 @@ const MEDIA_TYPE_COLORS: Record<MediaType, string> = {
   video: "#EF4444",
   html: "#0EA5E9",
 };
+
+const FOCUS_RING_CLASS =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exp-ink";
+const ICON_BUTTON_CLASS = `inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-exp-muted transition-colors duration-150 ease-exp hover:bg-exp-ink/5 hover:text-exp-ink ${FOCUS_RING_CLASS}`;
+const TEXT_ACTION_CLASS = `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-exp-body transition-colors duration-150 ease-exp hover:bg-exp-ink/5 hover:text-exp-ink ${FOCUS_RING_CLASS}`;
+// 翻页控件可能压在幻灯片内容上，用墨色底保证在任何页面配色上都可读
+const DECK_CONTROL_BUTTON_CLASS =
+  "inline-flex h-7 w-7 items-center justify-center rounded text-white transition-colors duration-150 ease-exp hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent";
+// 翻页条 h-9 加上与幻灯片之间的 gap-3，计算幻灯片尺寸时要先扣掉
+const DECK_CONTROLS_SPACE = 48;
+const OVERLAY_BUTTON_CLASS =
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/70 text-white transition-colors duration-150 ease-exp hover:bg-black/85";
+
+function formatDuration(seconds: number) {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
 
 // PPTX Previewer instance type
 interface PptxPreviewerInstance {
@@ -282,9 +305,6 @@ interface PptxViewerProps {
   linkedMediaId?: string | null;
   linkedMediaNonce?: number;
   activeMediaId?: string | null;
-  /** Controlled presentation fullscreen (owned by CourseViewer deck frame). */
-  isFullscreen?: boolean;
-  onFullscreenClick?: () => void;
 }
 
 function PptxViewer({
@@ -300,10 +320,10 @@ function PptxViewer({
   linkedMediaId = null,
   linkedMediaNonce = 0,
   activeMediaId = null,
-  isFullscreen = false,
-  onFullscreenClick,
 }: PptxViewerProps) {
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
+  const isZh = i18n.language.startsWith("zh");
+  const loadingLabel = isZh ? "正在加载课件" : "Loading presentation";
   const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const previewerRef = useRef<PptxPreviewerInstance | null>(null);
@@ -639,7 +659,7 @@ function PptxViewer({
 
       const nextStageSize = fitPresentationSize(
         entry.contentRect.width,
-        entry.contentRect.height,
+        Math.max(0, entry.contentRect.height - DECK_CONTROLS_SPACE),
         aspectRatio,
       );
 
@@ -779,14 +799,7 @@ function PptxViewer({
     }
 
     return (
-      <Suspense
-        fallback={
-          <ViewerModuleLoader
-            theme={theme}
-            message="Loading PDF viewer..."
-          />
-        }
-      >
+      <Suspense fallback={<ViewerModuleLoader message={loadingLabel} />}>
         <PdfViewer
           url={pdfFallbackUrl}
           theme={theme}
@@ -796,25 +809,13 @@ function PptxViewer({
           mediaList={mediaList}
           linkedMediaId={linkedMediaId}
           linkedMediaNonce={linkedMediaNonce}
-          onFullscreenClick={
-            onFullscreenClick && !isFullscreen ? onFullscreenClick : undefined
-          }
         />
       </Suspense>
     );
   };
 
   if (renderMode === "checking") {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-slate-900">
-        <div className="text-center">
-          <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-amber-500" />
-          <p className={`text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-            Loading presentation...
-          </p>
-        </div>
-      </div>
-    );
+    return <ViewerModuleLoader message={loadingLabel} />;
   }
 
   if (renderMode === "pdf" && pdfFallbackUrl) {
@@ -823,22 +824,20 @@ function PptxViewer({
 
   if (error) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-slate-900">
-        <div className="text-center p-8">
-          <FileText className="mx-auto mb-4 h-16 w-16 text-red-500" />
-          <p className={`mb-4 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-            Failed to load presentation
-          </p>
-          {canDownload && downloadUrl && (
-            <button
-              onClick={() => window.open(downloadUrl, "_blank", "noopener,noreferrer")}
-              className="rounded-lg bg-blue-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-600"
-            >
-              <Download className="mr-1 inline h-4 w-4" />
-              Download PPTX
-            </button>
-          )}
-        </div>
+      <div className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-exp-raised p-8 text-center">
+        <p className="text-sm text-exp-body">
+          {isZh ? "课件加载失败" : "Failed to load presentation"}
+        </p>
+        {canDownload && downloadUrl && (
+          <button
+            type="button"
+            onClick={() => window.open(downloadUrl, "_blank", "noopener,noreferrer")}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-exp-line-strong px-3 text-[13px] font-medium text-exp-ink transition-colors duration-150 ease-exp hover:bg-exp-ink/5"
+          >
+            <Download className="h-4 w-4" />
+            {isZh ? "下载 PPTX" : "Download PPTX"}
+          </button>
+        )}
       </div>
     );
   }
@@ -846,121 +845,109 @@ function PptxViewer({
   return (
     <div
       ref={wrapperRef}
-      className="pptx-linked-deck relative flex h-full w-full items-center justify-center overflow-visible"
+      className="pptx-linked-deck relative flex h-full w-full flex-col items-center justify-start gap-3 overflow-visible"
     >
       <style>
         {`
           .pptx-linked-deck .pptx-linked-paragraph {
             cursor: pointer;
-            transform: translate3d(0, 0, 0);
-            transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-            will-change: transform;
+            text-decoration-line: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.2em;
+            text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+            transition: text-decoration-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
           }
 
           .pptx-linked-deck .pptx-linked-paragraph:hover,
           .pptx-linked-deck .pptx-linked-paragraph-active,
           .pptx-linked-deck .pptx-linked-paragraph:focus-visible {
-            transform: translate3d(0, -4px, 0);
+            text-decoration-color: currentColor;
+          }
+
+          .pptx-linked-deck .pptx-linked-paragraph:focus-visible {
+            outline: 2px solid #0a0a0a;
+            outline-offset: 2px;
           }
 
           .course-hotspot {
-            transition: all 220ms cubic-bezier(0.22, 1, 0.36, 1);
-          }
-
-          .course-hotspot {
-            transition: all 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
-            border: 2px solid transparent;
-            transform: translateZ(0); /* Force GPU acceleration */
+            border: 1.5px solid transparent;
+            transition:
+              border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
           }
 
           .course-hotspot:hover,
+          .course-hotspot:focus-visible,
           .course-hotspot-active {
-            background-color: rgba(34, 211, 238, 0.1);
-            border-color: rgba(34, 211, 238, 0.5);
-            backdrop-filter: blur(4px);
-            box-shadow: 
-              inset 0 0 25px rgba(34, 211, 238, 0.15),
-              0 0 20px rgba(34, 211, 238, 0.25);
+            border-color: rgba(10, 10, 10, 0.72);
+            background-color: rgba(10, 10, 10, 0.04);
           }
 
-          @keyframes hotspot-pulse {
-            0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.5); }
-            70% { box-shadow: 0 0 0 12px rgba(34, 211, 238, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+          .course-hotspot:focus-visible {
+            outline: none;
           }
 
           .course-hotspot-dot {
-            transition: all 300ms ease;
-            position: absolute;
-            right: 10px;
-            top: 10px;
-            opacity: 0.6;
+            background: #0a0a0a;
+            box-shadow: 0 0 0 2px #ffffff;
+            opacity: 0.55;
+            transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
           }
 
           .course-hotspot:hover .course-hotspot-dot,
+          .course-hotspot:focus-visible .course-hotspot-dot,
           .course-hotspot-active .course-hotspot-dot {
             opacity: 1;
-            transform: scale(1.25);
-            animation: hotspot-pulse 2s infinite;
           }
 
           .hotspot-tooltip {
             position: absolute;
-            bottom: calc(100% + 12px);
+            bottom: calc(100% + 8px);
             left: 50%;
-            transform: translateX(-50%) scale(0.9);
-            background: rgba(15, 23, 42, 0.95);
-            backdrop-filter: blur(12px);
-            color: white;
-            padding: 8px 14px;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 600;
+            transform: translate(-50%, 4px);
+            background: #0a0a0a;
+            color: #fffaf0;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            line-height: 16px;
+            font-weight: 500;
             white-space: nowrap;
             opacity: 0;
             pointer-events: none;
-            transition: all 300ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.4);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition:
+              opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
             z-index: 50;
           }
 
-          /* Small arrow for tooltip */
           .hotspot-tooltip::after {
             content: "";
             position: absolute;
             top: 100%;
             left: 50%;
             transform: translateX(-50%);
-            border-width: 6px;
-            border-style: solid;
-            border-color: rgba(15, 23, 42, 0.95) transparent transparent transparent;
+            border: 4px solid transparent;
+            border-top-color: #0a0a0a;
           }
 
-          .course-hotspot:hover .hotspot-tooltip {
+          .course-hotspot:hover .hotspot-tooltip,
+          .course-hotspot:focus-visible .hotspot-tooltip {
             opacity: 1;
-            transform: translateX(-50%) scale(1);
+            transform: translate(-50%, 0);
           }
         `}
       </style>
 
       {isLoading && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900">
-          <div className="text-center">
-            <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-amber-500" />
-            <p className={`text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-              Loading presentation...
-            </p>
-          </div>
+        <div className="absolute inset-0 z-10">
+          <ViewerModuleLoader message={loadingLabel} />
         </div>
       )}
 
       <div
-        className={`relative flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-[28px] border transition-all duration-500 ${
-          theme === "dark"
-            ? "border-slate-700/80 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.18),_rgba(15,23,42,0.92)_62%)] shadow-2xl shadow-black/40"
-            : "border-slate-200 bg-[radial-gradient(circle_at_top,_rgba(125,211,252,0.28),_rgba(255,255,255,0.98)_62%)] shadow-xl shadow-slate-200/50"
-        }`}
+        className="relative flex max-h-full max-w-full items-center justify-center overflow-hidden rounded-xl bg-exp-sheet shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-exp-line-strong"
         onClick={() => {
           if (isMobilePresentation && currentPage < totalPages) {
             nextPage();
@@ -994,7 +981,7 @@ function PptxViewer({
               >
                 <button
                   type="button"
-                  className={`course-hotspot group relative h-full w-full overflow-visible rounded-2xl pointer-events-auto bg-transparent ${
+                  className={`course-hotspot relative h-full w-full overflow-visible rounded-lg pointer-events-auto bg-transparent ${
                     hyperlink.targetMediaId === activeMediaId ? "course-hotspot-active" : ""
                   }`}
                   onClick={(event) => {
@@ -1007,16 +994,10 @@ function PptxViewer({
                   onFocus={() => setLinkedParagraphActive(hyperlink.targetMediaId, true)}
                   onBlur={() => setLinkedParagraphActive(hyperlink.targetMediaId, false)}
                 >
-                  <div className="hotspot-tooltip">
+                  <span className="hotspot-tooltip">
                     {getHyperlinkTitle?.(hyperlink.targetMediaId) || hyperlink.targetMediaId}
-                  </div>
-                  <span
-                    className={`course-hotspot-dot pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 rounded-full ${
-                      theme === "dark"
-                        ? "bg-cyan-200 shadow-[0_0_12px_rgba(103,232,249,0.8)]"
-                        : "bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.5)]"
-                    }`}
-                  />
+                  </span>
+                  <span className="course-hotspot-dot pointer-events-none absolute right-2 top-2 h-2 w-2 rounded-full" />
                 </button>
               </div>
             ))}
@@ -1025,82 +1006,42 @@ function PptxViewer({
       </div>
 
       {!isLoading && (
-        <>
-          <div
-            className={`absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full text-xs font-medium z-20 ${
-              theme === "dark" ? "bg-black/70 text-white" : "bg-white/90 text-gray-900 shadow-lg"
-            }`}
-          >
-            {currentPage} / {totalPages}
-          </div>
-
-          {onFullscreenClick && !isFullscreen && (
-            <button
-              type="button"
-              data-testid="ppt-deck-fullscreen"
-              onClick={(event) => {
-                event.stopPropagation();
-                onFullscreenClick();
-              }}
-              className={`absolute top-2 right-2 p-2 rounded-full transition-all z-20 ${
-                theme === "dark"
-                  ? "bg-black/70 text-white hover:bg-black/90"
-                  : "bg-white/90 text-gray-900 shadow-lg hover:bg-white"
-              }`}
-              title={t("page.courses.fullscreen")}
-            >
-              <Maximize2 className="h-4 w-4" />
-            </button>
-          )}
-
+        <div className="relative z-20 flex shrink-0 items-center gap-0.5 rounded-lg bg-black/70 p-1 text-white">
           <button
+            type="button"
             onClick={prevPage}
             disabled={currentPage <= 1}
-            className={`absolute left-2 bottom-2 p-2 rounded-full transition-all z-20 ${
-              currentPage <= 1
-                ? "opacity-30 cursor-not-allowed"
-                : theme === "dark"
-                  ? "bg-black/70 text-white hover:bg-black/90"
-                  : "bg-white/90 text-gray-900 shadow-lg hover:bg-white"
-            }`}
+            className={DECK_CONTROL_BUTTON_CLASS}
             title="上一页"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-4 w-4" />
           </button>
-
+          <span className="min-w-14 px-1 text-center font-mono text-xs tabular-nums">
+            {currentPage} / {totalPages}
+          </span>
           <button
+            type="button"
             onClick={nextPage}
             disabled={currentPage >= totalPages}
-            className={`absolute right-2 bottom-2 p-2 rounded-full transition-all z-20 ${
-              currentPage >= totalPages
-                ? "opacity-30 cursor-not-allowed"
-                : theme === "dark"
-                  ? "bg-black/70 text-white hover:bg-black/90"
-                  : "bg-white/90 text-gray-900 shadow-lg hover:bg-white"
-            }`}
+            className={DECK_CONTROL_BUTTON_CLASS}
             title="下一页"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-4 w-4" />
           </button>
-        </>
+        </div>
       )}
     </div>
   );
 }
 
-function ViewerModuleLoader({ theme, message }: { theme: "dark" | "light"; message: string }) {
+function ViewerModuleLoader({ message }: { message: string }) {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-slate-900">
-      <div className="text-center">
-        <Loader2 className="mx-auto mb-4 h-10 w-10 animate-spin text-amber-500" />
-        <p className={`text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-          {message}
-        </p>
-      </div>
+    <div className="flex h-full w-full items-center justify-center gap-2 rounded-xl bg-exp-raised text-[13px] text-exp-muted">
+      <Loader2 className="h-4 w-4 animate-spin" />
+      {message}
     </div>
   );
 }
-
 export function CourseViewer({
   course,
   theme,
@@ -1109,6 +1050,7 @@ export function CourseViewer({
   backLabel,
   navigation,
   onHtmlWorkspaceChange,
+  feedbackHref,
 }: CourseViewerProps) {
   const { t, i18n } = useTranslation();
   const isZh = i18n.language.startsWith("zh");
@@ -1132,21 +1074,19 @@ export function CourseViewer({
   const fallbackKnowledgeTag = normalizeKnowledgeTag(course.knowledgeTag);
   const getResourceKnowledgeTag = (resource?: { knowledgeTag?: typeof fallbackKnowledgeTag }) =>
     normalizeKnowledgeTag(resource?.knowledgeTag ?? fallbackKnowledgeTag);
-  const renderKnowledgeTagBadge = (knowledgeTag = fallbackKnowledgeTag) => (
-    <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-        knowledgeTag === "optical_device"
-          ? theme === "dark"
-            ? "border-teal-300/30 bg-teal-400/10 text-teal-200"
-            : "border-teal-200 bg-teal-50 text-teal-700"
-          : theme === "dark"
-            ? "border-blue-300/25 bg-blue-400/10 text-blue-200"
-            : "border-blue-200 bg-blue-50 text-blue-700"
-      }`}
-    >
-      {getKnowledgeTagLabel(knowledgeTag, isZh)}
-    </span>
-  );
+  // 资源与所属实验同属一类时不重复标注，只有跨类资源才显示分类
+  const renderKnowledgeTag = (knowledgeTag = fallbackKnowledgeTag) =>
+    knowledgeTag === fallbackKnowledgeTag ? null : (
+      <span className="inline-flex shrink-0 items-center rounded border border-exp-line-strong px-1.5 text-xs leading-5 text-exp-muted">
+        {getKnowledgeTagLabel(knowledgeTag, isZh)}
+      </span>
+    );
+  const pdfLoadingLabel = isZh ? "正在加载 PDF" : "Loading PDF";
+  const scrollToDiscussion = () => {
+    document
+      .getElementById("experiment-discussion")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const getMediaDownloadUrl = (media: MediaResource) =>
     resolveApiEndpoint(`/api/courses/media/${encodeURIComponent(media.id)}/download`);
   const getMainSlideDownloadUrl = () =>
@@ -1334,6 +1274,11 @@ export function CourseViewer({
     return media.title[i18n.language] || media.title["zh-CN"] || media.title["en-US"] || "";
   };
 
+  const previewTitle = activePreviewMedia
+    ? getMediaTitle(activePreviewMedia)
+    : isZh
+      ? "暂无实验媒体"
+      : "No experiment media";
   const presentationTitle = activePptMedia
     ? getMediaTitle(activePptMedia)
     : usesMainSlidePresentation && mainSlide
@@ -1620,10 +1565,7 @@ export function CourseViewer({
       <div className={containerClass}>
         <Suspense
           fallback={
-            <ViewerModuleLoader
-              theme={theme}
-              message="Loading PDF viewer..."
-            />
+            <ViewerModuleLoader message={pdfLoadingLabel} />
           }
         >
           <PdfViewer
@@ -1642,13 +1584,10 @@ export function CourseViewer({
     if (!mainSlide) return null;
 
     return (
-      <div className="h-full w-full overflow-hidden rounded-[28px]">
+      <div className="h-full w-full overflow-hidden">
         <Suspense
           fallback={
-            <ViewerModuleLoader
-              theme={theme}
-              message="Loading PDF viewer..."
-            />
+            <ViewerModuleLoader message={pdfLoadingLabel} />
           }
         >
           <PdfViewer
@@ -1661,7 +1600,6 @@ export function CourseViewer({
             linkedMediaId={linkedMediaId}
             linkedMediaNonce={linkedMediaNonce}
             activeMediaId={activeHighlightedMediaId}
-            onFullscreenClick={isPptFullscreen ? undefined : () => setIsPptFullscreen(true)}
           />
         </Suspense>
       </div>
@@ -1734,28 +1672,17 @@ export function CourseViewer({
                 alt={getMediaTitle(media)}
                 loading="lazy"
                 decoding="async"
-                className={
-                  isFullscreen
-                    ? "block h-full w-full bg-black object-contain"
-                    : `block h-auto w-auto max-h-full max-w-full rounded-[28px] border bg-black transition-all duration-500 ${
-                        theme === "dark"
-                          ? "border-slate-700/80 shadow-2xl shadow-black/40"
-                          : "border-slate-200 shadow-xl shadow-slate-200/50"
-                      }`
-                }
+                className="block h-full w-full object-contain"
               />
             </button>
           );
 
         case "pdf":
           return (
-            <div className="h-full w-full overflow-hidden rounded-[28px]">
+            <div className="h-full w-full overflow-hidden">
               <Suspense
                 fallback={
-                  <ViewerModuleLoader
-                    theme={theme}
-                    message="Loading PDF viewer..."
-                  />
+                  <ViewerModuleLoader message={pdfLoadingLabel} />
                 }
               >
                 <PdfViewer
@@ -1783,15 +1710,7 @@ export function CourseViewer({
                   event.preventDefault();
                 }
               }}
-              className={
-                isFullscreen
-                  ? "block h-full w-full bg-black object-contain"
-                  : `block h-auto w-auto max-h-full max-w-full rounded-[28px] border bg-black transition-all duration-500 ${
-                      theme === "dark"
-                        ? "border-slate-700/80 shadow-2xl shadow-black/40"
-                        : "border-slate-200 shadow-xl shadow-slate-200/50"
-                    }`
-              }
+              className="block h-full w-full object-contain"
               onLoadedMetadata={() => restorePreviewPlaybackPosition(media.id)}
               onTimeUpdate={() => {
                 if (!previewVideoRef.current) {
@@ -1821,25 +1740,17 @@ export function CourseViewer({
                 className={
                   isFullscreen
                     ? "block h-full w-full border-0 bg-white"
-                    : `block h-full w-full rounded-[28px] border bg-white ${
-                        theme === "dark"
-                          ? "border-slate-700/80 shadow-2xl shadow-black/40"
-                          : "border-slate-200 shadow-xl shadow-slate-200/50"
-                      }`
+                    : "block h-full w-full rounded-xl border border-exp-line-strong bg-white"
                 }
               />
               <button
                 type="button"
                 data-testid="preview-fullscreen-toggle"
                 onClick={toggleFullscreen}
-                className={`absolute bottom-3 left-3 z-10 rounded-xl p-2.5 transition-all hover:scale-110 active:scale-95 ${
-                  theme === "dark"
-                    ? "text-slate-300 bg-slate-800/90 hover:bg-slate-700 border border-slate-700"
-                    : "text-slate-600 bg-white/90 hover:bg-slate-50 border border-slate-200 shadow-sm"
-                }`}
+                className={`absolute bottom-3 left-3 z-10 ${OVERLAY_BUTTON_CLASS}`}
                 title={isFullscreen ? t("page.courses.exitfullscreen") : t("page.courses.fullscreen")}
               >
-                {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+                {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </button>
             </div>
           );
@@ -1874,18 +1785,15 @@ export function CourseViewer({
           className={`rounded-2xl p-4 mb-6 ${theme === "dark" ? "bg-slate-800/50" : "bg-white"}`}
         >
           <div className="mb-3 flex items-center justify-between gap-3">
-            {renderKnowledgeTagBadge(getResourceKnowledgeTag(mainSlide))}
+            {renderKnowledgeTag(getResourceKnowledgeTag(mainSlide))}
             {canDownloadResources && (
               <button
+                type="button"
                 onClick={() => openDownloadUrl(getMainSlideDownloadUrl())}
-                className={`rounded-xl p-2.5 transition-all hover:scale-110 active:scale-95 ${
-                  theme === "dark"
-                    ? "text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700"
-                    : "text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm"
-                }`}
+                className={`ml-auto ${ICON_BUTTON_CLASS}`}
                 title={t("page.courses.download")}
               >
-                <Download className="h-5 w-5" />
+                <Download className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -1897,32 +1805,23 @@ export function CourseViewer({
       {isMainSlideFullscreen && mainSlide && (
         <div className="fixed inset-0 z-[9999] bg-black flex items-center justify-center">
           <button
+            type="button"
             onClick={() => setIsMainSlideFullscreen(false)}
-            className="absolute top-4 right-4 z-10 p-2 rounded-lg bg-black/50 text-white hover:bg-black/70 transition-colors"
+            className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white transition-colors duration-150 ease-exp hover:bg-white/20"
             title={t("page.courses.exitfullscreen")}
           >
-            <Minimize2 className="h-5 w-5" />
+            <Minimize2 className="h-4 w-4" />
           </button>
           <div className="w-full h-full">{renderMainSlide(true)}</div>
         </div>
       )}
 
       {showWorkspaceLayout && (
-        <div
-          className={`flex min-h-[calc(100vh-64px)] flex-col overflow-visible border-t transition-all duration-300 lg:h-[calc(100vh-64px)] lg:flex-row lg:overflow-hidden ${
-            theme === "dark"
-              ? "border-slate-700/70 bg-slate-900/40"
-              : "border-slate-200 bg-white/50"
-          }`}
-        >
+        <div className="exp-workspace flex min-h-[calc(100vh-64px)] flex-col overflow-visible border-t border-exp-line bg-exp-canvas lg:h-[calc(100vh-64px)] lg:flex-row lg:overflow-hidden">
           {/* 左侧固定边栏：层级目录 / 资源总览 */}
           <aside
-            className={`persistent-scrollbar w-full flex-shrink-0 overflow-visible border-b transition-all duration-300 lg:h-full lg:w-[236px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[260px] 2xl:w-[288px] ${
+            className={`persistent-scrollbar w-full flex-shrink-0 overflow-visible border-b border-exp-line bg-exp-rail lg:h-full lg:w-[248px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[264px] 2xl:w-[280px] ${
               isNavigationMode ? "hidden lg:block" : ""
-            } ${
-              theme === "dark"
-                ? "border-slate-700/70 bg-slate-800/40"
-                : "border-slate-200 bg-slate-50/50"
             }`}
           >
             {isNavigationMode ? (
@@ -2084,7 +1983,7 @@ export function CourseViewer({
                                   </div>
 
                                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                    {renderKnowledgeTagBadge(getResourceKnowledgeTag(media))}
+                                    {renderKnowledgeTag(getResourceKnowledgeTag(media))}
                                     <span
                                       className="rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider"
                                       style={{
@@ -2159,7 +2058,7 @@ export function CourseViewer({
 
           {/* 右侧：主内容区域（包括演示、视频和讨论） */}
           <main className="flex-1 overflow-visible lg:h-full lg:overflow-y-auto persistent-scrollbar">
-            <div className="mx-auto max-w-[1720px] space-y-4 p-3 lg:p-4">
+            <div className="mx-auto flex max-w-[1600px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
               {isNavigationMode && (
                 <div className="lg:hidden">
                   <button
@@ -2168,13 +2067,9 @@ export function CourseViewer({
                     aria-haspopup="dialog"
                     aria-expanded={isCurriculumDrawerOpen}
                     onClick={() => setIsCurriculumDrawerOpen(true)}
-                    className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-bold transition-colors ${
-                      theme === "dark"
-                        ? "border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700"
-                        : "border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
-                    }`}
+                    className={`inline-flex h-9 items-center gap-2 rounded-lg border border-exp-line-strong px-3 text-sm font-medium text-exp-ink transition-colors duration-150 ease-exp hover:bg-exp-ink/5 ${FOCUS_RING_CLASS}`}
                   >
-                    <ListTree className="h-4 w-4" />
+                    <ListTree className="h-4 w-4 text-exp-muted" />
                     {curriculumTitle}
                   </button>
                 </div>
@@ -2184,84 +2079,96 @@ export function CourseViewer({
               <div
                 className={
                   isHtmlWorkspace
-                    ? "grid grid-cols-1 items-start gap-4"
-                    : "grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.84fr)] 2xl:grid-cols-[minmax(0,1.26fr)_minmax(400px,0.8fr)]"
+                    ? "grid grid-cols-1 items-start gap-6"
+                    : "grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.84fr)] 2xl:grid-cols-[minmax(0,1.26fr)_minmax(400px,0.8fr)]"
                 }
               >
                 {/* 课件演示区域（交互课件独占时隐藏） */}
                 {!isHtmlWorkspace && (
-                <section className="flex flex-col gap-4">
-                  <div className="flex items-start justify-between gap-3 px-1">
-                    <div>
+                <section className="flex min-w-0 flex-col gap-3">
+                  <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <h3
-                        className={`text-xl font-bold tracking-tight ${
-                          theme === "dark" ? "text-white" : "text-slate-900"
-                        }`}
+                        className="truncate text-base font-semibold text-exp-ink"
+                        title={presentationTitle}
                       >
                         {presentationTitle}
                       </h3>
-                      {activePptMedia ? (
-                        <div className="mt-2">
-                          {renderKnowledgeTagBadge(getResourceKnowledgeTag(activePptMedia))}
-                        </div>
-                      ) : usesMainSlidePresentation && mainSlide ? (
-                        <div className="mt-2">
-                          {renderKnowledgeTagBadge(getResourceKnowledgeTag(mainSlide))}
-                        </div>
-                      ) : null}
+                      {activePptMedia
+                        ? renderKnowledgeTag(getResourceKnowledgeTag(activePptMedia))
+                        : usesMainSlidePresentation && mainSlide
+                          ? renderKnowledgeTag(getResourceKnowledgeTag(mainSlide))
+                          : null}
                     </div>
 
-                    {(activePptMedia || usesMainSlidePresentation) && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          data-testid="ppt-fullscreen-toggle"
-                          onClick={() => setIsPptFullscreen((current) => !current)}
-                          className={`rounded-xl p-2.5 transition-all hover:scale-110 active:scale-95 ${
-                            theme === "dark"
-                              ? "text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700"
-                              : "text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm"
-                          }`}
-                          title={
-                            isPptFullscreen
-                              ? t("page.courses.exitfullscreen")
-                              : t("page.courses.fullscreen")
-                          }
-                        >
-                          {isPptFullscreen ? (
-                            <Minimize2 className="h-5 w-5" />
-                          ) : (
-                            <Maximize2 className="h-5 w-5" />
-                          )}
-                        </button>
-                        {canDownloadResources && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      {isNavigationMode && (
+                        <>
                           <button
-                            onClick={() =>
-                              openDownloadUrl(
-                                activePptMedia
-                                  ? getMediaDownloadUrl(activePptMedia)
-                                  : getMainSlideDownloadUrl(),
-                              )
-                            }
-                            className={`rounded-xl p-2.5 transition-all hover:scale-110 active:scale-95 ${
-                              theme === "dark"
-                                ? "text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700"
-                                : "text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm"
-                            }`}
-                            title={t("page.courses.download")}
+                            type="button"
+                            onClick={scrollToDiscussion}
+                            className={TEXT_ACTION_CLASS}
                           >
-                            <Download className="h-5 w-5" />
+                            <MessageSquare className="h-4 w-4" />
+                            {isZh ? "参与讨论" : "Discussion"}
                           </button>
-                        )}
-                      </div>
-                    )}
+                          {feedbackHref && (
+                            <Link to={feedbackHref} className={TEXT_ACTION_CLASS}>
+                              <MessageSquarePlus className="h-4 w-4" />
+                              {isZh ? "实验反馈" : "Feedback"}
+                            </Link>
+                          )}
+                        </>
+                      )}
+
+                      {(activePptMedia || usesMainSlidePresentation) && (
+                        <>
+                          {isNavigationMode && (
+                            <span aria-hidden="true" className="mx-1 h-4 w-px bg-exp-line-strong" />
+                          )}
+                          <button
+                            type="button"
+                            data-testid="ppt-fullscreen-toggle"
+                            onClick={() => setIsPptFullscreen((current) => !current)}
+                            className={ICON_BUTTON_CLASS}
+                            title={
+                              isPptFullscreen
+                                ? t("page.courses.exitfullscreen")
+                                : t("page.courses.fullscreen")
+                            }
+                          >
+                            {isPptFullscreen ? (
+                              <Minimize2 className="h-4 w-4" />
+                            ) : (
+                              <Maximize2 className="h-4 w-4" />
+                            )}
+                          </button>
+                          {canDownloadResources && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openDownloadUrl(
+                                  activePptMedia
+                                    ? getMediaDownloadUrl(activePptMedia)
+                                    : getMainSlideDownloadUrl(),
+                                )
+                              }
+                              className={ICON_BUTTON_CLASS}
+                              title={t("page.courses.download")}
+                            >
+                              <Download className="h-4 w-4" />
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <div
                     className={
                       isPptFullscreen
-                        ? "fixed inset-0 z-[9999] flex items-center justify-center bg-black"
-                        : "flex h-[clamp(188px,58vw,276px)] max-h-[calc(100svh-12rem)] items-center justify-center overflow-visible transition-all duration-500 sm:h-[clamp(220px,54vw,340px)] md:h-[380px] lg:h-[460px] lg:max-h-none xl:h-[500px] 2xl:h-[560px]"
+                        ? "fixed inset-0 z-[9999] flex items-center justify-center bg-exp-stage p-6"
+                        : "flex h-[clamp(188px,58vw,276px)] max-h-[calc(100svh-12rem)] items-center justify-center overflow-visible sm:h-[clamp(220px,54vw,340px)] md:h-[380px] lg:h-[460px] lg:max-h-none xl:h-[500px] 2xl:h-[560px]"
                     }
                   >
                     {isPptFullscreen && (
@@ -2269,10 +2176,10 @@ export function CourseViewer({
                         type="button"
                         data-testid="ppt-fullscreen-exit"
                         onClick={() => setIsPptFullscreen(false)}
-                        className="absolute top-4 right-4 z-20 rounded-lg bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
+                        className="absolute right-4 top-4 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white transition-colors duration-150 ease-exp hover:bg-white/20"
                         title={t("page.courses.exitfullscreen")}
                       >
-                        <Minimize2 className="h-5 w-5" />
+                        <Minimize2 className="h-4 w-4" />
                       </button>
                     )}
                     {activePptMedia ? (
@@ -2290,29 +2197,14 @@ export function CourseViewer({
                         linkedMediaId={linkedMediaId}
                         linkedMediaNonce={linkedMediaNonce}
                         activeMediaId={activeHighlightedMediaId}
-                        isFullscreen={isPptFullscreen}
-                        onFullscreenClick={() => setIsPptFullscreen((current) => !current)}
                       />
                     ) : usesMainSlidePresentation ? (
                       renderMainSlidePresentation()
                     ) : (
-                      <div
-                        className={`flex h-full w-full items-center justify-center p-12 text-center rounded-[28px] border transition-all duration-500 ${
-                          theme === "dark"
-                            ? "border-slate-700/80 bg-slate-950/80 shadow-2xl shadow-black/40"
-                            : "border-slate-200 bg-white shadow-xl shadow-slate-200/50"
-                        }`}
-                      >
-                        <div>
-                          <FileText
-                            className={`mx-auto mb-4 h-12 w-12 opacity-20 ${theme === "dark" ? "text-white" : "text-slate-900"}`}
-                          />
-                          <p
-                            className={`text-sm font-medium ${theme === "dark" ? "text-slate-400" : "text-slate-500"}`}
-                          >
-                            {isZh ? "当前课程没有可播放的 PPT 课件" : "No presentation available"}
-                          </p>
-                        </div>
+                      <div className="flex h-full w-full items-center justify-center rounded-xl border border-dashed border-exp-line-strong p-12 text-center">
+                        <p className="text-sm text-exp-muted">
+                          {isZh ? "暂无可播放的课件" : "No presentation available"}
+                        </p>
                       </div>
                     )}
                   </div>
@@ -2320,37 +2212,31 @@ export function CourseViewer({
                 )}
 
                 {/* 资源预览区域 */}
-                <section className="flex flex-col gap-4">
-                  {/* 交互课件独占时去掉标题行，全屏按钮改为悬浮在窗口右上角 */}
+                <section className="flex min-w-0 flex-col gap-3">
+                  {/* 交互课件独占时去掉标题行，全屏按钮改为悬浮在课件左下角 */}
                   {!isHtmlWorkspace && (
-                  <div className="flex items-start justify-between gap-3 px-1">
-                    <div>
+                  <div className="flex min-h-9 items-center justify-between gap-4">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <h3
-                        className={`text-lg font-bold tracking-tight ${
-                          theme === "dark" ? "text-white" : "text-slate-900"
-                        }`}
+                        className="truncate text-base font-semibold text-exp-ink"
+                        title={previewTitle}
                       >
-                        {activePreviewMedia
-                          ? getMediaTitle(activePreviewMedia)
-                          : isZh
-                            ? "暂无实验媒体"
-                            : "No experiment media"}
+                        {previewTitle}
                       </h3>
+                      {activePreviewMedia
+                        ? renderKnowledgeTag(getResourceKnowledgeTag(activePreviewMedia))
+                        : null}
                     </div>
 
                     {activePreviewMedia && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-1">
                         {(activePreviewMedia.type === "video" ||
-                          activePreviewMedia.type === "image" ||
-                          activePreviewMedia.type === "html") && (
+                          activePreviewMedia.type === "image") && (
                           <button
+                            type="button"
                             data-testid="preview-fullscreen-toggle"
                             onClick={toggleFullscreen}
-                            className={`rounded-xl p-2.5 transition-all hover:scale-110 active:scale-95 ${
-                              theme === "dark"
-                                ? "text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700"
-                                : "text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm"
-                            }`}
+                            className={ICON_BUTTON_CLASS}
                             title={
                               isFullscreen
                                 ? t("page.courses.exitfullscreen")
@@ -2358,23 +2244,20 @@ export function CourseViewer({
                             }
                           >
                             {isFullscreen ? (
-                              <Minimize2 className="h-5 w-5" />
+                              <Minimize2 className="h-4 w-4" />
                             ) : (
-                              <Maximize2 className="h-5 w-5" />
+                              <Maximize2 className="h-4 w-4" />
                             )}
                           </button>
                         )}
                         {canDownloadResources && activePreviewMedia.type !== "html" && (
                           <button
+                            type="button"
                             onClick={() => openDownloadUrl(getMediaDownloadUrl(activePreviewMedia))}
-                            className={`rounded-xl p-2.5 transition-all hover:scale-110 active:scale-95 ${
-                              theme === "dark"
-                                ? "text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700"
-                                : "text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 shadow-sm"
-                            }`}
+                            className={ICON_BUTTON_CLASS}
                             title={t("page.courses.download")}
                           >
-                            <Download className="h-5 w-5" />
+                            <Download className="h-4 w-4" />
                           </button>
                         )}
                       </div>
@@ -2382,114 +2265,216 @@ export function CourseViewer({
                   </div>
                   )}
 
+                  {/* 媒体放在深色观察框里，横竖画面都在框内居中留黑 */}
                   <div
-                    className={`flex items-center justify-center overflow-visible transition-all duration-500 ${
+                    className={`flex items-center justify-center ${
                       isHtmlWorkspace
-                        ? "h-[calc(100vh-140px)] min-h-[560px]"
-                        : "aspect-video lg:aspect-auto lg:h-[380px] xl:h-[420px] 2xl:h-[480px]"
+                        ? "h-[calc(100vh-112px)] min-h-[560px]"
+                        : "aspect-video overflow-hidden rounded-xl bg-exp-stage lg:aspect-auto lg:h-[408px] xl:h-[448px] 2xl:h-[508px]"
                     }`}
                   >
                     {activePreviewMedia ? (
                       renderMedia(activePreviewMedia)
                     ) : (
-                      <div
-                        className={`flex h-full w-full items-center justify-center px-12 text-center rounded-[28px] border transition-all duration-500 ${
-                          theme === "dark"
-                            ? "border-slate-700/80 bg-slate-950/80 shadow-2xl shadow-black/40"
-                            : "border-slate-200 bg-white shadow-xl shadow-slate-200/50"
-                        }`}
-                      >
-                        <div className="max-w-[240px]">
-                          <div
-                            className={`mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-3xl opacity-20 ${theme === "dark" ? "bg-white/10 text-white" : "bg-slate-900/10 text-slate-900"}`}
-                          >
-                            <Play className="h-8 w-8" />
-                          </div>
-                          <p
-                            className={`text-sm font-medium leading-relaxed ${theme === "dark" ? "text-slate-400" : "text-slate-500"}`}
-                          >
-                            {isZh
-                              ? "当前课程没有可播放的媒体资源。"
-                              : "This course does not include a playable media resource."}
-                          </p>
-                        </div>
-                      </div>
+                      <p className="px-12 text-center text-sm text-white/60">
+                        {isZh ? "暂无可播放的媒体" : "No playable media"}
+                      </p>
                     )}
                   </div>
 
-                  {/* 媒体详情卡片 */}
-                  <div
-                    className={`rounded-[22px] border px-4 py-3 transition-all duration-300 ${
-                      theme === "dark"
-                        ? "border-slate-700/80 bg-slate-900/80 shadow-lg shadow-black/20"
-                        : "border-slate-200 bg-white/95 shadow-md shadow-slate-200/40"
-                    }`}
-                  >
-                    {activePreviewMedia ? (
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          {renderKnowledgeTagBadge(getResourceKnowledgeTag(activePreviewMedia))}
-                          <span
-                            className="rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider"
-                            style={{
-                              backgroundColor: `${MEDIA_TYPE_COLORS[activePreviewMedia.type]}18`,
-                              color: MEDIA_TYPE_COLORS[activePreviewMedia.type],
-                            }}
-                          >
-                            {getMediaTypeLabel(activePreviewMedia.type)}
-                          </span>
-                          {activePreviewMedia.type === "video" && activePreviewMedia.duration && (
-                            <span
-                              className={`inline-flex items-center gap-1.5 text-xs font-bold ${
-                                theme === "dark" ? "text-slate-400" : "text-slate-500"
-                              }`}
-                            >
-                              <Clock className="h-3.5 w-3.5" />
-                              {Math.floor(activePreviewMedia.duration / 60)}:
-                              {(activePreviewMedia.duration % 60).toString().padStart(2, "0")}
+                  {/* 观察框高度 = 课件框高度 - 本行 40px - 间距 12px，两栏底边对齐 */}
+                  <div className="flex h-10 items-center justify-between gap-4">
+                    {activePreviewMedia && (
+                      <>
+                        <p className="flex min-w-0 items-center gap-3 text-[13px] font-medium text-exp-body">
+                          <span>{getMediaTypeLabel(activePreviewMedia.type)}</span>
+                          {activePreviewMedia.type === "video" && activePreviewMedia.duration ? (
+                            <span className="font-mono text-xs tabular-nums text-exp-muted">
+                              {formatDuration(activePreviewMedia.duration)}
                             </span>
-                          )}
-                        </div>
-
+                          ) : null}
+                        </p>
                         <button
+                          type="button"
                           onClick={() => focusDiscussionForResource(activePreviewMedia)}
-                          className={`text-[11px] font-bold flex items-center gap-1.5 transition-colors ${
-                            theme === "dark"
-                              ? "text-cyan-400 hover:text-cyan-300"
-                              : "text-cyan-600 hover:text-cyan-700"
-                          }`}
+                          className={TEXT_ACTION_CLASS}
                         >
-                          <MessageSquare className="h-3.5 w-3.5" />
+                          <MessageSquare className="h-4 w-4" />
                           {isZh ? "对此资源提问" : "Ask about this"}
                         </button>
-                      </div>
-                    ) : (
-                      <p
-                        className={`text-sm font-medium ${theme === "dark" ? "text-slate-500" : "text-slate-400"}`}
-                      >
-                        {isZh ? "当前没有可展示的媒体信息。" : "No media metadata available."}
-                      </p>
+                      </>
                     )}
                   </div>
                 </section>
               </div>
 
-              {/* 第二行：意见反馈 / 讨论区 */}
+              {/* 进度操作与上/下一节导航 */}
+              {isNavigationMode && navigation ? (() => {
+                const adjacent = findAdjacentExperiments(
+                  navigation.units,
+                  navigation.activeExperimentId ?? course.id,
+                );
+                const currentStatus =
+                  navigation.progress?.statuses[course.id] ?? "in_progress";
+                const isCompleted = currentStatus === "completed";
+                const getSummaryTitle = (item: ExperimentSummary | null) =>
+                  item
+                    ? item.title[isZh ? "zh-CN" : "en-US"] ||
+                      item.title["zh-CN"] ||
+                      item.title["en-US"] ||
+                      ""
+                    : "";
+                const previousTitle = getSummaryTitle(adjacent.previous);
+                const nextTitle = getSummaryTitle(adjacent.next);
+                const prevEyebrow = isZh
+                  ? isApplicationCurriculum
+                    ? "上一个应用"
+                    : "上一个实验"
+                  : isApplicationCurriculum
+                    ? "Previous application"
+                    : "Previous experiment";
+                const nextEyebrow = isZh
+                  ? isApplicationCurriculum
+                    ? "下一个应用"
+                    : "下一个实验"
+                  : isApplicationCurriculum
+                    ? "Next application"
+                    : "Next experiment";
+                const firstBoundaryText = isZh
+                  ? isApplicationCurriculum
+                    ? "已是第一个应用"
+                    : "已是第一个实验"
+                  : "First item";
+                const lastBoundaryText = isZh
+                  ? isApplicationCurriculum
+                    ? "已是最后一个应用"
+                    : "已是最后一个实验"
+                  : "Last item";
+
+                return (
+                  <footer
+                    data-testid="experiment-lesson-footer"
+                    aria-label={isZh ? "学习进度与前后实验切换" : "Lesson progress and navigation"}
+                    className="grid grid-cols-1 items-center gap-3 rounded-xl border border-exp-line-strong bg-exp-rail/75 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-4 sm:px-5"
+                  >
+                    <div className="flex justify-start">
+                      <button
+                        type="button"
+                        data-testid="experiment-prev-button"
+                        disabled={!adjacent.previous}
+                        onClick={() =>
+                          adjacent.previous &&
+                          navigation.onSelectExperiment(adjacent.previous.id)
+                        }
+                        className={`group inline-flex max-w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left transition-colors duration-150 ease-exp ${FOCUS_RING_CLASS} ${
+                          adjacent.previous
+                            ? "hover:bg-exp-ink/5"
+                            : "cursor-not-allowed opacity-45"
+                        }`}
+                      >
+                        <ChevronLeft
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 text-exp-muted transition-transform duration-150 ease-exp group-hover:group-enabled:-translate-x-0.5"
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-xs font-medium text-exp-muted">
+                            {prevEyebrow}
+                          </span>
+                          <span className="block truncate text-sm font-medium text-exp-ink">
+                            {adjacent.previous ? previousTitle : firstBoundaryText}
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col items-center justify-center gap-1.5 border-y border-exp-line py-2.5 sm:border-y-0 sm:py-0">
+                      {navigation.progress?.onToggleComplete ? (
+                        <button
+                          type="button"
+                          data-testid="experiment-complete-toggle"
+                          aria-pressed={isCompleted}
+                          onClick={navigation.progress.onToggleComplete}
+                          title={
+                            isCompleted
+                              ? isZh
+                                ? "点击取消完成标记"
+                                : "Click to mark as in progress"
+                              : undefined
+                          }
+                          className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-all duration-150 ease-exp ${FOCUS_RING_CLASS} ${
+                            isCompleted
+                              ? "border border-exp-success/35 bg-exp-success/12 text-exp-success hover:bg-exp-success/18"
+                              : "bg-exp-ink text-exp-on-ink hover:opacity-90"
+                          }`}
+                        >
+                          <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+                          <span>
+                            {isCompleted
+                              ? isZh
+                                ? "已完成"
+                                : "Completed"
+                              : isZh
+                                ? "标记为已完成"
+                                : "Mark as completed"}
+                          </span>
+                        </button>
+                      ) : null}
+                      {adjacent.currentIndex >= 0 && adjacent.total > 0 ? (
+                        <span className="font-mono text-xs tabular-nums text-exp-muted">
+                          {isZh
+                            ? `第 ${adjacent.currentIndex + 1} / ${adjacent.total} 个${isApplicationCurriculum ? "应用" : "实验"}`
+                            : `${adjacent.currentIndex + 1} of ${adjacent.total}`}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        data-testid="experiment-next-button"
+                        disabled={!adjacent.next}
+                        onClick={() =>
+                          adjacent.next && navigation.onSelectExperiment(adjacent.next.id)
+                        }
+                        className={`group inline-flex max-w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-right transition-colors duration-150 ease-exp ${FOCUS_RING_CLASS} ${
+                          adjacent.next
+                            ? isCompleted
+                              ? "border border-exp-line-strong bg-exp-sheet hover:bg-exp-raised"
+                              : "hover:bg-exp-ink/5"
+                            : "cursor-not-allowed opacity-45"
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-xs font-medium text-exp-muted">
+                            {nextEyebrow}
+                          </span>
+                          <span className="block truncate text-sm font-semibold text-exp-ink">
+                            {adjacent.next ? nextTitle : lastBoundaryText}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 text-exp-muted transition-transform duration-150 ease-exp group-hover:group-enabled:translate-x-0.5"
+                        />
+                      </button>
+                    </div>
+                  </footer>
+                );
+              })() : null}
+
+              {/* 第二行：讨论区 */}
               <div
                 id="experiment-discussion"
-                className="pt-4 border-t border-slate-200 dark:border-slate-700/60 mt-4"
+                className="mt-2 scroll-mt-6 border-t border-exp-line pt-8"
               >
-                <div className="rounded-[24px] overflow-hidden shadow-sm">
-                  <ExperimentDiscussionSection
-                    courseId={course.id}
-                    courseTitle={courseTitle}
-                    theme={theme}
-                    accentColor={course.color}
-                    questionResource={discussionQuestionResource}
-                    questionSignal={discussionQuestionSignal}
-                    onResourceClick={handleDiscussionResourceClick}
-                  />
-                </div>
+                <ExperimentDiscussionSection
+                  courseId={course.id}
+                  courseTitle={courseTitle}
+                  theme={theme}
+                  questionResource={discussionQuestionResource}
+                  questionSignal={discussionQuestionSignal}
+                  onResourceClick={handleDiscussionResourceClick}
+                />
               </div>
             </div>
           </main>
@@ -2560,7 +2545,7 @@ export function CourseViewer({
                         {getMediaTitle(media)}
                       </span>
                       <span className="mt-1 inline-flex">
-                        {renderKnowledgeTagBadge(getResourceKnowledgeTag(media))}
+                        {renderKnowledgeTag(getResourceKnowledgeTag(media))}
                       </span>
                     </div>
                   </button>
@@ -2571,7 +2556,7 @@ export function CourseViewer({
               <div className="flex-1 min-w-0">
                 {selectedMedia ? (
                   <div className="space-y-4">
-                    <div className="aspect-video flex items-center justify-center overflow-visible">
+                    <div className="aspect-video flex items-center justify-center overflow-hidden rounded-xl bg-exp-stage">
                       {renderMedia(selectedMedia)}
                     </div>
                     <div className="flex items-center justify-between px-1">
@@ -2591,7 +2576,7 @@ export function CourseViewer({
                             {getMediaTitle(selectedMedia)}
                           </h3>
                           <div className="mt-1">
-                            {renderKnowledgeTagBadge(getResourceKnowledgeTag(selectedMedia))}
+                            {renderKnowledgeTag(getResourceKnowledgeTag(selectedMedia))}
                           </div>
                         </div>
                       </div>
@@ -2637,7 +2622,6 @@ export function CourseViewer({
               courseId={course.id}
               courseTitle={courseTitle}
               theme={theme}
-              accentColor={course.color}
               questionResource={discussionQuestionResource}
               questionSignal={discussionQuestionSignal}
               onResourceClick={handleDiscussionResourceClick}

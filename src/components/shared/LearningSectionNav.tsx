@@ -9,7 +9,7 @@ const SECTION_ITEMS = [
   {
     id: "experiments",
     path: "/experiments",
-    label: { "zh-CN": "实验内容", "en-US": "Experiments" },
+    label: { "zh-CN": "经典实验", "en-US": "Experiments" },
     icon: BookOpenText,
   },
   {

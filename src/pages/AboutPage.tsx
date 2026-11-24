@@ -52,7 +52,9 @@ const MODULE_GROUPS: ModuleGroup[] = [
     description: "跟随生动的课程叙事与科学史，开启你的光学之旅。",
     accent: "#1865f2",
     links: [
-      { label: "实验内容", route: "/experiments" },
+      { label: "经典实验", route: "/experiments" },
+      { label: "实验单元", route: "/units" },
+      { label: "前沿应用", route: "/applications" },
       { label: "历史时间线", route: "/chronicles" },
     ],
   },
@@ -61,8 +63,8 @@ const MODULE_GROUPS: ModuleGroup[] = [
     description: "在直观的交互界面中，通过调整参数与运用器件，完成各种挑战任务。",
     accent: "#0f9b74",
     links: [
-      { label: "交互模拟", route: "/demos" },
-      { label: "游戏挑战", status: "筹备中" },
+      { label: "计算模拟", route: "/demos" },
+      { label: "偏振挑战", route: "/devices" },
     ],
   },
   {
@@ -71,7 +73,7 @@ const MODULE_GROUPS: ModuleGroup[] = [
     accent: "#d946a0",
     links: [
       { label: "成果展示", route: "/gallery" },
-      { label: "研究协作", route: "/lab/explore" },
+      { label: "虚拟课题组", route: "/lab/explore" },
     ],
   },
 ];
@@ -269,13 +271,13 @@ export default function AboutPage() {
                 让偏振光学的学习变得清晰可见。
               </h1>
               <p className="mt-7 max-w-2xl text-lg leading-9 text-[var(--glass-text-muted)]">
-                PolariScope 将实验内容、历史故事、交互模拟、挑战任务与研究协作连接在一起，构建了一条连贯的学习链路。在这里，你将了解什么是偏振光学，如何开启探索，以及这一切最终将通向何方。
+                PolariScope 将经典实验、前沿应用、历史时间线、计算模拟、偏振挑战与虚拟课题组连接在一起，构建了一条连贯的学习链路。在这里，你将了解什么是偏振光学，如何开启探索，以及这一切最终将通向何方。
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <ActionLink to="/experiments" variant="primary">
-                  从实验入口开始
+                  进入经典实验
                 </ActionLink>
-                <ActionLink to="/lab/explore">查看研究协作</ActionLink>
+                <ActionLink to="/lab/explore">查看虚拟课题组</ActionLink>
               </div>
             </div>
           </Reveal>

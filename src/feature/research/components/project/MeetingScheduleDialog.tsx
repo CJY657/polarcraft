@@ -168,7 +168,7 @@ export function MeetingScheduleDialog({
         onClose={handleClose}
       />
 
-      <form onSubmit={handleSubmit} className="grid gap-3.5 px-5 py-4">
+      <form onSubmit={handleSubmit} className="grid gap-4 px-5 py-4">
         {error && <div className="research-error rounded-md px-4 py-2.5 text-base">{error}</div>}
 
         <label className="grid gap-1.5 text-sm font-semibold text-[var(--paper-foreground)]">
@@ -179,11 +179,11 @@ export function MeetingScheduleDialog({
             maxLength={MAX_MEETING_TITLE_LENGTH}
             placeholder="如：第 3 次例会——数据分析进展讨论"
             disabled={isSubmitting}
-            className="research-input rounded-md px-3.5 py-2.5 text-base font-normal"
+            className="research-input rounded-lg px-4 py-2.5 text-base font-normal"
           />
         </label>
 
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1.5 text-sm font-semibold text-[var(--paper-foreground)]">
             开始时间
             <input
@@ -191,7 +191,7 @@ export function MeetingScheduleDialog({
               value={scheduledAt}
               onChange={(event) => setScheduledAt(event.target.value)}
               disabled={isSubmitting}
-              className="research-input rounded-md px-3.5 py-2.5 text-base font-normal"
+              className="research-input rounded-lg px-4 py-2.5 text-base font-normal"
             />
           </label>
           <label className="grid gap-1.5 text-sm font-semibold text-[var(--paper-foreground)]">
@@ -205,7 +205,7 @@ export function MeetingScheduleDialog({
               step={5}
               placeholder="如：60"
               disabled={isSubmitting}
-              className="research-input rounded-md px-3.5 py-2.5 text-base font-normal"
+              className="research-input rounded-lg px-4 py-2.5 text-base font-normal"
             />
           </label>
         </div>
@@ -218,7 +218,7 @@ export function MeetingScheduleDialog({
             maxLength={MAX_MEETING_LOCATION_LENGTH}
             placeholder="如：物理楼 302 教室"
             disabled={isSubmitting}
-            className="research-input rounded-md px-3.5 py-2.5 text-base font-normal"
+            className="research-input rounded-lg px-4 py-2.5 text-base font-normal"
           />
         </label>
 
@@ -231,7 +231,7 @@ export function MeetingScheduleDialog({
             rows={4}
             placeholder="每行一条议程，如：&#10;1. 上次行动项检查&#10;2. 本周实验数据讨论"
             disabled={isSubmitting}
-            className="research-input resize-y rounded-md px-3.5 py-2.5 text-base font-normal leading-6"
+            className="research-input resize-y rounded-lg px-4 py-2.5 text-base font-normal leading-6"
           />
         </label>
 
@@ -240,14 +240,14 @@ export function MeetingScheduleDialog({
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="research-button rounded-md px-4 py-2.5 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button rounded-lg px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             取消
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="research-button research-button-primary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button research-button-primary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {isEditMode ? '保存修改' : '创建会议'}

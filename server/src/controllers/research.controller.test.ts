@@ -2197,6 +2197,55 @@ describe('ResearchController Phase 0 project policy', () => {
     );
   });
 
+  it('creates projects as public when no visibility is given', async () => {
+    mockResearchModel.createProject.mockResolvedValue('project-new');
+    const user = { sub: 'owner-1', username: 'owner', role: 'user' };
+
+    await invokeHandler(ResearchController.createProject, {
+      body: { name_zh: '默认课题' },
+      user,
+    }, createResponse());
+    await invokeHandler(ResearchController.createProjectWithProfile, {
+      body: { project: { name_zh: '默认课题' } },
+      user,
+    }, createResponse());
+    await invokeHandler(ResearchController.createProjectWithProfile, {
+      body: { project: { name_zh: '默认课题' }, settings: { require_approval: true } },
+      user,
+    }, createResponse());
+
+    expect(mockResearchModel.createProject).toHaveBeenCalledTimes(3);
+    for (const [data] of mockResearchModel.createProject.mock.calls) {
+      expect(data).toMatchObject({ is_public: true });
+    }
+    expect(mockProjectAccessService.initializeProjectSettings).toHaveBeenCalledTimes(3);
+    for (const [, settings] of mockProjectAccessService.initializeProjectSettings.mock.calls) {
+      expect(settings).toMatchObject({ visibility: 'public' });
+    }
+  });
+
+  it('keeps an explicitly private visibility on creation', async () => {
+    mockResearchModel.createProject.mockResolvedValue('project-new');
+    const user = { sub: 'owner-1', username: 'owner', role: 'user' };
+
+    await invokeHandler(ResearchController.createProject, {
+      body: { name_zh: '私有课题', is_public: false },
+      user,
+    }, createResponse());
+    await invokeHandler(ResearchController.createProjectWithProfile, {
+      body: { project: { name_zh: '私有课题', is_public: true }, settings: { visibility: 'private' } },
+      user,
+    }, createResponse());
+
+    expect(mockResearchModel.createProject).toHaveBeenCalledTimes(2);
+    for (const [data] of mockResearchModel.createProject.mock.calls) {
+      expect(data).toMatchObject({ is_public: false });
+    }
+    for (const [, settings] of mockProjectAccessService.initializeProjectSettings.mock.calls) {
+      expect(settings).toMatchObject({ visibility: 'private' });
+    }
+  });
+
   it('allows clearing formerly-required fields on an already-public project', async () => {
     mockProfileModel.getOrCreateProjectSettings.mockResolvedValue({ visibility: 'public' });
     const res = createResponse();

@@ -60,7 +60,7 @@ describe("ResearchAgentPanel", () => {
 
     expect(screen.getByRole("button", { name: "打开 AI 研究顾问" })).toBeTruthy();
     expect(screen.queryByLabelText("AI 顾问消息")).toBeNull();
-    expect(screen.queryByText("还没有顾问消息。")).toBeNull();
+    expect(screen.queryByText("还没有顾问消息")).toBeNull();
     await waitFor(() => {
       expect(mockGetProjectAgentMessages).toHaveBeenCalledWith("project-1", 30);
     });
@@ -72,7 +72,7 @@ describe("ResearchAgentPanel", () => {
     render(<ResearchAgentPanel projectId="project-1" />);
 
     openAdvisor();
-    expect(await screen.findByText("还没有顾问消息。")).toBeTruthy();
+    expect(await screen.findByText("还没有顾问消息")).toBeTruthy();
     expect(screen.getByRole("button", { name: "收起 AI 研究顾问" })).toBeTruthy();
   });
 
@@ -84,7 +84,7 @@ describe("ResearchAgentPanel", () => {
     openAdvisor();
     expect(await screen.findByRole("heading", { name: "AI 研究顾问" })).toBeTruthy();
     expect(screen.getByText("当前标签页即时对话")).toBeTruthy();
-    expect(await screen.findByText("还没有顾问消息。")).toBeTruthy();
+    expect(await screen.findByText("还没有顾问消息")).toBeTruthy();
     expect(screen.queryByTestId("assistant-markdown")).toBeNull();
     expect(mockGetProjectAgentMessages).toHaveBeenCalledWith("project-1", 30);
   });
@@ -95,9 +95,9 @@ describe("ResearchAgentPanel", () => {
     render(<ResearchAgentPanel projectId="project-1" />);
 
     openAdvisor();
-    expect(await screen.findByText("还没有顾问消息。")).toBeTruthy();
+    expect(await screen.findByText("还没有顾问消息")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "收起 AI 研究顾问" }));
-    expect(screen.queryByText("还没有顾问消息。")).toBeNull();
+    expect(screen.queryByText("还没有顾问消息")).toBeNull();
     expect(screen.getByRole("button", { name: "打开 AI 研究顾问" })).toBeTruthy();
   });
 
@@ -114,7 +114,7 @@ describe("ResearchAgentPanel", () => {
     openAdvisor();
     expect(screen.getByRole("status", { name: "载入顾问历史" })).toBeTruthy();
     resolveLoad({ enabled: true, messages: [] });
-    expect(await screen.findByText("还没有顾问消息。")).toBeTruthy();
+    expect(await screen.findByText("还没有顾问消息")).toBeTruthy();
   });
 
   it("appends user and assistant messages after a send succeeds", async () => {
@@ -136,7 +136,7 @@ describe("ResearchAgentPanel", () => {
     render(<ResearchAgentPanel projectId="project-1" />);
 
     openAdvisor();
-    await screen.findByText("还没有顾问消息。");
+    await screen.findByText("还没有顾问消息");
     fireEvent.change(screen.getByLabelText("AI 顾问消息"), {
       target: { value: "下一步做什么？" },
     });
@@ -168,7 +168,7 @@ describe("ResearchAgentPanel", () => {
     render(<ResearchAgentPanel projectId="project-1" />);
 
     openAdvisor();
-    await screen.findByText("还没有顾问消息。");
+    await screen.findByText("还没有顾问消息");
     const input = screen.getByLabelText("AI 顾问消息");
     fireEvent.change(input, {
       target: { value: "下一步做什么？" },
@@ -213,7 +213,7 @@ describe("ResearchAgentPanel", () => {
     render(<ResearchAgentPanel projectId="project-1" />);
 
     openAdvisor();
-    await screen.findByText("还没有顾问消息。");
+    await screen.findByText("还没有顾问消息");
     fireEvent.change(screen.getByLabelText("AI 顾问消息"), {
       target: { value: "先看变量？" },
     });
@@ -245,13 +245,13 @@ describe("ResearchAgentPanel", () => {
     render(<ResearchAgentPanel projectId="project-1" />);
 
     openAdvisor();
-    await screen.findByText("还没有顾问消息。");
+    await screen.findByText("还没有顾问消息");
     fireEvent.change(screen.getByLabelText("AI 顾问消息"), {
       target: { value: "下一步做什么？" },
     });
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
 
-    expect(await screen.findByText("思考中...")).toBeTruthy();
+    expect(await screen.findByText("思考中…")).toBeTruthy();
     resolveSend({
       user: createMessage({
         id: "user-message",
@@ -268,7 +268,7 @@ describe("ResearchAgentPanel", () => {
     });
     expect(await screen.findByText("先收敛变量。")).toBeTruthy();
     await waitFor(() => {
-      expect(screen.queryByText("思考中...")).toBeNull();
+      expect(screen.queryByText("思考中…")).toBeNull();
     });
   });
 
@@ -292,7 +292,7 @@ describe("ResearchAgentPanel", () => {
     render(<ResearchAgentPanel projectId="project-1" />);
 
     openAdvisor();
-    await screen.findByText("还没有顾问消息。");
+    await screen.findByText("还没有顾问消息");
     fireEvent.change(screen.getByLabelText("AI 顾问消息"), {
       target: { value: "这个变量怎么控？" },
     });
@@ -322,7 +322,7 @@ describe("ResearchAgentPanel", () => {
     render(<ResearchAgentPanel projectId="project-1" canClearHistory />);
 
     openAdvisor();
-    await screen.findByText("还没有顾问消息。");
+    await screen.findByText("还没有顾问消息");
     fireEvent.change(screen.getByLabelText("AI 顾问消息"), {
       target: { value: "旧问题" },
     });
@@ -348,7 +348,7 @@ describe("ResearchAgentPanel", () => {
     render(<ResearchAgentPanel projectId="project-1" />);
 
     openAdvisor();
-    await screen.findByText("还没有顾问消息。");
+    await screen.findByText("还没有顾问消息");
     fireEvent.change(screen.getByLabelText("AI 顾问消息"), {
       target: { value: "x".repeat(2001) },
     });

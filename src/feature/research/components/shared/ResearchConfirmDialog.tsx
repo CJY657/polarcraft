@@ -39,7 +39,7 @@ export function ResearchConfirmDialog({
       }}
       closeOnOverlayClick={!isPending}
       closeOnEsc={!isPending}
-      className="max-w-sm rounded-xl border-[1.5px] border-[var(--research-edge)] bg-[var(--research-surface)] p-5 shadow-[var(--research-lift)]"
+      className="max-w-sm rounded-xl border border-[var(--research-edge)] bg-[var(--research-surface)] p-5 shadow-[0_24px_48px_-24px_rgba(10,10,10,0.35)]"
     >
       <div role="alertdialog" aria-modal="true" aria-label={title}>
         <div className="flex items-start gap-3">
@@ -63,7 +63,7 @@ export function ResearchConfirmDialog({
             autoFocus
             onClick={onCancel}
             disabled={isPending}
-            className="research-button rounded-full px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             {cancelLabel}
           </button>
@@ -71,7 +71,7 @@ export function ResearchConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={isPending}
-            className="research-button-danger inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button-danger inline-flex items-center gap-2 rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
             {confirmLabel}

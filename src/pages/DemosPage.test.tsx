@@ -23,10 +23,6 @@ vi.mock("@/hooks/useIsMobile", () => ({
   useIsMobile: () => ({ screenWidth: 1440 }),
 }));
 
-vi.mock("@/feature/demos/unit1/ColorStateDemo", () => ({
-  ColorStateDemo: () => <div data-testid="color-state">Color state experiment</div>,
-}));
-
 vi.mock("@/feature/demos/unit1/VisuPhyPolarizationEmbed", () => ({
   VisuPhyPolarizationEmbed: () => <div data-testid="visuphy-polarization">Optical path simulator</div>,
 }));
@@ -53,10 +49,12 @@ const bookRoutes = [
   ["polarization-types", 1],
   ["brewster-angle", 2],
   ["birefringence-iceland-spar", 3],
+  ["saccharimeter", 7],
+  ["color-state", 7],
 ] as const;
 
 describe("DemosPage book migration", () => {
-  it("consolidates optical basics into one book above the two polarization experiments", () => {
+  it("consolidates optical basics into one book above the polarization experiment", () => {
     renderDemo("/demos");
 
     const basics = screen.getByRole("region", { name: "光学基础" });
@@ -64,8 +62,8 @@ describe("DemosPage book migration", () => {
     expect(book.getAttribute("href")).toBe("/demos/optics-book");
     expect(within(basics).queryAllByRole("button")).toHaveLength(0);
     const polarization = screen.getByRole("region", { name: "偏振态" });
-    expect(within(polarization).getAllByRole("button")).toHaveLength(2);
-    expect(within(polarization).getByRole("heading", { name: "量糖计与旋光色散" })).toBeDefined();
+    expect(within(polarization).getAllByRole("button")).toHaveLength(1);
+    expect(within(polarization).queryByRole("heading", { name: "量糖计与旋光色散" })).toBeNull();
     expect(within(polarization).getByRole("heading", { name: "3D 偏振光路模拟器" })).toBeDefined();
     expect(document.querySelector("iframe")).toBeNull();
 
@@ -93,7 +91,8 @@ describe("DemosPage book migration", () => {
       .toBe(`/optics-book/index.html?chapter=${chapter}`);
   });
 
-  it.each(["color-state", "visuphy-polarization"])("retains the %s experiment and normal demo shell", (id) => {
+  it("retains the visuphy-polarization experiment and normal demo shell", () => {
+    const id = "visuphy-polarization";
     renderDemo(`/demos/${id}?demo=em-wave`);
 
     expect(screen.getByTestId(id)).toBeDefined();

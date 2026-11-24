@@ -62,6 +62,7 @@ vi.mock('../middleware/rate-limit.middleware.js', () => ({
 vi.mock('../middleware/upload.middleware.js', () => ({
   createUploadMiddleware: () => ({ single: () => doubles.passthrough }),
   handleUploadError: vi.fn(),
+  validateUploadedImageContent: vi.fn(),
 }));
 
 vi.mock('../services/project-access.service.js', () => ({

@@ -10,7 +10,11 @@ import { UploadController } from "../controllers/upload.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { discussionRateLimiter } from "../middleware/rate-limit.middleware.js";
 import { requireAdmin } from "../middleware/rbac.middleware.js";
-import { createUploadMiddleware, handleUploadError } from "../middleware/upload.middleware.js";
+import {
+  createUploadMiddleware,
+  handleUploadError,
+  validateUploadedImageContent,
+} from "../middleware/upload.middleware.js";
 import { validateCreateCourseDiscussionComment } from "../middleware/validation.middleware.js";
 import { CourseModel } from "../models/course.model.js";
 import { logger } from "../utils/logger.js";
@@ -154,7 +158,7 @@ router.post(
         handleUploadError(err, req, res, next);
         return;
       }
-      next();
+      void validateUploadedImageContent(req, res, next);
     });
   },
   UploadController.uploadFile

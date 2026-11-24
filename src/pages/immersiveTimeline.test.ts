@@ -3,19 +3,26 @@ import { describe, expect, it } from "vitest";
 import { TIMELINE_EVENTS } from "@/data/timeline-events";
 
 import {
+  CAMERA_START_Z,
+  cameraPose,
   cameraZForProgress,
   eventIndexForProgress,
   FIRST_EVENT_Z,
   heroTransition,
-  journeyProgress,
+  hexToRgb,
   interpolateSky,
+  isPastMarker,
+  journeyProgress,
   layoutTimelineEvents,
+  markerHeight,
   markerOpacity,
+  mulberry32,
   READING_DISTANCE,
   progressForEvent,
   scrollProgress,
   scrollTopForProgress,
   smoothProgress,
+  terrainHeight,
 } from "./immersiveTimeline";
 
 describe("immersive timeline helpers", () => {
@@ -35,7 +42,7 @@ describe("immersive timeline helpers", () => {
     expect(scrollTopForProgress(2, count)).toBe(26500);
   });
 
-  it("lays out every visible event in stable year order on its track", () => {
+  it("lays out every visible event in stable year order on its side of the valley", () => {
     const markers = layoutTimelineEvents();
 
     expect(markers).toHaveLength(38);
@@ -43,9 +50,11 @@ describe("immersive timeline helpers", () => {
     expect(markers.map(({ event }) => event.year)).toEqual(
       [...markers].map(({ event }) => event.year).sort((a, b) => a - b),
     );
-    expect(markers.every(({ event, x }) => x === (event.track === "optics" ? -4 : 4))).toBe(
-      true,
-    );
+    for (const { event, x } of markers) {
+      expect(Math.abs(x)).toBeGreaterThanOrEqual(5);
+      expect(Math.abs(x)).toBeLessThanOrEqual(9);
+      expect(Math.sign(x)).toBe(event.track === "optics" ? -1 : 1);
+    }
     expect(TIMELINE_EVENTS.filter((event) => event.hidden)).toHaveLength(12);
   });
 
@@ -55,10 +64,41 @@ describe("immersive timeline helpers", () => {
     expect(scrollProgress(2_000, 2_000, 1_000)).toBe(1);
 
     const markers = layoutTimelineEvents();
-    expect(cameraZForProgress(0, markers.length)).toBe(10);
+    expect(cameraZForProgress(0, markers.length)).toBe(CAMERA_START_Z);
     expect(cameraZForProgress(1, markers.length)).toBe(
-      FIRST_EVENT_Z + READING_DISTANCE - (markers.length - 1) * 8,
+      FIRST_EVENT_Z + READING_DISTANCE - (markers.length - 1) * 80,
     );
+  });
+
+  it("sways the camera gently around the valley floor", () => {
+    const count = layoutTimelineEvents().length;
+    expect(cameraPose(0, count)).toEqual({ x: 0, y: 6, z: CAMERA_START_Z });
+    for (let progress = 0; progress <= 1; progress += 0.01) {
+      const pose = cameraPose(progress, count);
+      expect(Math.abs(pose.x)).toBeLessThanOrEqual(2);
+      expect(pose.y).toBeGreaterThanOrEqual(4);
+      expect(pose.y).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it("keeps the terrain below the flight path and markers near eye level", () => {
+    const highNoise = () => 1;
+    const lowNoise = () => -1;
+    expect(terrainHeight(highNoise, 0, 0)).toBe(-2);
+    expect(terrainHeight(highNoise, 2, 0)).toBeLessThan(4);
+    expect(terrainHeight(highNoise, 60, 0)).toBe(23);
+    expect(terrainHeight(lowNoise, 0, 0)).toBe(-43);
+    expect(markerHeight(highNoise, 7, 0)).toBe(4);
+    expect(markerHeight(lowNoise, 7, 0)).toBe(-6);
+  });
+
+  it("seeds terrain chunks deterministically", () => {
+    const a = mulberry32(42);
+    const b = mulberry32(42);
+    const values = Array.from({ length: 1000 }, () => a());
+    expect(values).toEqual(Array.from({ length: 1000 }, () => b()));
+    expect(values.every((value) => value >= 0 && value < 1)).toBe(true);
+    expect(mulberry32(43)()).not.toBe(values[0]);
   });
 
   it("matches the reference hero fade and lift transition", () => {
@@ -69,24 +109,32 @@ describe("immersive timeline helpers", () => {
     expect(heroTransition(1_000)).toEqual({ opacity: 0, lift: 100 });
   });
 
-  it("fades markers in ahead of the camera and out before they pass", () => {
-    expect(markerOpacity(6, 0, 0)).toBe(0);
-    expect(markerOpacity(26, 0)).toBe(0);
-    expect(markerOpacity(24, 0)).toBe(0.5);
-    expect(markerOpacity(22, 0)).toBe(1);
+  it("fades markers in from the fog and out just before they pass", () => {
+    expect(markerOpacity(100, 0, 0)).toBe(0);
+    expect(markerOpacity(140, 0)).toBe(0);
+    expect(markerOpacity(125, 0)).toBe(0.5);
+    expect(markerOpacity(110, 0)).toBe(1);
     expect(markerOpacity(12, 0)).toBe(1);
-    expect(markerOpacity(11, 0)).toBe(0.5);
-    expect(markerOpacity(10, 0)).toBe(0);
-    expect(markerOpacity(0, 0)).toBe(0);
+    expect(markerOpacity(8, 0)).toBe(0.5);
+    expect(markerOpacity(4, 0)).toBe(0);
+    expect(markerOpacity(-10, 0)).toBe(0);
+  });
+
+  it("greys a marker only after the camera has passed its reading point", () => {
+    expect(isPastMarker(READING_DISTANCE, 0)).toBe(false);
+    expect(isPastMarker(30, 0)).toBe(false);
+    expect(isPastMarker(20, 0)).toBe(true);
   });
 
   it("positions all 38 events at full opacity, including both endpoints", () => {
     const markers = layoutTimelineEvents();
     markers.forEach((marker, index) => {
       const progress = progressForEvent(index, markers.length);
+      const cameraZ = cameraZForProgress(progress, markers.length);
       expect(eventIndexForProgress(progress, markers.length)).toBe(index);
-      expect(cameraZForProgress(progress, markers.length) - marker.z).toBeCloseTo(READING_DISTANCE);
-      expect(markerOpacity(cameraZForProgress(progress, markers.length), marker.z, progress)).toBe(1);
+      expect(cameraZ - marker.z).toBeCloseTo(READING_DISTANCE);
+      expect(markerOpacity(cameraZ, marker.z, progress)).toBe(1);
+      expect(isPastMarker(cameraZ, marker.z)).toBe(false);
     });
     expect(eventIndexForProgress(0, markers.length)).toBe(-1);
     expect(progressForEvent(-1, markers.length)).toBe(progressForEvent(0, markers.length));
@@ -110,14 +158,18 @@ describe("immersive timeline helpers", () => {
     expect(smoothProgress(0.4, 1, -1)).toBe(0.4);
   });
 
-  it("keeps a milestone fully readable through 875px of continuous scrolling", () => {
+  it("keeps a milestone fully readable through 825px of continuous scrolling", () => {
     const markers = layoutTimelineEvents();
-    const index = 10;
-    const stop = scrollTopForProgress(progressForEvent(index, markers.length), markers.length);
-    for (let offset = -350; offset <= 525; offset += 25) {
-      const progress = journeyProgress(stop + offset, markers.length);
-      const cameraZ = cameraZForProgress(progress, markers.length);
-      expect(markerOpacity(cameraZ, markers[index].z, progress)).toBeCloseTo(1);
+    for (const index of [0, 10, markers.length - 1]) {
+      const stop = scrollTopForProgress(progressForEvent(index, markers.length), markers.length);
+      // The intro precedes the first event and nothing follows the last one.
+      const first = index === 0 ? 0 : -425;
+      const last = index === markers.length - 1 ? 0 : 400;
+      for (let offset = first; offset <= last; offset += 25) {
+        const progress = journeyProgress(stop + offset, markers.length);
+        const cameraZ = cameraZForProgress(progress, markers.length);
+        expect(markerOpacity(cameraZ, markers[index].z, progress)).toBeCloseTo(1);
+      }
     }
   });
 
@@ -125,23 +177,22 @@ describe("immersive timeline helpers", () => {
     const markers = layoutTimelineEvents();
     const finalCameraZ = cameraZForProgress(1, markers.length);
 
-    for (let cameraZ = 10; cameraZ >= finalCameraZ; cameraZ -= 1) {
+    for (let cameraZ = CAMERA_START_Z; cameraZ >= finalCameraZ; cameraZ -= 1) {
       const visibleCount = markers.filter(({ z }) => markerOpacity(cameraZ, z) > 0).length;
       expect(visibleCount).toBeLessThanOrEqual(2);
     }
   });
 
-  it("interpolates a complete daylight-to-night-to-day sky cycle", () => {
-    const daylight = interpolateSky(0);
-    const dusk = interpolateSky(0.3);
-    const night = interpolateSky(0.58);
+  it("cycles from paper daylight through night and back", () => {
+    const paper = hexToRgb("#eeeee6");
+    const night = hexToRgb("#2a323a");
 
-    expect(interpolateSky(1)).toEqual(daylight);
-    expect(interpolateSky(0.15).background[0]).toBeCloseTo(
-      (daylight.background[0] + dusk.background[0]) / 2,
-    );
-    expect(night.background[0]).toBeLessThan(dusk.background[0]);
-    expect(interpolateSky(-1)).toEqual(daylight);
-    expect(interpolateSky(2)).toEqual(daylight);
+    expect(interpolateSky(0)).toEqual(paper);
+    expect(interpolateSky(1)).toEqual(paper);
+    expect(interpolateSky(0.64)).toEqual(night);
+    expect(interpolateSky(0.11)[0]).toBeCloseTo((paper[0] + hexToRgb("#8a929a")[0]) / 2);
+    expect(interpolateSky(0.5)[0]).toBeLessThan(interpolateSky(0.3)[0]);
+    expect(interpolateSky(-1)).toEqual(paper);
+    expect(interpolateSky(2)).toEqual(paper);
   });
 });

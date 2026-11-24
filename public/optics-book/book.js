@@ -8,85 +8,96 @@ const lessons = [
   {
     kind: 'wave',
     title: '光的本质', english: 'LIGHT IS AN ELECTROMAGNETIC WAVE',
-    intro: '光不需要介质，也能穿越真空。\n电场与磁场相互垂直，\n一起向前传播。',
-    heading: '看见的，是电磁场的周期变化。',
-    body: '光是一种电磁波。自由空间中的平面电磁波里，电场 E、磁场 B 与传播方向两两垂直；E 与 B 同相变化。波长 λ 与频率 f 的乘积就是真空光速 c。',
-    task: '拖动波长滑杆，比较波形与频率。\n隐藏磁场，只观察电场，再把它找回来。',
-    note: '先看振动，再谈偏振。', figure: '电场与磁场，相伴前行', instruction: '调节波长与振幅；底部胶囊栏可暂停波动',
-    caption: 'E 为朱红色，B 为灰蓝色；振幅数值仅用于画面比较。',
-    extraTitle: '为什么偏振说的是电场？',
-    extra: '在通常的光学材料与探测过程中，电场对物质的作用往往更直接，因此光学中通常用电场 E 的振动方向与端点轨迹描述偏振。磁场仍与电场相伴，并满足相应的电磁场关系。波长变短而传播速度不变时，频率升高；单光子能量 E = hf 也随之增大，但这不改变本页的波速。',
+    intro: '光无需借助介质，也能跨越真空。\n电场与磁场彼此垂直，\n相伴向前传播。',
+    heading: '看见的，是电磁场的周期律动。',
+    body: '光是一种横电磁波。在自由空间传播时，电场 E、磁场 B 与传播方向 k 两两正交，且 E 与 B 始终同相消长。波长 λ 与频率 f 的乘积恒等于真空光速 c。',
+    task: '拖动波长滑杆，观察波疏波密与频率变化。\n关掉磁场 B，单独观察电场 E 的振动。',
+    note: '先看振动，再谈偏振。', figure: '电场与磁场，同相同行', instruction: '调节波长与振幅；点击底部胶囊栏可暂停波动',
+    caption: '朱红曲线为电场 E，青蓝曲线为磁场 B；画面振幅仅作示意。',
+    extraTitle: '为什么偏振只看电场？',
+    extra: '在绝大多数光学介质与探测器中，光与物质的相互作用主要由电场主导，因此光学上约定以电场矢量 E 的振动方向与端点轨迹来定义偏振。磁场 B 始终与电场相伴，并按右手定则与传播方向 k 保持正交。波长缩短时，真空波速不变，频率 f 升高，单光子能量 E = hf 也随之增大。',
   },
   {
     kind: 'polarization',
     title: '偏振类型与表示', english: 'TRACE THE ELECTRIC FIELD',
-    intro: '把电场分成两个正交分量。\n改变它们的振幅与相位，\n直线、圆和椭圆就出现了。',
-    heading: '偏振态，是电场端点画出的轨迹。',
-    body: '迎着光的传播方向观察，固定位置处的电场端点随时间运动。两个正交分量同相或反相时形成线偏振；等振幅且相位差为 ±90° 时形成圆偏振；一般情形是椭圆偏振。',
-    task: '依次选择 45° 线、右旋圆与椭圆。\n再调节 δ、Eₓ 和 Eᵧ，验证你的判断。',
-    note: '两个分量，一种轨迹。', figure: '从空间波动到端面投影', instruction: '拖动图示旋转视角；选择预设或调节三个滑杆',
-    caption: '空间曲线展示传播，右端截面展示接收端看到的电场轨迹。',
-    extraTitle: '怎样用参数表示偏振？',
-    extra: '本页采用 Eₓ = Aₓ cosτ，Eᵧ = Aᵧ cos(τ + δ)。椭圆方位角 ψ = ½ atan2(2AₓAᵧcosδ, Aₓ²−Aᵧ²)，椭圆率角 χ = ½ arcsin[2AₓAᵧsinδ/(Aₓ²+Aᵧ²)]。左右旋名称依赖观察方向与相位约定；本页明确采用迎着光传播方向的接收端视角，并沿用 δ = 90° 为右旋、270° 为左旋的约定。',
+    intro: '把电场拆成两个正交分量。\n改变它们的振幅与相位差，\n直线、圆与椭圆便依次浮现。',
+    heading: '偏振态，是电场端点描出的轨迹。',
+    body: '迎着光束观察，同一截面上的电场矢量端点随时间周期运动。两个正交分量同相或反相时合成线偏振；等振幅且相位差为 ±90° 时合成圆偏振；其余情形则为椭圆偏振。',
+    task: '依次切换 45° 线、右旋圆与椭圆预设。\n再调节 δ、Eₓ 与 Eᵧ，印证合成规律。',
+    note: '两个正交分量，合成万千轨迹。', figure: '从空间波动到截面轨迹', instruction: '拖动三维图示旋转视角；点击预设或调节右侧滑杆',
+    caption: '左侧展示空间传播波形，右端圆盘展示迎光看到的电场端点轨迹。',
+    extraTitle: '怎样用数学参数描述偏振？',
+    extra: '本页取 Eₓ = Aₓ cosτ，Eᵧ = Aᵧ cos(τ + δ)。偏振椭圆的方位角为 ψ = ½ atan2(2AₓAᵧcosδ, Aₓ²−Aᵧ²)，椭圆率角为 χ = ½ arcsin[2AₓAᵧsinδ/(Aₓ²+Aᵧ²)]。左旋与右旋的命名依赖观察方向与相位约定：本页统一采用迎着光传播方向的接收端视角，规定 δ = 90° 为右旋、δ = 270° 为左旋。',
   },
   {
     kind: 'brewster',
     title: '布儒斯特角', english: 'WHEN REFLECTION BECOMES POLARIZED',
-    intro: '让光射向玻璃表面。\n一部分反射，一部分折射。\n某个角度，p 分量不再反射。',
-    heading: '反射光，也会有选择。',
-    body: '光从空气射向透明介质时，反射光包含垂直入射面的 s 分量与平行入射面的 p 分量。当反射光与折射光互相垂直时，p 分量的反射率为零，反射光只剩 s 偏振。这个入射角称为布儒斯特角，tan θB = n₂/n₁。',
-    task: '拖动入射角，比较 Rₚ 与 Rₛ。\n点击「设为 θB」，再比较水和玻璃。',
-    note: '找到一个角度，看见一种偏振。', figure: '让 p 分量从反射光中消失', instruction: '拖动三维装置调整视角；用滑杆改变入射角',
-    caption: 'θ 均从法线计量；s 垂直入射面，p 平行入射面。',
+    intro: '让自然光斜射向透明界面，\n一部分反射，一部分折射。\n恰在某个角度，p 偏振不再反射。',
+    heading: '界面反射，天生偏爱一种方向。',
+    body: '光斜射向透明界面时，反射光可分解为垂直入射面的 s 光与平行入射面的 p 光。当反射光与折射光恰好垂直时，p 分量反射率归零，反射光成为纯 s 线偏振光，此入射角即布儒斯特角 θB。',
+    task: '拖动入射角，对比 Rₚ 与 Rₛ 的变化。\n点击「设为 θB」，再切换水与金刚石比较。',
+    note: '找准一个角度，滤出纯粹偏振。', figure: '在界面上滤除 p 偏振分量', instruction: '拖动三维光路调整视角；滑动改变入射角或切换介质',
+    caption: '入射角 θ₁ 与折射角 θ₂ 均自法线量起；s 垂直入射面，p 平行入射面。',
     extraTitle: '为什么此时 p 分量不反射？',
-    extra: '在布儒斯特角入射时，反射方向与折射方向互相垂直。介质中的受迫电偶极子在其振动方向上的辐射为零，这使平行入射面的 p 分量无法形成沿该方向传播的反射光。垂直入射面的 s 分量仍然可以反射，因此反射光变为线偏振光。本页采用空气到透明介质的非吸收、各向同性模型。',
+    extra: '以布儒斯特角入射时，反射方向与折射方向恰好垂直（θB + θ₂ = 90°）。介质中被折射光激发的电偶极子沿自身振动方向辐射为零，使平行入射面的 p 分量无法沿反射方向辐射能量；而垂直入射面的 s 分量仍正常反射，于是反射光成为纯粹的 s 线偏振光。',
   },
   {
     title: '一个字，两个像', english: 'ONE WORD, TWO IMAGES',
-    intro: '把一块透明的冰洲石放在字上。\n奇妙的事情发生了：\n一个「光」字，变成了两个。',
-    heading: '不是字变多了，是光分开了。',
-    body: '冰洲石是透明的方解石，也是一种单轴晶体。光穿过它时，通常会分成寻常光 o 光与非常光 e 光。两条不同的光路，让同一个字有了两个像。',
-    task: '先把晶体转到 90°，再放入检偏片。\n转动检偏片，能让其中一个像消失吗？',
-    note: '先观察，再解释。', figure: '把晶体放在「光」字上', instruction: '拖动晶体，或把转角滑杆慢慢推到 90°',
-    caption: 'o 像与 e 像来自同一个字；颜色只用于区分两束光。',
-    extraTitle: '为什么会分成两束？',
-    extra: '晶体对不同偏振方向的光具有不同的光学响应。o 光的折射率不随传播方向改变；e 光的有效折射率则与传播方向和光轴的夹角有关。进入晶体后，两种模式的传播路径可能不同，离开平行晶面后，两束出射光仍与入射光平行，但位置错开。',
+    intro: '将一块透明的冰洲石搁在纸面，\n奇妙的一幕出现了：\n纸上的一个「光」字，分成了两个。',
+    heading: '不是字变多了，是一束光分成了两路。',
+    body: '冰洲石是无色透明的方解石，属于典型的单轴各向异性晶体。光穿过它时，通常会分裂为寻常光 o 光与非常光 e 光；两条不同的传播路径，让同一个字呈现出两个清晰的像。',
+    task: '先把晶体转到 90°，再拨开「放入检偏片」。\n转动检偏片，试试能否让其中一个像消失。',
+    note: '先看现象，再寻机理。', figure: '透过冰洲石看纸上的「光」字', instruction: '直接拖动书页上的晶体，或把转角滑杆推到 90°',
+    caption: '青色标示 o 光，朱红标示 e 光；色彩仅用于区分两路光束。',
+    extraTitle: '为什么会分成两束光？',
+    extra: '单轴晶体对不同偏振方向的光具有不同的光学响应：o 光的折射率处处恒定；e 光的有效折射率则随传播方向与光轴夹角而变。光束进入晶体后分裂为两种正交偏振模式，沿各自能量方向传播；穿出平行上表面后，两束光恢复平行，但横向位置已然错开。',
   },
   {
     title: '转动晶体', english: 'FOLLOW THE TWO IMAGES',
-    intro: '保持观察方向不变，\n缓缓转动冰洲石。\n跟着那个移动的像，一起看。',
-    heading: '一个留下，一个绕行。',
-    body: '保持晶面与观察方向不变，只绕竖直方向转动晶体。o 像保持原位，e 像随主平面方向改变而绕行；两像间距由厚度与离散角决定。',
-    task: '依次转到 90° 与 180°。\n再改变厚度，比较双像间距。',
-    note: '转晶体，看位置。', figure: '追踪双像的位置', instruction: '试到 90° 与 180°，再打开「更多实验条件」',
-    caption: 'e 光的能量传播方向偏离波法线，这种偏离用离散角 δ 描述。',
-    extraTitle: '位置改变，间距不变吗？',
-    extra: '只改变晶体的方位角时，光轴与传播方向的夹角不变，所以离散角和双像间距也不变；改变的是双像连线的方向。增加晶体厚度，e 光在晶体内积累的横向位移增大，双像间距也随之增大。',
+    intro: '保持视线与纸面不动，\n贴着书页缓缓旋转冰洲石。\n盯住那两个像，看谁在移动。',
+    heading: 'o 像安然不动，e 像绕它而行。',
+    body: '当光线垂直入射平行晶面时，o 光严格遵循常规折射定律直穿而过，像点稳居原位；e 光的能量传播方向则向光轴所在的主截面偏折，像点随晶体旋转而绕着 o 像画圆。',
+    task: '依次转到 90° 与 180°，观察双像连线方位。\n再展开「更多实验条件」，改变晶体厚度。',
+    note: '转晶体看方位，改厚度看间距。', figure: '追踪旋转中的 o 像与 e 像', instruction: '转到 90° 与 180° 观察方位，再展开「更多实验条件」调节厚度',
+    caption: 'e 光光线方向偏离波法线的夹角称为离散角 δ，决定双像横向偏移。',
+    extraTitle: '方位改变时，双像间距变吗？',
+    extra: '绕晶面法线旋转晶体时，光轴与入射方向的夹角保持不变，因此离散角 δ 与双像间距 Δx 恒定不变，改变的只是主截面方位与双像连线方向。若增大晶体厚度 t，e 光在晶体内累积的横向偏移 Δx = t·tan δ 便成正比增大。',
   },
   {
     title: '让一个像消失', english: 'A DIFFERENT WAY TO SEE',
-    intro: '在眼睛与晶体之间，\n放入一片检偏片。\n转一转，让其中一个字隐去。',
-    heading: '两个像，藏着两个方向。',
-    body: '在本页近轴模型中，o 光与 e 光的线偏振方向互相垂直。转动检偏片，两像明暗此消彼长；转过 90°，明暗关系互换。',
-    task: '试试检偏角 0°、45°、90°。\n再把入射光改为线偏振光。',
-    note: '转检偏片，看明暗。', figure: '检偏片只让一个方向通过', instruction: '点击 0°、45°、90°，比较两像与偏振方向图',
-    caption: 'θ 相对 o 光偏振方向；理想模型忽略吸收与界面反射。',
-    extraTitle: '自然光与线偏振光',
-    extra: '自然光进入晶体时，o / e 两个正交分量各占总光强的一半。线偏振光的分配由入射偏振角 φ 决定：晶体后分别为 cos²φ 与 sin²φ。检偏片再按马吕斯定律选择透射分量，因此 45° 并不总是让最终两像各为 25%；“各 25%”特指自然光入射。',
+    intro: '在眼睛与冰洲石之间，\n轻轻悬入一片检偏片。\n缓缓旋动它，其中一个字悄然隐去。',
+    heading: '两个像背后，是两个正交的偏振方向。',
+    body: '从冰洲石分离出的 o 光与 e 光，本身就是振动方向互相垂直的线偏振光。旋转检偏片时，两像明暗按马吕斯定律此消彼长；每转过 90°，两个像的明暗便彻底互换。',
+    task: '依次点击检偏角 0°、45°、90° 预设。\n再在「更多实验条件」中将入射光改为线偏振光。',
+    note: '转检偏片，验证正交偏振。', figure: '用检偏片筛选正交的 o 光与 e 光', instruction: '切换 0°、45°、90° 检偏角，对照右侧偏振方向罗盘观察',
+    caption: '检偏角 θ 以 o 光振动方向为 0° 基准；理想模型忽略吸收与反射损耗。',
+    extraTitle: '自然光入射与线偏振光入射',
+    extra: '自然光进入晶体时，o 光与 e 光各分得总光强的 50%。若改用线偏振光入射，两束光的初始分配由入射偏振角 φ 决定，分别为 cos²φ 与 sin²φ；随后检偏片再按 cos²θ 与 sin²θ 选择透射光强。因此仅当自然光入射且 θ = 45° 时，两像才各占总光强的 25%。',
   },
   {
     title: '光的两种旅程', english: 'TWO PATHS, ONE DISCOVERY',
-    intro: '从两个字，到两束光，\n从位置，到明暗。\n你已经看见了双折射。',
-    heading: '光轴，是两条旅程相遇的方向。',
-    body: '冰洲石的主折射率约为 nₒ = 1.658、nₑ = 1.486。沿光轴传播时，两种模式速度相同，不发生双折射，双像重合。',
-    task: '切换波长，观察间距的细微变化。\n点击「沿光轴观察」，再恢复普通方向。',
-    note: '答案，就在你手中。', figure: '同一束光，两条不同的路径', instruction: '切换波长，或点击「沿光轴观察」进行对照',
-    caption: '光轴不是一条固定的几何线，而是晶体中的一个特殊方向。',
-    extraTitle: '折射率也会随波长改变',
-    extra: '本实验使用 400、550、589 nm 三组近似主折射率。波长改变时，nₒ、nₑ 以及由它们决定的离散角都会略有变化，所以双像间距也会细微改变。这是色散；最明显的双像变化仍来自晶体方向与厚度。',
+    intro: '从一字双像，到一静一动，\n再到正交消光——\n双折射的拼图已然完整。',
+    heading: '光轴，是两条旅程重归于一的方向。',
+    body: '冰洲石对钠黄光的主折射率约为 nₒ = 1.658、nₑ = 1.486。唯独当光束沿着晶体光轴传播时，o 光与 e 光传播速度相同、不再分道扬镳，分开的两个像便重新合二为一。',
+    task: '切换入射波长，留意双像间距的细微色散。\n点击「沿光轴观察」见证重合，再恢复普通方向。',
+    note: '两条旅程，终在光轴相遇。', figure: '同一束光，两种折射率与两条路径', instruction: '在「更多实验条件」中切换波长，或点击「沿光轴观察」对比',
+    caption: '光轴并非晶体里的某一条固定直线，而是贯穿晶格的一个特殊方向。',
+    extraTitle: '折射率也会随波长细微改变',
+    extra: '本实验提供 400 nm、550 nm、589 nm 三组主折射率。波长缩短时，nₒ、nₑ 及双折射率差 |nₒ − nₑ| 均略有增大，离散角 δ 与双像间距 Δx 也随之发生细微变化，这体现了晶体的色散效应。',
+  },
+  {
+    kind: 'rotation',
+    title: '量糖计与旋光色散', english: 'SUGAR TURNS THE PLANE OF LIGHT',
+    intro: '让线偏振光穿过一管糖水，\n光束依旧笔直向前，\n偏振方向却在液管中悄然旋动。',
+    heading: '手性分子旋动偏振面，将白光拆成斑斓色彩。',
+    body: '蔗糖分子具有手性。线偏振光穿过糖液时，偏振面转角与浓度 c、管长 L 成正比。因比旋光度 [α]λ 随波长缩短而增大，紫光转得最急、红光最缓，白光经检偏器后便呈现旋光色散。',
+    task: '点击「钠黄光最亮」，找到 589 nm 最亮方位。\n再旋动起偏器，观察液管内彩色条纹的推移。',
+    note: '量出一个转角，读出一管甜度。', figure: '糖液管中的旋光色散与检偏选色', instruction: '调节起偏器、检偏器、浓度与管长；拖动三维装置旋转视角',
+    caption: '管壁色彩对应俯视散射光强；管口彩针指示各波长出射时的偏振方向。',
+    extraTitle: '量糖计怎样测出糖液浓度？',
+    extra: '标准量糖计常以单色钠黄光（589 nm）照明：放入样品前先令检偏器与起偏器正交消光；置入糖液管后，再次旋转检偏器重回消光位置，转过的角度即为旋光角 Φ。已知 20 °C 下蔗糖的 [α]₅₈₉ ≈ 66.5°·mL/(g·dm) 与管长 L，即可由 c = Φ / ([α]·L) 算出浓度。改用白光时，不同波长的偏振面转角各异，无法同时消光，观察屏便呈现出随检偏角流转的互补色彩。',
   },
 ];
-
 const wavelengths = {
   400: { nO: 1.681, nE: 1.497, name: '400 nm 蓝光' },
   550: { nO: 1.662, nE: 1.488, name: '550 nm 绿光' },
@@ -104,45 +115,53 @@ const brewsterMedia = {
   water: { n: 1.33, name: '水' },
   diamond: { n: 2.42, name: '金刚石' },
 };
-
+// Sucrose at 20 °C, degrees·mL/(g·dm); same table and linear interpolation as src/lib/physics/Saccharimetry.ts.
+const sucroseRotation = [[400,115.0],[450,95.8],[500,81.5],[550,71.2],[589,66.5],[600,60.8],[650,52.3],[700,45.5]];
+const ROTATION_WAVELENGTHS = [400,450,500,550,600,650,700];
+const ROTATION_SAMPLES = [];
+for (let wl = 400; wl <= 700; wl += 15) ROTATION_SAMPLES.push({ wl, rgb: wavelengthToComponents(wl) });
 const tasks = [
   [
-    { id: 'wave-length', text: '改变波长并比较频率', test: () => state.waveLength !== 550 },
-    { id: 'wave-amplitude', text: '改变电场振幅', test: () => state.waveAmplitude !== 50 },
-    { id: 'wave-b', text: '隐藏再显示磁场 B', test: () => !state.showB },
+    { id: 'wave-length', text: '调节波长并观察频率变化', test: () => state.waveLength !== 550 },
+    { id: 'wave-amplitude', text: '改变电场振幅大小', test: () => state.waveAmplitude !== 50 },
+    { id: 'wave-b', text: '隐藏并重新显示磁场 B', test: () => !state.showB },
   ],
   [
-    { id: 'pol-linear', text: '合成一种线偏振', test: () => polarizationInfo().isLinear },
-    { id: 'pol-circle', text: '观察右旋圆偏振', test: () => polarizationInfo().isCircular && Math.abs(state.phaseDiff - 90) <= 2 },
-    { id: 'pol-ellipse', text: '合成一种椭圆偏振', test: () => polarizationInfo().isElliptical },
+    { id: 'pol-linear', text: '合成一种线偏振态', test: () => polarizationInfo().isLinear },
+    { id: 'pol-circle', text: '合成右旋圆偏振态', test: () => polarizationInfo().isCircular && Math.abs(state.phaseDiff - 90) <= 2 },
+    { id: 'pol-ellipse', text: '合成一种椭圆偏振态', test: () => polarizationInfo().isElliptical },
   ],
   [
-    { id: 'brew-angle', text: '改变入射角并比较反射率', test: () => state.brewsterAngle !== 45 },
-    { id: 'brew-null', text: '在 θB 让 p 分量不反射', test: () => brewsterModel().atBrewster },
-    { id: 'brew-medium', text: '换一种介质比较 θB', test: () => state.brewsterMedium !== 'glass' },
+    { id: 'brew-angle', text: '改变入射角并对比反射率', test: () => state.brewsterAngle !== 45 },
+    { id: 'brew-null', text: '在 θB 处令 p 分量反射归零', test: () => brewsterModel().atBrewster },
+    { id: 'brew-medium', text: '切换折射介质并比较 θB', test: () => state.brewsterMedium !== 'glass' },
   ],
   [
-    { id: '0-split', text: '看见分开的两个像', test: m => m.separation > .01 },
-    { id: '0-turn', text: '把晶体转到 90° 附近', test: () => Math.abs(state.crystal - 90) <= 3 },
-    { id: '0-polarize', text: '只留下明亮的 o 像', test: m => state.analyzer && nearAngle(state.angle, 0) && m.inputO > .1 },
+    { id: '0-split', text: '观察清晰分离的双像', test: m => m.separation > .01 },
+    { id: '0-turn', text: '将晶体旋转至 90° 附近', test: () => Math.abs(state.crystal - 90) <= 3 },
+    { id: '0-polarize', text: '放入检偏片并只保留 o 像', test: m => state.analyzer && nearAngle(state.angle, 0) && m.inputO > .1 },
   ],
   [
-    { id: '1-quarter', text: '观察 90° 时的双像连线', test: () => Math.abs(state.crystal - 90) <= 3 },
-    { id: '1-half', text: '继续转到 180° 附近', test: () => state.crystal >= 177 },
-    { id: '1-thick', text: '改变厚度并比较间距', test: () => state.thickness !== 8 },
+    { id: '1-quarter', text: '观察晶体转至 90° 时的双像方位', test: () => Math.abs(state.crystal - 90) <= 3 },
+    { id: '1-half', text: '继续将晶体转至 180° 附近', test: () => state.crystal >= 177 },
+    { id: '1-thick', text: '调节晶体厚度并比较双像间距', test: () => state.thickness !== 8 },
   ],
   [
-    { id: '2-o', text: '让 e 像消失', test: m => state.analyzer && nearAngle(state.angle, 0) && m.inputE > .01 },
-    { id: '2-equal', text: '让两个像同样明亮', test: m => state.analyzer && Math.abs(m.o - m.e) < .006 && m.o > .01 },
-    { id: '2-e', text: '让 o 像消失', test: m => state.analyzer && nearAngle(state.angle, 90) && m.inputO > .01 },
+    { id: '2-o', text: '消去 e 像，仅留 o 像', test: m => state.analyzer && nearAngle(state.angle, 0) && m.inputE > .01 },
+    { id: '2-equal', text: '调至 45° 让两像等亮', test: m => state.analyzer && Math.abs(m.o - m.e) < .006 && m.o > .01 },
+    { id: '2-e', text: '消去 o 像，仅留 e 像', test: m => state.analyzer && nearAngle(state.angle, 90) && m.inputO > .01 },
   ],
   [
-    { id: '3-color', text: '换一种入射波长', test: () => state.wavelength !== 589 },
-    { id: '3-axis', text: '沿光轴让双像重合', test: () => state.axisAligned },
-    { id: '3-return', text: '恢复双折射并再次分开', test: () => !state.axisAligned && state.completed.has('3-axis') },
+    { id: '3-color', text: '切换入射波长并比较折射率', test: () => state.wavelength !== 589 },
+    { id: '3-axis', text: '沿光轴观察双像重合', test: () => state.axisAligned },
+    { id: '3-return', text: '恢复普通方向让双像重现', test: () => !state.axisAligned && state.completed.has('3-axis') },
+  ],
+  [
+    { id: 'rot-bright', text: '将检偏器对准钠黄光最亮方位', test: () => state.sugarConcentration > 0 && rotationModel().transmission(589) > .995 },
+    { id: 'rot-band', text: '旋转起偏器，观察液管色带推移', test: () => state.rotPolarizer !== 0 },
+    { id: 'rot-dose', text: '改变糖液浓度或管长并比较旋光角', test: () => state.sugarConcentration !== .6 || state.tubeLength !== 5 },
   ],
 ];
-
 const $ = id => document.getElementById(id);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const requestedChapter = Number(new URLSearchParams(location.search).get('chapter'));
@@ -155,6 +174,7 @@ const state = {
   waveLength: 550, waveAmplitude: 50, showB: true,
   phaseDiff: 0, ampX: 1, ampY: 1,
   brewsterAngle: 45, brewsterMedium: 'glass',
+  rotPolarizer: 0, rotAnalyzer: 90, sugarConcentration: .6, tubeLength: 5,
 };
 let scene, camera, renderer, book, cover, leftHalf, crystal, analyzer, pageLeft, pageRight, turnLeaf;
 let wordTexture, wordCanvas, wordPlane, beamO, beamE, photons, axisGuide, oLabel, eLabel;
@@ -165,6 +185,9 @@ let brewsterIncidentRay, brewsterReflectedRay, brewsterRefractedRay, brewsterInc
 let brewsterIncidentLabel, brewsterReflectedLabel, brewsterRefractedLabel, brewsterAngleLabel, brewsterRefractionAngleLabel;
 let brewsterMediumLabel, brewsterStateLabel, brewsterIncidentS, brewsterIncidentP, brewsterReflectedS, brewsterReflectedP;
 let brewsterFlow = [];
+let rotationScene, rotationPolarizerAxis, rotationAnalyzerAxis, rotationTubeCanvas, rotationTubeMap, rotationTubeKey = '';
+let rotationFan = [], rotationRays = [], rotationFlow = [], rotationInputPolarization, rotationOutputPolarization;
+let rotationScreenSpot, rotationScreenGlow, rotationTubeLabel, rotationScreenLabel;
 let waveDimensionArrowA, waveDimensionArrowB;
 let waveEVectors = [], waveBVectors = [], waveFlow = [], polarizationFlow = [];
 let opening = 0, targetOpening = 0, turn = 0, frame = 0, lastTime = 0, mobile = innerWidth <= 700;
@@ -182,6 +205,16 @@ const POLARIZATION_RECEIVER_X = 1.35;
 const POLARIZATION_DEFAULT_Y = -.62;
 const BREWSTER_DEFAULT_Y = -.22;
 const BREWSTER_SURFACE_Y = .58;
+// The saccharimeter runs along +z, toward the reader, so its filters face the camera.
+const ROTATION_Y = .62;
+const ROTATION_DEFAULT_Y = 0;
+const ROTATION_FILTER_RADIUS = .5;
+const ROTATION_TUBE_RADIUS = .36;
+const ROTATION_SCALE = .8;
+const ROTATION_LAYOUT = { lamp: -2.0, polarizer: -1.68, tubeStart: -1.3, tubeEnd: .72, analyzer: 1.18, screen: 1.7 };
+// Tag sprites keep the 4:1 aspect of their 512×128 canvas so the lettering is not stretched.
+const ROTATION_TAG_WIDTH = 1.76, ROTATION_TAG_X = 1.58;
+const ROTATION_POLARIZER_COLOR = '#327f91', ROTATION_ANALYZER_COLOR = '#7a4f8c', ROTATION_SUGAR_COLOR = '#8a6420';
 const foundationColors = { e: '#a3472e', b: '#327f91', x: '#327f91', y: '#75814c', axis: '#5f645b', gold: '#bd9134' };
 
 function nearAngle(value, target) {
@@ -231,6 +264,62 @@ function brewsterModel() {
     n1, n2, name: brewsterMedia[state.brewsterMedium].name,
     theta1, theta2, thetaB, rs, rp,
     atBrewster: Math.abs(theta1 - thetaB) < .0009 && rp < 1e-6,
+  };
+}
+
+// Bruton's visible-spectrum approximation, with the usual intensity roll-off at both ends.
+function wavelengthToComponents(wl) {
+  let r = 0, g = 0, b = 0;
+  if (wl >= 380 && wl < 440) { r = -(wl - 440) / 60; b = 1; }
+  else if (wl >= 440 && wl < 490) { g = (wl - 440) / 50; b = 1; }
+  else if (wl >= 490 && wl < 510) { g = 1; b = -(wl - 510) / 20; }
+  else if (wl >= 510 && wl < 580) { r = (wl - 510) / 70; g = 1; }
+  else if (wl >= 580 && wl < 645) { r = 1; g = -(wl - 645) / 65; }
+  else if (wl >= 645 && wl <= 700) r = 1;
+  let alpha = 1;
+  if (wl >= 380 && wl < 420) alpha = .3 + .7 * (wl - 380) / 40;
+  else if (wl >= 645 && wl <= 700) alpha = .3 + .7 * (700 - wl) / 55;
+  return [r * alpha, g * alpha, b * alpha];
+}
+
+function spectrumStyle(wl) {
+  const rgb = wavelengthToComponents(wl), peak = Math.max(...rgb) || 1;
+  return `rgb(${rgb.map(value => Math.round(value / peak * 255)).join(',')})`;
+}
+
+function specificRotation(wl) {
+  for (let i = 0; i < sucroseRotation.length - 1; i++) {
+    const [w0,a0] = sucroseRotation[i], [w1,a1] = sucroseRotation[i + 1];
+    if (wl >= w0 && wl <= w1) return a0 + (a1 - a0) * (wl - w0) / (w1 - w0);
+  }
+  return wl < 400 ? sucroseRotation[0][1] : sucroseRotation[sucroseRotation.length - 1][1];
+}
+
+function sameAxis(a, b) {
+  const difference = ((a - b) % 180 + 180) % 180;
+  return difference < .5 || difference > 179.5;
+}
+
+// Polarizer, analyzer and every exit direction share one convention: θ from vertical,
+// positive clockwise for an observer looking back toward the lamp (dextrorotatory sucrose).
+function rotationModel() {
+  const turn = wl => specificRotation(wl) * state.sugarConcentration * state.tubeLength;
+  const transmission = wl => Math.cos((state.rotPolarizer + turn(wl) - state.rotAnalyzer) * DEG) ** 2;
+  let r = 0, g = 0, b = 0, sum = 0;
+  for (const sample of ROTATION_SAMPLES) {
+    const t = transmission(sample.wl);
+    r += sample.rgb[0] * t; g += sample.rgb[1] * t; b += sample.rgb[2] * t;
+    sum += t;
+  }
+  const norm = 255 / (ROTATION_SAMPLES.length * .5);
+  const color = [r,g,b].map(value => Math.min(255,Math.round(value * norm)));
+  const sodium = turn(589), violet = turn(400), red = turn(700);
+  return {
+    turn, transmission, sodium, violet, red, spread: violet - red,
+    brightness: sum / ROTATION_SAMPLES.length,
+    color, colorStyle: `rgb(${color.join(',')})`,
+    brightAngle: Math.round(((state.rotPolarizer + sodium) % 180 + 180) % 180),
+    darkAngle: Math.round(((state.rotPolarizer + sodium + 90) % 180 + 180) % 180),
   };
 }
 
@@ -417,9 +506,9 @@ function paperCanvas(side) {
   ctx.fillRect(0,0,1000,1400);
   ctx.strokeStyle = '#96897470'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(80,94); ctx.lineTo(920,94); ctx.stroke();
-  drawText(ctx,side === 'left' ? '光的实验手记' : '偏振光学 · 基础与双折射',80,70,23,'#69604f');
+  drawText(ctx,side === 'left' ? '光的实验手记' : lessonKind() === 'rotation' ? '偏振光学 · 旋光与色散' : lessonKind() === 'calcite' ? '偏振光学 · 晶体双折射' : '偏振光学 · 电磁波与偏振',80,70,23,'#69604f');
   ctx.textAlign = 'right';
-  drawText(ctx,side === 'left' ? 'POLARCRAFT' : 'OPTICS / 01',920,70,23,'#69604f');
+  drawText(ctx,side === 'left' ? 'POLARCRAFT' : `CHAPTER / ${String(state.page+1).padStart(2,'0')}`,920,70,23,'#69604f');
   ctx.textAlign = 'left';
   if (side === 'left') {
     drawText(ctx,`第 ${String(state.page+1).padStart(2,'0')} 讲   /   ${String(lessons.length).padStart(2,'0')}`,115,170,26,red);
@@ -429,35 +518,39 @@ function paperCanvas(side) {
     ctx.strokeStyle = '#a8997b80'; ctx.beginPath(); ctx.moveTo(120,643); ctx.lineTo(260,643); ctx.stroke();
     drawText(ctx,lesson.heading,120,712,34,ink,600);
     paragraph(ctx,lesson.body,120,778,750,31,53);
-    drawText(ctx,'试一试',120,1040,30,red,600);
+    drawText(ctx,'动手探索',120,1040,30,red,600);
     paragraph(ctx,lesson.task,120,1098,750,30,53);
     drawText(ctx,lesson.note,120,1270,31,red);
   } else {
     const kind = lessonKind();
-    drawText(ctx,kind === 'calcite' ? '观察与实验' : '原理与图示',100,177,26,red);
+    drawText(ctx,kind === 'calcite' || kind === 'rotation' ? '实验装置与现象' : '物理图像与几何关系',100,177,26,red);
     drawText(ctx,lesson.figure,100,245,42,ink,600);
     drawText(ctx,lesson.instruction,100,299,25,'#706651');
     if (kind === 'calcite') {
       drawText(ctx,'o',135,1060,34,'#3c7186'); drawText(ctx,'寻常光',182,1060,28,ink);
       drawText(ctx,'e',560,1060,34,red); drawText(ctx,'非常光',607,1060,28,ink);
     } else if (kind === 'wave') {
-      drawText(ctx,'E',135,1060,34,red); drawText(ctx,'电场',182,1060,28,ink);
-      drawText(ctx,'B',560,1060,34,'#3c7186'); drawText(ctx,'磁场',607,1060,28,ink);
+      drawText(ctx,'E',135,1060,34,red); drawText(ctx,'电场矢量',182,1060,28,ink);
+      drawText(ctx,'B',560,1060,34,'#3c7186'); drawText(ctx,'磁场矢量',607,1060,28,ink);
     } else if (kind === 'polarization') {
       drawText(ctx,'Eₓ',135,1060,34,'#3c7186'); drawText(ctx,'水平分量',205,1060,28,ink);
       drawText(ctx,'Eᵧ',560,1060,34,'#75814c'); drawText(ctx,'竖直分量',630,1060,28,ink);
+    } else if (kind === 'rotation') {
+      drawText(ctx,'θ₀',135,1060,34,ROTATION_POLARIZER_COLOR); drawText(ctx,'起偏透振方向',195,1060,28,ink);
+      drawText(ctx,'θₐ',560,1060,34,ROTATION_ANALYZER_COLOR); drawText(ctx,'检偏透振方向',620,1060,28,ink);
     } else {
-      drawText(ctx,'s',135,1060,34,'#3c7186'); drawText(ctx,'垂直入射面',182,1060,28,ink);
-      drawText(ctx,'p',560,1060,34,red); drawText(ctx,'平行入射面',607,1060,28,ink);
+      drawText(ctx,'s',135,1060,34,'#3c7186'); drawText(ctx,'垂直入射面分量',182,1060,28,ink);
+      drawText(ctx,'p',560,1060,34,red); drawText(ctx,'平行入射面分量',607,1060,28,ink);
     }
     paragraph(ctx,lesson.caption,100,1130,800,29,48);
     if (kind === 'wave') drawText(ctx,'c = λf = 2.998 × 10⁸ m/s',100,1235,31,red);
     else if (kind === 'polarization') drawText(ctx,'Eₓ = Aₓ cosτ     Eᵧ = Aᵧ cos(τ + δ)',100,1235,31,red);
     else if (kind === 'brewster') drawText(ctx,'tan θB = n₂ / n₁     θB + θ₂ = 90°',100,1235,31,red);
+    else if (kind === 'rotation') drawText(ctx,'Φλ = [α]λ·c·L     I = I₀cos²(θ₀+Φλ−θₐ)',100,1235,31,red);
     else if (state.page === 5) drawText(ctx,'Iₒ = Iₒ,入 cos²θ     Iₑ = Iₑ,入 sin²θ',100,1235,31,red);
-    else if (state.page === 6) drawText(ctx,'沿光轴：nₒ = nₑ(0°)，双像重合。',100,1235,29,red);
+    else if (state.page === 6) drawText(ctx,'沿光轴传播：nₒ = nₑ(0°)，双像重合。',100,1235,29,red);
     else if (state.page === 4) drawText(ctx,'Δx = t · tan δ',100,1235,34,red);
-    else drawText(ctx,'一块晶体，让光的两种旅程显现。',100,1235,29,red);
+    else drawText(ctx,'一块冰洲石，映出光的两条旅程。',100,1235,29,red);
   }
   ctx.textAlign = side === 'left' ? 'left' : 'right';
   drawText(ctx,String(state.page*2+(side === 'left' ? 4 : 5)),side === 'left' ? 80 : 920,1348,27,'#69604f');
@@ -479,14 +572,14 @@ function coverCanvas() {
   drawText(ctx,'光 的 实 验 手 记',500,180,27,'#6d501e');
   drawText(ctx,'一束光的',500,325,90,'#74532a',600);
   drawText(ctx,'两种旅程',500,445,90,'#74532a',600);
-  drawText(ctx,'A little book of light',500,511,34,'#765929');
+  drawText(ctx,'A Little Book of Polarized Light',500,511,32,'#765929');
   ctx.fillStyle = '#f8f1dd'; ctx.fillRect(175,608,650,450);
   ctx.strokeStyle = '#8e6d2b'; ctx.strokeRect(165,598,670,470);
   ctx.strokeStyle = '#cbbd9f'; ctx.strokeRect(193,626,614,414);
   ctx.save(); ctx.translate(500,810); ctx.strokeStyle = '#a3472e'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(-245,55); ctx.lineTo(-75,20); ctx.lineTo(235,-25); ctx.moveTo(-75,20); ctx.lineTo(235,115); ctx.stroke(); ctx.restore();
   drawCrystalDiagram(ctx,500,800,1.35);
-  drawText(ctx,'冰洲石 · 双折射实验',500,1172,38,'#74532a');
+  drawText(ctx,'偏振 · 双折射 · 旋光色散',500,1172,36,'#74532a');
   drawText(ctx,'POLARCRAFT',500,1245,24,'#74532a');
   return c;
 }
@@ -839,8 +932,9 @@ function makeFoundation() {
   waveBLayer = new THREE.Group();
   polarizationScene = new THREE.Group();
   brewsterScene = new THREE.Group();
+  rotationScene = new THREE.Group();
   waveScene.add(waveBLayer);
-  group.add(waveScene,polarizationScene,brewsterScene);
+  group.add(waveScene,polarizationScene,brewsterScene,rotationScene);
 
   // Lesson 1: two translucent field curtains share one propagation axis.
   makePropagationAxis(waveScene,2.18);
@@ -947,9 +1041,186 @@ function makeFoundation() {
     dot.userData.ray = ['incident','reflected','refracted'][i % 3];
     dot.userData.offset = Math.floor(i / 3) / 3;
   });
+  makeRotationScene();
   return group;
 }
 
+function makeRotationTag(text, color, parent, x, y, z) {
+  const tag = makeFoundationTag(text,color,parent,x,y,z,ROTATION_TAG_WIDTH);
+  tag.scale.y = ROTATION_TAG_WIDTH / 4;
+  return tag;
+}
+
+function makeRotationFilter(z, color, label) {
+  const group = new THREE.Group();
+  group.position.set(0,ROTATION_Y,z);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(ROTATION_FILTER_RADIUS,64),foundationMaterial('#fffaf0',.3));
+  disc.material.depthWrite = false;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(ROTATION_FILTER_RADIUS,.02,8,96),foundationMaterial(color,.9));
+  for (let i = 0; i < 12; i++) {
+    const angle = i * Math.PI / 6, inner = i % 3 === 0 ? .41 : .45;
+    line([
+      [Math.sin(angle) * inner,Math.cos(angle) * inner,.004],
+      [Math.sin(angle) * ROTATION_FILTER_RADIUS,Math.cos(angle) * ROTATION_FILTER_RADIUS,.004],
+    ],foundationColors.axis,group,i % 3 === 0 ? .7 : .4);
+  }
+  const axis = new THREE.Group();
+  axis.add(new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,ROTATION_FILTER_RADIUS * 1.8,10),foundationMaterial(color)));
+  for (const sign of [-1,1]) {
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(.048,12,10),foundationMaterial(color));
+    tip.position.y = sign * ROTATION_FILTER_RADIUS * .9;
+    axis.add(tip);
+  }
+  axis.position.z = .01;
+  group.add(disc,ring,axis);
+  makeRotationTag(label,color,group,ROTATION_TAG_X,0,0);
+  rotationScene.add(group);
+  return axis;
+}
+
+function makeRotationScene() {
+  const L = ROTATION_LAYOUT, R = ROTATION_TUBE_RADIUS;
+  rotationScene.rotation.order = 'YXZ';
+  rotationScene.rotation.y = ROTATION_DEFAULT_Y;
+  rotationScene.scale.setScalar(ROTATION_SCALE);
+  rotationScene.position.z = .08;
+  dashedLine([[0,ROTATION_Y,L.lamp],[0,ROTATION_Y,L.screen + .35]],foundationColors.axis,rotationScene,.5);
+
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.14,20,14),foundationMaterial('#f2cf6f'));
+  const lampGlow = new THREE.Mesh(new THREE.SphereGeometry(.3,20,14),foundationMaterial(foundationColors.gold,.2));
+  lampGlow.material.blending = THREE.AdditiveBlending;
+  lampGlow.material.depthWrite = false;
+  lamp.position.set(0,ROTATION_Y,L.lamp);
+  lampGlow.position.copy(lamp.position);
+  rotationScene.add(lampGlow,lamp);
+  makeRotationTag('白光源',foundationColors.gold,rotationScene,-ROTATION_TAG_X,ROTATION_Y,L.lamp);
+
+  rotationPolarizerAxis = makeRotationFilter(L.polarizer,ROTATION_POLARIZER_COLOR,'起偏器 θ₀');
+  rotationAnalyzerAxis = makeRotationFilter(L.analyzer,ROTATION_ANALYZER_COLOR,'检偏器 θₐ');
+
+  rotationTubeCanvas = canvas(64,256);
+  rotationTubeMap = texture(rotationTubeCanvas);
+  const tube = new THREE.Mesh(
+    new THREE.CylinderGeometry(R,R,L.tubeEnd - L.tubeStart,48,1,true),
+    new THREE.MeshBasicMaterial({ map: rotationTubeMap, side: THREE.DoubleSide, toneMapped: false }),
+  );
+  tube.rotation.x = Math.PI / 2;
+  tube.position.set(0,ROTATION_Y,(L.tubeStart + L.tubeEnd) / 2);
+  rotationScene.add(tube);
+  for (const z of [L.tubeStart,L.tubeEnd]) {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R,.016,8,72),foundationMaterial(ink,.75));
+    rim.position.set(0,ROTATION_Y,z);
+    rotationScene.add(rim);
+  }
+  const entrance = new THREE.Mesh(new THREE.CircleGeometry(R,48),foundationMaterial('#e8eee4',.45));
+  entrance.position.set(0,ROTATION_Y,L.tubeStart);
+  entrance.material.depthWrite = false;
+  const exitFace = new THREE.Mesh(new THREE.CircleGeometry(R * .96,48),foundationMaterial('#20262d',.94));
+  exitFace.position.set(0,ROTATION_Y,L.tubeEnd + .006);
+  rotationScene.add(entrance,exitFace);
+  rotationFan = ROTATION_WAVELENGTHS.map(wl => dynamicStroke(2,spectrumStyle(wl),rotationScene,.017));
+  rotationTubeLabel = makeRotationTag('糖溶液',ROTATION_SUGAR_COLOR,rotationScene,-ROTATION_TAG_X,ROTATION_Y,(L.tubeStart + L.tubeEnd) / 2);
+  makeRotationTag('出射偏振',foundationColors.axis,rotationScene,-ROTATION_TAG_X,ROTATION_Y,L.tubeEnd);
+
+  rotationRays = ['white','polarized','rotated','output'].map(() => makeOpticalRay(foundationColors.gold,rotationScene));
+  rotationInputPolarization = makeDoubleArrow(ROTATION_POLARIZER_COLOR,rotationScene);
+  rotationOutputPolarization = makeDoubleArrow(ROTATION_ANALYZER_COLOR,rotationScene);
+
+  const screen = new THREE.Group();
+  screen.position.set(0,ROTATION_Y,L.screen);
+  const backing = new THREE.Mesh(new THREE.CircleGeometry(.44,64),foundationMaterial('#20262d',.95));
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(.44,.02,8,96),foundationMaterial(ink,.85));
+  rotationScreenGlow = new THREE.Mesh(new THREE.CircleGeometry(.4,64),foundationMaterial('#ffffff',.35));
+  rotationScreenGlow.material.blending = THREE.AdditiveBlending;
+  rotationScreenGlow.material.depthWrite = false;
+  rotationScreenGlow.position.z = .008;
+  rotationScreenSpot = new THREE.Mesh(new THREE.CircleGeometry(.29,64),foundationMaterial('#ffffff'));
+  rotationScreenSpot.position.z = .014;
+  screen.add(backing,frame,rotationScreenGlow,rotationScreenSpot);
+  rotationScene.add(screen);
+  rotationScreenLabel = makeRotationTag('观察屏',foundationColors.axis,rotationScene,-ROTATION_TAG_X,ROTATION_Y,L.screen);
+
+  rotationFlow = makeFlowDots(rotationScene,7);
+}
+
+// The tube shows light scattered up toward a viewer directly above it: a dipole
+// oscillating vertically sends nothing upward, so brightness ∝ sin²θ per wavelength.
+function paintRotationTube(model) {
+  const { width, height } = rotationTubeCanvas;
+  const ctx = rotationTubeCanvas.getContext('2d');
+  const image = ctx.createImageData(width,height);
+  const norm = 1 / (ROTATION_SAMPLES.length * .55);
+  const shades = Array.from({ length: width },(_,col) => {
+    const u = (col + .5) / width;
+    const facing = Math.sqrt(Math.max(0,-Math.cos(u * Math.PI * 2)));
+    return { shade: .36 + .64 * facing, gloss: .3 * Math.exp(-(((u - .43) / .03) ** 2)) };
+  });
+  for (let row = 0; row < height; row++) {
+    const frac = 1 - (row + .5) / height;
+    let r = 0, g = 0, b = 0;
+    for (const sample of ROTATION_SAMPLES) {
+      const seen = Math.sin((state.rotPolarizer + model.turn(sample.wl) * frac) * DEG) ** 2;
+      r += sample.rgb[0] * seen; g += sample.rgb[1] * seen; b += sample.rgb[2] * seen;
+    }
+    const base = [r,g,b].map(value => Math.min(1,value * norm));
+    for (let col = 0; col < width; col++) {
+      const { shade, gloss } = shades[col], i = (row * width + col) * 4;
+      image.data[i] = Math.min(255,255 * (base[0] * shade + gloss));
+      image.data[i + 1] = Math.min(255,255 * (base[1] * shade + gloss));
+      image.data[i + 2] = Math.min(255,255 * (base[2] * shade + gloss));
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image,0,0);
+  rotationTubeMap.needsUpdate = true;
+}
+
+function polarizationDirection(angle) {
+  return new THREE.Vector3(Math.sin(angle * DEG),Math.cos(angle * DEG),0);
+}
+
+function updateRotationGeometry() {
+  const model = rotationModel(), L = ROTATION_LAYOUT;
+  const tubeKey = `${state.rotPolarizer}|${state.sugarConcentration}|${state.tubeLength}`;
+  if (rotationTubeKey !== tubeKey) {
+    paintRotationTube(model);
+    rotationTubeKey = tubeKey;
+  }
+  rotationPolarizerAxis.rotation.z = -state.rotPolarizer * DEG;
+  rotationAnalyzerAxis.rotation.z = -state.rotAnalyzer * DEG;
+  const fanRadius = ROTATION_TUBE_RADIUS * .8;
+  ROTATION_WAVELENGTHS.forEach((wl,i) => {
+    const direction = polarizationDirection(state.rotPolarizer + model.turn(wl));
+    setStrokePoints(rotationFan[i],u => {
+      const s = (u * 2 - 1) * fanRadius;
+      return [direction.x * s,ROTATION_Y + direction.y * s,L.tubeEnd + .02 + i * .002];
+    });
+  });
+  const at = z => new THREE.Vector3(0,ROTATION_Y,z);
+  const [white,polarized,rotated,output] = rotationRays;
+  setOpticalRay(white,at(L.lamp + .18),at(L.polarizer - .04),1);
+  setOpticalRay(polarized,at(L.polarizer + .04),at(L.tubeStart - .03),.5);
+  setOpticalRay(rotated,at(L.tubeEnd + .04),at(L.analyzer - .04),.5);
+  setOpticalRay(output,at(L.analyzer + .04),at(L.screen - .05),model.brightness);
+  const rayColor = `rgb(${model.color.map(value => Math.round(value * .78)).join(',')})`;
+  output.material.color.setStyle(rayColor);
+  output.glowMaterial.color.setStyle(rayColor);
+  output.group.visible = model.brightness > .01;
+  setDoubleArrow(rotationInputPolarization,at((L.polarizer + L.tubeStart) / 2),polarizationDirection(state.rotPolarizer),.2);
+  setDoubleArrow(rotationOutputPolarization,at((L.analyzer + L.screen) / 2),polarizationDirection(state.rotAnalyzer),.2);
+  rotationOutputPolarization.visible = model.brightness > .01;
+  rotationScreenSpot.material.color.setStyle(model.colorStyle);
+  rotationScreenGlow.material.color.setStyle(model.colorStyle);
+  rotationScreenGlow.material.opacity = .45 * model.brightness;
+  rotationTubeLabel.userData.setText(`糖溶液 L = ${state.tubeLength.toFixed(1)} dm`);
+  rotationScreenLabel.userData.setText(`屏上亮度 ${Math.round(model.brightness * 100)}%`);
+  rotationFlow.forEach(dot => {
+    const progress = (dot.userData.offset + waveClock * .14) % 1;
+    const z = L.lamp + (L.screen - L.lamp) * progress;
+    dot.position.set(0,ROTATION_Y,z);
+    dot.visible = z < L.analyzer || model.brightness > .02;
+  });
+}
 function updateFoundationGeometry() {
   if (!foundation || lessonKind() === 'calcite') return;
   if (lessonKind() === 'wave') {
@@ -993,6 +1264,10 @@ function updateFoundationGeometry() {
   }
   if (lessonKind() === 'brewster') {
     updateBrewsterGeometry();
+    return;
+  }
+  if (lessonKind() === 'rotation') {
+    updateRotationGeometry();
     return;
   }
   const delta = state.phaseDiff * DEG;
@@ -1229,6 +1504,13 @@ function updateFoundationControls() {
     updateTranscript(null);
     return;
   }
+  if (kind === 'rotation') {
+    updateRotationControls();
+    updateTasks(null);
+    $('observation').textContent = observationText(null);
+    updateTranscript(null);
+    return;
+  }
   const info = polarizationInfo();
   if (polarizationStateLabel) polarizationStateLabel.userData.setText(info.type);
   $('phase-diff').value = state.phaseDiff;
@@ -1250,26 +1532,64 @@ function updateFoundationControls() {
   updateTranscript(null);
 }
 
+function updateRotationControls() {
+  const model = rotationModel();
+  $('rot-polarizer').value = state.rotPolarizer;
+  $('rot-analyzer').value = state.rotAnalyzer;
+  $('sugar-concentration').value = state.sugarConcentration;
+  $('tube-length').value = state.tubeLength;
+  $('rot-polarizer-value').textContent = `${state.rotPolarizer}°`;
+  $('rot-analyzer-value').textContent = `${state.rotAnalyzer}°`;
+  $('sugar-concentration-value').textContent = `${state.sugarConcentration.toFixed(2)} g/mL`;
+  $('tube-length-value').textContent = `${state.tubeLength.toFixed(1)} dm`;
+  $('rot-sodium').textContent = `${model.sodium.toFixed(1)}°`;
+  $('rot-violet').textContent = `${model.violet.toFixed(1)}°`;
+  $('rot-spread').textContent = `${model.spread.toFixed(1)}°`;
+  $('rot-brightness').textContent = `${Math.round(model.brightness * 100)}%`;
+  const chart = $('rotation-spectrum');
+  if (!chart.children.length) {
+    chart.innerHTML = ROTATION_WAVELENGTHS.map(wl =>
+      `<div class="spectrum-bar"><i><span style="background:${spectrumStyle(wl)}"></span></i><small>${wl}</small></div>`).join('');
+  }
+  const readings = ROTATION_WAVELENGTHS.map((wl,i) => {
+    const t = model.transmission(wl);
+    chart.children[i].querySelector('span').style.transform = `scaleY(${t})`;
+    return `${wl} nm ${Math.round(t * 100)}%`;
+  });
+  chart.setAttribute('aria-label',`各波长透过率：${readings.join('，')}`);
+  document.querySelectorAll('[data-rotation-preset]').forEach(button => {
+    const target = button.dataset.rotationPreset === 'bright' ? model.brightAngle : model.darkAngle;
+    button.setAttribute('aria-pressed',String(sameAxis(state.rotAnalyzer,target)));
+  });
+}
+
 function observationText(model) {
   if (lessonKind() === 'wave') {
-    if (!state.showB) return '现在只显示电场 E。打开磁场，确认它与电场和传播方向垂直。';
-    return `λ = ${state.waveLength} nm，f = ${(2.998e8 / (state.waveLength * 1e-9) / 1e14).toFixed(2)} × 10¹⁴ Hz；E 与 B 同相传播。`;
+    if (!state.showB) return '当前仅显示电场 E；重新勾选磁场 B，可观察它与电场和传播方向的正交关系。';
+    return `当前 λ = ${state.waveLength} nm，f = ${(2.998e8 / (state.waveLength * 1e-9) / 1e14).toFixed(2)} × 10¹⁴ Hz；电场 E 与磁场 B 同相传播。`;
   }
   if (lessonKind() === 'polarization') {
     const info = polarizationInfo();
-    return `当前为${info.type}：δ = ${state.phaseDiff}°，Aₓ = ${state.ampX.toFixed(1)}，Aᵧ = ${state.ampY.toFixed(1)}。`;
+    return `当前合成态为${info.type}：δ = ${state.phaseDiff}°，Aₓ = ${state.ampX.toFixed(1)}，Aᵧ = ${state.ampY.toFixed(1)}。`;
+  }
+  if (lessonKind() === 'rotation') {
+    const model = rotationModel(), sodium = model.transmission(589);
+    if (state.sugarConcentration === 0) return '糖液浓度为零：偏振面不发生旋转，各波长光均按 cos²(θ₀ − θₐ) 同步透射。';
+    if (sodium > .995) return `检偏器已对准钠黄光出射方向（θₐ = ${state.rotAnalyzer}°），589 nm 完全透射，其余波长因转角不同仅部分通过。`;
+    if (sodium < .005) return `钠黄光（589 nm）已被正交消光；但紫光比红光多转 ${model.spread.toFixed(1)}°，其余波长仍能透射并在屏上显色。`;
+    return `钠黄光旋过 ${model.sodium.toFixed(1)}°，紫光比红光多转 ${model.spread.toFixed(1)}°；观察屏总亮度约为 ${Math.round(model.brightness * 100)}%。`;
   }
   if (lessonKind() === 'brewster') {
     const model = brewsterModel();
-    if (model.atBrewster) return `θ₁ = θB = ${(model.thetaB / DEG).toFixed(1)}°，反射与折射垂直，Rₚ = 0，反射光只剩 s 偏振。`;
-    return `当前 Rₚ = ${(model.rp * 100).toFixed(2)}%，Rₛ = ${(model.rs * 100).toFixed(2)}%；θB = ${(model.thetaB / DEG).toFixed(1)}°。`;
+    if (model.atBrewster) return `θ₁ = θB = ${(model.thetaB / DEG).toFixed(1)}°：反射光与折射光恰好垂直，Rₚ = 0，反射光为纯 s 线偏振光。`;
+    return `当前 Rₚ = ${(model.rp * 100).toFixed(2)}%，Rₛ = ${(model.rs * 100).toFixed(2)}%；当前介质的布儒斯特角 θB = ${(model.thetaB / DEG).toFixed(1)}°。`;
   }
-  if (state.axisAligned) return '沿光轴传播：两种模式速度相同，δ = 0°，双像重合。';
-  if (state.analyzer && model.e < .005 && model.o > .005) return '检偏片挡住了 e 光：现在只剩 o 像。';
-  if (state.analyzer && model.o < .005 && model.e > .005) return '检偏片挡住了 o 光：现在只剩 e 像。';
-  if (state.analyzer && Math.abs(model.o - model.e) < .006) return `两像现在等亮，各占总入射光强的 ${Math.round(model.o * 100)}%。`;
-  if (state.source === 'linear' && !state.analyzer) return `线偏振入射：晶体后 o 光 ${Math.round(model.inputO * 100)}%，e 光 ${Math.round(model.inputE * 100)}%。`;
-  return `双像连线随晶体转动；当前厚度下，间距约为 ${model.separation.toFixed(2)} mm。`;
+  if (state.axisAligned) return '沿晶体光轴传播：o 光与 e 光波速相等（δ = 0°），双像完全重合。';
+  if (state.analyzer && model.e < .005 && model.o > .005) return '检偏片与 e 光偏振方向正交：e 像被消去，屏上只留 o 像。';
+  if (state.analyzer && model.o < .005 && model.e > .005) return '检偏片与 o 光偏振方向正交：o 像被消去，屏上只留 e 像。';
+  if (state.analyzer && Math.abs(model.o - model.e) < .006) return `两像当前亮度相等，各占总入射光强的 ${Math.round(model.o * 100)}%。`;
+  if (state.source === 'linear' && !state.analyzer) return `线偏振光入射：穿出晶体后 o 光占 ${Math.round(model.inputO * 100)}%，e 光占 ${Math.round(model.inputE * 100)}%。`;
+  return `e 像随晶体旋转绕 o 像移动；当前厚度下，双像间距 Δx ≈ ${model.separation.toFixed(2)} mm。`;
 }
 
 function updateExperiment() {
@@ -1279,7 +1599,8 @@ function updateExperiment() {
   $('wave-controls').hidden = kind !== 'wave';
   $('polarization-controls').hidden = kind !== 'polarization';
   $('brewster-controls').hidden = kind !== 'brewster';
-  $('experiment-title').textContent = kind === 'wave' ? '观察电磁波' : kind === 'polarization' ? '合成偏振态' : kind === 'brewster' ? '观察布儒斯特角' : '动手试一试';
+  $('rotation-controls').hidden = kind !== 'rotation';
+  $('experiment-title').textContent = kind === 'wave' ? '观察电磁波' : kind === 'polarization' ? '合成偏振态' : kind === 'brewster' ? '探索布儒斯特角' : kind === 'rotation' ? '量糖计与旋光实验' : '双折射交互实验';
   if (kind !== 'calcite') {
     updateFoundationControls();
     return;
@@ -1353,15 +1674,15 @@ function updateTranscript(model = opticsModel()) {
       <p>${lesson.intro.replaceAll('\n','<br>')}</p>
       <h3>${lesson.heading}</h3>
       <p>${lesson.body}</p>
-      <h3>试一试</h3>
+      <h3>动手探索</h3>
       <p>${lesson.task.replaceAll('\n','<br>')}</p>
       <p>${lesson.caption}</p>
       <h3>${lesson.extraTitle}</h3>
       <p>${lesson.extra}</p>
-      <h3>本页的波动关系</h3>
-      <p class="formula">c = λf；真空中 c = 2.998 × 10⁸ m/s。E ⊥ B ⊥ k，E 与 B 同相。</p>
-      <p>图示采用真空中的理想单色平面波。屏幕上的振幅、空间尺度与播放速度用于观察波形，不按真实光速或实际场强绘制。</p>
-      <p class="current-reading"><strong>当前读数</strong><br>波长 λ = ${state.waveLength} nm；频率 f = ${frequency.toFixed(2)} × 10¹⁴ Hz；画面电场振幅 = ${state.waveAmplitude}；磁场 B ${state.showB ? '已显示' : '已隐藏'}。</p>`;
+      <h3>波动关系与模型说明</h3>
+      <p class="formula">c = λf；真空中 c = 2.998 × 10⁸ m/s。E ⊥ B ⊥ k，且 E 与 B 始终同相。</p>
+      <p>图示采用真空中的理想单色平面电磁波模型。画面中的振幅、空间尺度与播放速度仅用于直观呈现波形，不代表真实光速或绝对场强大小。</p>
+      <p class="current-reading"><strong>当前读数</strong><br>波长 λ = ${state.waveLength} nm；频率 f = ${frequency.toFixed(2)} × 10¹⁴ Hz；示意电场振幅 = ${state.waveAmplitude}；磁场 B ${state.showB ? '已显示' : '已隐藏'}。</p>`;
     return;
   }
   if (lessonKind() === 'brewster') {
@@ -1371,15 +1692,36 @@ function updateTranscript(model = opticsModel()) {
       <p>${lesson.intro.replaceAll('\n','<br>')}</p>
       <h3>${lesson.heading}</h3>
       <p>${lesson.body}</p>
-      <h3>试一试</h3>
+      <h3>动手探索</h3>
       <p>${lesson.task.replaceAll('\n','<br>')}</p>
       <p>${lesson.caption}</p>
       <h3>${lesson.extraTitle}</h3>
       <p>${lesson.extra}</p>
-      <h3>角度与反射率</h3>
-      <p class="formula">tan θB = n₂/n₁；n₁sinθ₁ = n₂sinθ₂。<br>θ₁ = θB 时，θ₁ + θ₂ = 90°，Rₚ = 0。</p>
-      <p>本页使用菲涅耳公式计算非吸收、各向同性介质的反射率，n₁ = 1 表示空气。折射率使用可见光下的近似值，忽略色散与吸收。入射角和折射角均从法线计量。</p>
-      <p class="current-reading"><strong>当前读数</strong><br>${model.name}：n₂ = ${model.n2.toFixed(2)}；入射角 θ₁ = ${(model.theta1 / DEG).toFixed(1)}°；折射角 θ₂ = ${(model.theta2 / DEG).toFixed(1)}°；θB = ${(model.thetaB / DEG).toFixed(1)}°。<br>Rₚ = ${(model.rp * 100).toFixed(3)}%；Rₛ = ${(model.rs * 100).toFixed(3)}%。${model.atBrewster ? '当前处于布儒斯特角，反射光只剩 s 偏振。' : '当前不在布儒斯特角。'}</p>`;
+      <h3>角度与反射率关系</h3>
+      <p class="formula">tan θB = n₂ / n₁；n₁ sinθ₁ = n₂ sinθ₂。<br>当 θ₁ = θB 时，θ₁ + θ₂ = 90°，Rₚ = 0。</p>
+      <p>本页基于菲涅耳公式计算非吸收、各向同性介质界面的反射率（空气取 n₁ = 1），折射率采用可见光波段典型近似值，忽略吸收与色散；入射角和折射角均自界面法线量起。</p>
+      <p class="current-reading"><strong>当前读数</strong><br>${model.name}（n₂ = ${model.n2.toFixed(2)}）；入射角 θ₁ = ${(model.theta1 / DEG).toFixed(1)}°；折射角 θ₂ = ${(model.theta2 / DEG).toFixed(1)}°；布儒斯特角 θB = ${(model.thetaB / DEG).toFixed(1)}°。<br>Rₚ = ${(model.rp * 100).toFixed(3)}%；Rₛ = ${(model.rs * 100).toFixed(3)}%。${model.atBrewster ? '当前处于布儒斯特角，反射光为纯 s 线偏振光。' : '当前尚未到达布儒斯特角。'}</p>`;
+    return;
+  }
+  if (lessonKind() === 'rotation') {
+    const model = rotationModel();
+    const rows = ROTATION_WAVELENGTHS.concat(589).sort((a,b) => a - b).map(wl =>
+      `<li>${wl} nm：[α] = ${specificRotation(wl).toFixed(1)}°，Φ = ${model.turn(wl).toFixed(1)}°，透过率 ${Math.round(model.transmission(wl) * 100)}%</li>`).join('');
+    $('transcript-content').innerHTML = `
+      <h2>${lesson.title}</h2>
+      <p>${lesson.intro.replaceAll('\n','<br>')}</p>
+      <h3>${lesson.heading}</h3>
+      <p>${lesson.body}</p>
+      <h3>动手探索</h3>
+      <p>${lesson.task.replaceAll('\n','<br>')}</p>
+      <p>${lesson.caption}</p>
+      <h3>${lesson.extraTitle}</h3>
+      <p>${lesson.extra}</p>
+      <h3>旋光角与马吕斯透射定律</h3>
+      <p class="formula">Φλ = [α]λ · c · L；I / I₀ = cos²(θ₀ + Φλ − θₐ)。<br>[α]λ 单位为 °·mL/(g·dm)，浓度 c 单位为 g/mL，管长 L 单位为 dm。</p>
+      <p>本页采用 20 °C 蔗糖水溶液的比旋光度实验数据并对波长作线性插值。角度自竖直方向量起，迎着光传播方向观察时顺时针为正（右旋）。观察屏色彩由 400–700 nm 每隔 15 nm 的透射光谱等权合成为近似 RGB，忽略溶液吸收与界面反射损耗。</p>
+      <p class="current-reading"><strong>当前读数</strong><br>起偏器角 θ₀ = ${state.rotPolarizer}°；检偏器角 θₐ = ${state.rotAnalyzer}°；糖液浓度 c = ${state.sugarConcentration.toFixed(2)} g/mL；液管长度 L = ${state.tubeLength.toFixed(1)} dm。<br>钠黄光转角 Φ₅₈₉ = ${model.sodium.toFixed(1)}°；色散角差 Φ₄₀₀ − Φ₇₀₀ = ${model.spread.toFixed(1)}°；观察屏总亮度 ${Math.round(model.brightness * 100)}%。</p>
+      <ul>${rows}</ul>`;
     return;
   }
   if (lessonKind() === 'polarization') {
@@ -1389,41 +1731,41 @@ function updateTranscript(model = opticsModel()) {
       <p>${lesson.intro.replaceAll('\n','<br>')}</p>
       <h3>${lesson.heading}</h3>
       <p>${lesson.body}</p>
-      <h3>试一试</h3>
+      <h3>动手探索</h3>
       <p>${lesson.task.replaceAll('\n','<br>')}</p>
       <p>${lesson.caption}</p>
       <h3>${lesson.extraTitle}</h3>
       <p>${lesson.extra}</p>
-      <h3>两个分量如何合成</h3>
-      <p class="formula">Eₓ = Aₓ cosτ；Eᵧ = Aᵧ cos(τ + δ)。<br>δ = 0° 或 180° 时为线偏振；等振幅且 δ = 90° 或 270° 时为圆偏振。</p>
-      <p>空间曲线与右端投影使用同一组参数。动画暂停后轨迹仍保留，便于比较；ψ 表示椭圆主轴方位，χ 表示椭圆率与旋向。振幅为 0 的极限情形退化为单轴线偏振。</p>
-      <p class="current-reading"><strong>当前状态</strong><br>${info.type}；δ = ${state.phaseDiff}°；Aₓ = ${state.ampX.toFixed(1)}；Aᵧ = ${state.ampY.toFixed(1)}；ψ = ${info.psi.toFixed(1)}°；χ = ${info.chi.toFixed(1)}°。<br>旋向采用迎着光传播方向的接收端视角。</p>`;
+      <h3>正交分量的矢量合成</h3>
+      <p class="formula">Eₓ = Aₓ cosτ；Eᵧ = Aᵧ cos(τ + δ)。<br>δ = 0° 或 180° 时合成线偏振；Aₓ = Aᵧ 且 δ = 90° 或 270° 时合成圆偏振。</p>
+      <p>左侧三维空间波形与右端截面轨迹实时联动。暂停动画后椭圆轨迹依然保留，便于比对；方位角 ψ 描述椭圆长轴取向，椭圆率角 χ 描述椭圆扁平程度与旋向。</p>
+      <p class="current-reading"><strong>当前状态</strong><br>${info.type}；相位差 δ = ${state.phaseDiff}°；振幅 Aₓ = ${state.ampX.toFixed(1)}，Aᵧ = ${state.ampY.toFixed(1)}；方位角 ψ = ${info.psi.toFixed(1)}°；椭圆率角 χ = ${info.chi.toFixed(1)}°。<br>旋向判定采用迎着光传播方向的接收端视角。</p>`;
     return;
   }
   const sourceFormula = state.source === 'natural'
-    ? '自然光：晶体后 Iₒ,入 = Iₑ,入 = ½I入。'
-    : `线偏振光：晶体后 Iₒ,入 = I入 cos²φ，Iₑ,入 = I入 sin²φ；当前 φ = ${state.sourceAngle}°。`;
+    ? '自然光入射：进入晶体后 Iₒ,入 = Iₑ,入 = ½I入。'
+    : `线偏振光入射：进入晶体后 Iₒ,入 = I入 cos²φ，Iₑ,入 = I入 sin²φ（当前 φ = ${state.sourceAngle}°）。`;
   const analyzerFormula = state.analyzer
-    ? '放入检偏片后：Iₒ = Iₒ,入 cos²θ，Iₑ = Iₑ,入 sin²θ。'
-    : '当前未放入检偏片，屏上光强等于晶体后的两个分量。';
+    ? '置入检偏片后：Iₒ = Iₒ,入 cos²θ，Iₑ = Iₑ,入 sin²θ。'
+    : '当前未置入检偏片：出射光强等于晶体内部分裂后的两束光强。';
   $('transcript-content').innerHTML = `
     <h2>${lesson.title}</h2>
     <p>${lesson.intro.replaceAll('\n','<br>')}</p>
     <h3>${lesson.heading}</h3>
     <p>${lesson.body}</p>
-    <h3>试一试</h3>
+    <h3>动手探索</h3>
     <p>${lesson.task.replaceAll('\n','<br>')}</p>
     <p>${lesson.caption}</p>
     <h3>${lesson.extraTitle}</h3>
     <p>${lesson.extra}</p>
-    <h3>本页的光强关系</h3>
-    <p class="formula">${sourceFormula}<br>${analyzerFormula}<br>θ 相对 o 光偏振方向；φ 也相对 o 光偏振方向。</p>
-    <p>双像间距采用平行晶面、近轴入射模型：Δx = t · tan δ。e 光离散角由单轴晶体的折射率椭球计算；出射光与入射光平行。它不代替任意晶体形状与任意入射方向下的完整光线追迹。</p>
+    <h3>双折射光强与偏移关系</h3>
+    <p class="formula">${sourceFormula}<br>${analyzerFormula}<br>检偏角 θ 与入射偏振角 φ 均以 o 光偏振方向为 0° 基准。</p>
+    <p>双像横向偏移采用平行晶面、近轴正入射近似模型：Δx = t · tan δ。e 光离散角 δ 由单轴晶体折射率椭球严格求得；穿出平行上表面后两束光恢复平行。</p>
     <p class="current-reading"><strong>当前读数</strong><br>
-      ${model.name}；nₒ = ${model.nO.toFixed(3)}，nₑ = ${model.nE.toFixed(3)}；e 光有效折射率约 ${model.effectiveE.toFixed(3)}。<br>
-      晶体转角 ${state.crystal}°；厚度 ${state.thickness} mm；离散角 ${(model.walkoff / DEG).toFixed(2)}°；双像间距约 ${model.separation.toFixed(2)} mm。<br>
-      ${state.axisAligned ? '正在沿光轴观察，双像重合。' : '当前为非光轴方向。'}检偏片${state.analyzer ? `已放入，θ = ${state.angle}°` : '未放入'}。<br>
-      屏上 o 像 ${Math.round(model.o * 100)}%，e 像 ${Math.round(model.e * 100)}%（均相对总入射光强）。
+      ${model.name}；主折射率 nₒ = ${model.nO.toFixed(3)}，nₑ = ${model.nE.toFixed(3)}；e 光有效折射率约 ${model.effectiveE.toFixed(3)}。<br>
+      晶体转角 ${state.crystal}°；晶体厚度 ${state.thickness} mm；离散角 δ = ${(model.walkoff / DEG).toFixed(2)}°；双像间距 Δx ≈ ${model.separation.toFixed(2)} mm。<br>
+      ${state.axisAligned ? '当前沿光轴方向观察，双像重合。' : '当前沿普通方向观察，呈现双折射双像。'}检偏片${state.analyzer ? `已放入（θ = ${state.angle}°）` : '未放入'}。<br>
+      观察屏光强：o 像 ${Math.round(model.o * 100)}%，e 像 ${Math.round(model.e * 100)}%（均相对于总入射光强）。
     </p>`;
 }
 
@@ -1443,7 +1785,7 @@ function syncUI() {
   $('next').setAttribute('aria-label',state.open ? '下一页' : '打开实验书');
   $('close-book').disabled = !state.open;
   $('page-title').textContent = state.open ? lessons[state.page].title : '一束光的两种旅程';
-  $('page-count').textContent = state.open ? `${String(state.page+1).padStart(2,'0')} / ${String(lessons.length).padStart(2,'0')} · ${lessonKind() === 'calcite' ? '冰洲石实验' : '偏振基础'}` : '从光的本质到双折射';
+  $('page-count').textContent = state.open ? `${String(state.page+1).padStart(2,'0')} / ${String(lessons.length).padStart(2,'0')} · ${lessonKind() === 'calcite' ? '冰洲石双折射' : lessonKind() === 'rotation' ? '旋光与色散' : '偏振光学基础'}` : '从电磁波、双折射到旋光色散';
   $('text-toggle').textContent = state.open ? '阅读本页' : '文字版';
   $('motion').setAttribute('aria-pressed',String(state.paused));
   $('motion').setAttribute('aria-label',state.paused ? '播放动画' : '暂停动画');
@@ -1456,14 +1798,19 @@ function syncUI() {
   updateExperiment();
 }
 
+function orbitScene() {
+  const kind = lessonKind();
+  if (kind === 'polarization') return polarizationScene;
+  if (kind === 'brewster') return brewsterScene;
+  if (kind === 'rotation') return rotationScene;
+  return null;
+}
+
 function resetLesson() {
-  if (polarizationScene) {
-    polarizationScene.rotation.x = 0;
-    polarizationScene.rotation.y = POLARIZATION_DEFAULT_Y;
-  }
-  if (brewsterScene) {
-    brewsterScene.rotation.x = 0;
-    brewsterScene.rotation.y = BREWSTER_DEFAULT_Y;
+  for (const [orbit,defaultY] of [[polarizationScene,POLARIZATION_DEFAULT_Y],[brewsterScene,BREWSTER_DEFAULT_Y],[rotationScene,ROTATION_DEFAULT_Y]]) {
+    if (!orbit) continue;
+    orbit.rotation.x = 0;
+    orbit.rotation.y = defaultY;
   }
   state.waveLength = 550;
   state.waveAmplitude = 50;
@@ -1473,6 +1820,10 @@ function resetLesson() {
   state.ampY = 1;
   state.brewsterAngle = 45;
   state.brewsterMedium = 'glass';
+  state.rotPolarizer = 0;
+  state.rotAnalyzer = 90;
+  state.sugarConcentration = .6;
+  state.tubeLength = 5;
   state.analyzer = state.page === 5;
   state.crystal = 0;
   state.angle = 0;
@@ -1633,6 +1984,7 @@ function render(time) {
   waveScene.visible = kind === 'wave';
   polarizationScene.visible = kind === 'polarization';
   brewsterScene.visible = kind === 'brewster';
+  rotationScene.visible = kind === 'rotation';
   wordPlane.visible = calciteShow;
   crystal.visible = calciteShow;
   analyzer.visible = calciteShow && state.analyzer;
@@ -1653,7 +2005,7 @@ function render(time) {
       lastFoundationUpdate = time;
     }
   }
-  const sceneCursor = show && (kind === 'polarization' || kind === 'brewster') ? (polarizationDragging ? 'grabbing' : 'grab') : 'default';
+  const sceneCursor = show && orbitScene() ? (polarizationDragging ? 'grabbing' : 'grab') : 'default';
   if ($('scene').style.cursor !== sceneCursor) $('scene').style.cursor = sceneCursor;
   turn = Math.max(0,turn-dt*2);
   turnLeaf.visible = turn > 0 && show;
@@ -1707,6 +2059,15 @@ function bindEvents() {
     state.brewsterAngle = Number(button.dataset.brewsterAngle);
     updateExperiment();
   });
+  $('rot-polarizer').oninput = event => { state.rotPolarizer = Number(event.target.value); updateExperiment(); };
+  $('rot-analyzer').oninput = event => { state.rotAnalyzer = Number(event.target.value); updateExperiment(); };
+  $('sugar-concentration').oninput = event => { state.sugarConcentration = Number(event.target.value); updateExperiment(); };
+  $('tube-length').oninput = event => { state.tubeLength = Number(event.target.value); updateExperiment(); };
+  document.querySelectorAll('[data-rotation-preset]').forEach(button => button.onclick = () => {
+    const model = rotationModel();
+    state.rotAnalyzer = button.dataset.rotationPreset === 'bright' ? model.brightAngle : model.darkAngle;
+    updateExperiment();
+  });
   $('crystal-angle').oninput = event => { state.crystal = Number(event.target.value); updateExperiment(); };
   $('analyzer-angle').oninput = event => { state.angle = Number(event.target.value); updateExperiment(); };
   $('source-angle').oninput = event => { state.sourceAngle = Number(event.target.value); updateExperiment(); };
@@ -1748,11 +2109,11 @@ function bindEvents() {
   let drag = null;
   $('scene').addEventListener('pointerdown',event => {
     if (!state.open || opening < .94) return;
-    if (lessonKind() === 'polarization' || lessonKind() === 'brewster') {
-      const orbitScene = lessonKind() === 'polarization' ? polarizationScene : brewsterScene;
+    const orbit = orbitScene();
+    if (orbit) {
       drag = {
-        type: 'polarization', scene: orbitScene, x: event.clientX, y: event.clientY,
-        rotationX: orbitScene.rotation.x, rotationY: orbitScene.rotation.y,
+        type: 'polarization', scene: orbit, x: event.clientX, y: event.clientY,
+        rotationX: orbit.rotation.x, rotationY: orbit.rotation.y,
       };
       polarizationDragging = true;
       $('scene').setPointerCapture(event.pointerId);

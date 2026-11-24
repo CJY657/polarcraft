@@ -1,30 +1,49 @@
-export const PROJECT_COVER_PLACEHOLDER =
-  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%23f5f0e0"/%3E%3Ctext x="50" y="50" text-anchor="middle" dy=".3em" fill="%236a6a6a" font-size="12" font-family="sans-serif"%3E暂无封面%3C/text%3E%3C/svg%3E';
+import { useState } from "react";
+import { cn } from "@/utils/classNames";
+import { formatProjectIssueNumber } from "../project/projectIssue";
 
 interface ProjectCoverImageProps {
   src?: string | null;
   alt: string;
   className?: string;
+  /** Printed on the paper tile when the topic has no usable photo. */
+  issueNumber?: number | null;
 }
 
-export function ProjectCoverImage({ src, alt, className = "" }: ProjectCoverImageProps) {
-  return (
-    <div className={`relative overflow-hidden ${className}`}>
-      <img
-        src={src || PROJECT_COVER_PLACEHOLDER}
-        alt={alt}
-        className="absolute inset-0 block h-full w-full object-cover"
-        loading="lazy"
-        decoding="async"
-        onError={(event) => {
-          if (event.currentTarget.dataset.fallbackApplied === "true") {
-            return;
-          }
+export function ProjectCoverImage({ src, alt, className = "", issueNumber }: ProjectCoverImageProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(src) && failedSrc !== src;
+  const issueNumberLabel = formatProjectIssueNumber(issueNumber);
 
-          event.currentTarget.dataset.fallbackApplied = "true";
-          event.currentTarget.src = PROJECT_COVER_PLACEHOLDER;
-        }}
-      />
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden bg-[var(--research-head)] [container-type:inline-size]",
+        className
+      )}
+    >
+      {showImage ? (
+        <img
+          src={src ?? undefined}
+          alt={alt}
+          className="absolute inset-0 block h-full w-full object-cover"
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedSrc(src ?? null)}
+        />
+      ) : (
+        <div role="img" aria-label={alt} className="absolute inset-0 flex items-center justify-center">
+          {issueNumberLabel && (
+            <span
+              aria-hidden="true"
+              className="font-medium tabular-nums text-[color-mix(in_srgb,var(--paper-foreground)_32%,transparent)]"
+              style={{ fontFamily: "var(--font-mono)", fontSize: "clamp(1.25rem, 16cqi, 3.5rem)" }}
+            >
+              {issueNumberLabel}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

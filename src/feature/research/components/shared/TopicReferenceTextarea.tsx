@@ -31,7 +31,7 @@ import { splitTopicReferences, type TopicReference } from "./TopicReferenceText"
 const MAX_QUERY_LENGTH = 40;
 const CHIP_ATTR = "data-issue";
 const CHIP_CLASS =
-  "mx-0.5 inline-flex max-w-full items-baseline rounded-md border border-[var(--paper-accent)]/40 bg-[var(--paper-accent)]/15 px-1.5 py-px align-baseline font-medium text-[var(--paper-foreground)] select-none";
+  "mx-0.5 inline-flex max-w-full items-baseline rounded-md border border-[var(--research-ink)]/40 bg-[var(--research-ink)]/15 px-1.5 py-px align-baseline font-medium text-[var(--paper-foreground)] select-none";
 
 /**
  * Find the `@query` run the caret sits in, or null when the caret is not in one.
@@ -460,7 +460,7 @@ export default function TopicReferenceTextarea({
                 className={cn(
                   "flex w-full items-baseline gap-2 rounded-lg px-3 py-2 text-left text-base",
                   index === activeIndex
-                    ? "bg-[var(--paper-accent)]/15 text-[var(--paper-foreground)]"
+                    ? "bg-[var(--research-ink)]/15 text-[var(--paper-foreground)]"
                     : "text-[var(--research-muted)]"
                 )}
               >

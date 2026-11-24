@@ -259,6 +259,7 @@ describe('UserController profile and admin identity inputs', () => {
       email: 'lin@example.com',
       avatar_url: undefined,
       user_type: 'teacher',
+      currentPassword: undefined,
     });
     expect(updateProfile.mock.calls[0]?.[1]).not.toHaveProperty('role');
   });

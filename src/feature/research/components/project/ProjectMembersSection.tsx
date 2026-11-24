@@ -7,7 +7,6 @@
  */
 
 import { Crown, Loader2 } from "lucide-react";
-import { ResearchChip } from '../shared/ResearchChip';
 import { cn } from "@/utils/classNames";
 import { formatUserIdentity, getUserIdentityInitial } from "@/lib/identity";
 import type {
@@ -80,22 +79,22 @@ export function ProjectMembersSection({
       title="团队成员"
       actions={
         <>
-          <ResearchChip className="px-2.5 py-0.5 font-semibold tabular-nums">
-            {members.length}
-          </ResearchChip>
+          <span className="text-sm tabular-nums text-[var(--research-muted)]">
+            {members.length} 人
+          </span>
           {canManageProject && (
             <button
               onClick={onOpenApplications}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold",
+                "inline-flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium",
                 pendingApplicationCount > 0
-                  ? "research-button research-button-primary text-white"
+                  ? "research-button research-button-primary"
                   : "research-button"
               )}
             >
               申请管理
               {pendingApplicationCount > 0 && (
-                <span className="min-w-[1.25rem] rounded-full bg-white px-1.5 text-xs font-bold tabular-nums text-[var(--clay-pink)]">
+                <span className="tabular-nums opacity-80" style={{ fontFamily: "var(--font-mono)" }}>
                   {pendingApplicationCount}
                 </span>
               )}
@@ -105,11 +104,11 @@ export function ProjectMembersSection({
       }
     >
       {visiblePendingLeadershipTransfer && (
-        <div className="research-tint-ochre mb-3 rounded-lg border px-3 py-3">
-          <div className="flex items-start gap-2.5">
-            <Crown className="mt-0.5 h-4 w-4 shrink-0 text-[var(--clay-ochre)]" />
+        <div className="mb-4 rounded-lg border border-[var(--research-line)] bg-[var(--research-head)] p-3">
+          <div className="flex items-start gap-2">
+            <Crown className="mt-0.5 h-4 w-4 shrink-0 text-[var(--research-muted)]" strokeWidth={1.5} aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-[var(--paper-foreground)]">
+              <p className="text-sm font-medium text-[var(--paper-foreground)]">
                 {formatUserIdentity(visiblePendingLeadershipTransfer.outgoing_owner)} 已邀请{" "}
                 {formatUserIdentity(visiblePendingLeadershipTransfer.nominee)} 接任组长
               </p>
@@ -135,9 +134,9 @@ export function ProjectMembersSection({
                   type="button"
                   onClick={onAcceptLeadershipTransfer}
                   disabled={isLeadershipTransferPending}
-                  className="research-button research-button-primary inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="research-button research-button-primary inline-flex h-8 items-center gap-1 rounded-lg px-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {leadershipTransferAction === "accept" && <Loader2 className="h-3 w-3 animate-spin" />}
+                  {leadershipTransferAction === "accept" && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
                   接受
                 </button>
               )}
@@ -146,9 +145,9 @@ export function ProjectMembersSection({
                   type="button"
                   onClick={onDeclineLeadershipTransfer}
                   disabled={isLeadershipTransferPending}
-                  className="research-button inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                  className="research-button inline-flex h-8 items-center gap-1 rounded-lg px-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {leadershipTransferAction === "decline" && <Loader2 className="h-3 w-3 animate-spin" />}
+                  {leadershipTransferAction === "decline" && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
                   拒绝
                 </button>
               )}
@@ -157,9 +156,9 @@ export function ProjectMembersSection({
                   type="button"
                   onClick={onCancelLeadershipTransfer}
                   disabled={isLeadershipTransferPending}
-                  className="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-semibold text-[var(--color-destructive)] hover:bg-[var(--research-chip)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-sm font-medium text-[var(--color-destructive)] transition-colors duration-150 hover:bg-[var(--research-surface)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {leadershipTransferAction === "cancel" && <Loader2 className="h-3 w-3 animate-spin" />}
+                  {leadershipTransferAction === "cancel" && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
                   取消转让
                 </button>
               )}
@@ -169,7 +168,7 @@ export function ProjectMembersSection({
       )}
 
       {leadershipTransferError && (
-        <div className="research-error mb-3 rounded-md px-3 py-2 text-sm" role="alert">
+        <div className="research-error mb-4 rounded-lg px-3 py-2 text-sm" role="alert">
           {leadershipTransferError}
         </div>
       )}
@@ -204,88 +203,93 @@ export function ProjectMembersSection({
           return (
             <li
               key={memberKey}
-              className="flex items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-[var(--research-head)]"
+              className="rounded-lg px-2 py-2 transition-colors duration-150 hover:bg-[var(--research-head)]"
             >
-              <span
-                className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold",
-                  member.role === "owner"
-                    ? "research-tint-ochre text-[var(--clay-ochre)]"
-                    : "border-[var(--research-line)] bg-[var(--research-chip)] text-[var(--research-muted)]"
-                )}
-              >
-                {getUserIdentityInitial(member)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-[var(--paper-foreground)]">
-                  {formatUserIdentity(member)}
-                </p>
-                {memberRoleLabel && (
-                  <p className="truncate text-sm text-[var(--research-muted)]">{memberRoleLabel}</p>
-                )}
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <ResearchChip
+              <div className="flex items-center gap-3">
+                <span
                   className={cn(
-                    "rounded-md px-2 py-0.5 text-xs font-semibold",
-                    member.role === "owner" && "research-chip-accent"
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-medium",
+                    member.role === "owner"
+                      ? "border-[var(--research-edge)] bg-[var(--research-surface)] text-[var(--paper-foreground)]"
+                      : "border-[var(--research-line)] bg-[var(--research-chip)] text-[var(--research-muted)]"
                   )}
                 >
-                  {getRoleLabel(member.role)}
-                </ResearchChip>
-                {(canNominate || canRemove) && (
-                  <div className="flex items-center gap-1">
-                    {canNominate && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isActualProjectMember) {
-                            onRequestLeadershipTransfer(member);
-                          }
-                        }}
-                        disabled={isLeadershipTransferPending}
-                        className="research-button inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {leadershipTransferAction === nominateAction && (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        )}
-                        {visiblePendingLeadershipTransfer ? "更换人选" : "转让组长"}
-                      </button>
+                  {getUserIdentityInitial(member)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-medium text-[var(--paper-foreground)]">
+                    {formatUserIdentity(member)}
+                  </p>
+                  <p className="flex min-w-0 items-center gap-1.5 text-sm text-[var(--research-muted)]">
+                    <span
+                      className={cn(
+                        "shrink-0",
+                        member.role === "owner" && "font-medium text-[var(--paper-foreground)]"
+                      )}
+                    >
+                      {getRoleLabel(member.role)}
+                    </span>
+                    {memberRoleLabel && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="truncate">{memberRoleLabel}</span>
+                      </>
                     )}
-                    {canRemove && (
-                      <button
-                        onClick={() => {
-                          if (isActualProjectMember) {
-                            onRequestRemoveMember(member);
-                          }
-                        }}
-                        className="shrink-0 rounded-md px-2 py-1 text-sm font-semibold text-[var(--color-destructive)] hover:bg-[var(--research-chip)]"
-                      >
-                        {isSelfRemoval ? "退出" : "移除"}
-                      </button>
-                    )}
-                  </div>
-                )}
+                  </p>
+                </div>
               </div>
+              {(canNominate || canRemove) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">
+                  {canNominate && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isActualProjectMember) {
+                          onRequestLeadershipTransfer(member);
+                        }
+                      }}
+                      disabled={isLeadershipTransferPending}
+                      className="research-button inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {leadershipTransferAction === nominateAction && (
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                      )}
+                      {visiblePendingLeadershipTransfer ? "更换人选" : "转让组长"}
+                    </button>
+                  )}
+                  {canRemove && (
+                    <button
+                      onClick={() => {
+                        if (isActualProjectMember) {
+                          onRequestRemoveMember(member);
+                        }
+                      }}
+                      className="inline-flex h-8 items-center rounded-lg px-2.5 text-sm font-medium text-[var(--color-destructive)] transition-colors duration-150 hover:bg-[var(--research-surface)]"
+                    >
+                      {isSelfRemoval ? "退出" : "移除"}
+                    </button>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
 
       {canManageProject && formerMembers.length > 0 && (
-        <details className="mt-3 border-t border-[var(--research-line)] pt-3">
-          <summary className="cursor-pointer text-sm font-semibold text-[var(--research-muted)]">
+        <details className="mt-4 border-t border-[var(--research-line)] pt-4">
+          <summary className="cursor-pointer text-sm font-medium text-[var(--research-muted)]">
             已退出成员（{formerMembers.length}）
           </summary>
 
           {restoreMemberError && (
-            <div role="alert" className="research-error mt-2 rounded-md px-3 py-2 text-sm">{restoreMemberError}</div>
+            <div role="alert" className="research-error mt-2 rounded-lg px-3 py-2 text-sm">{restoreMemberError}</div>
           )}
 
           <ul className="research-details-body mt-2 grid gap-1">
             {formerMembers.map((member) => (
-              <li key={member.id} className="flex items-center gap-2.5 rounded-lg px-2 py-2">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-chip)] text-sm font-semibold text-[var(--research-muted)]">
+              <li key={member.id} className="flex items-center gap-3 rounded-lg px-2 py-2">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-chip)] text-sm font-medium text-[var(--research-muted)]">
                   {getUserIdentityInitial(member)}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -299,10 +303,10 @@ export function ProjectMembersSection({
                 <button
                   onClick={() => void onRestoreFormerMember(member)}
                   disabled={isAddingFormerMemberId === member.user_id}
-                  className="research-button inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                  className="research-button inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isAddingFormerMemberId === member.user_id && (
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                   )}
                   拉回
                 </button>

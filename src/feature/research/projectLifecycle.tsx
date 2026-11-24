@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { Check } from 'lucide-react';
 
 export const PROJECT_LIFECYCLE_STATUSES = [
@@ -16,80 +15,21 @@ export type ProjectStatus = (typeof PROJECT_LIFECYCLE_STATUSES)[number];
 
 interface ProjectStatusMeta {
   label: string;
-  style: CSSProperties;
+  /** Colour of the small status dot; the label itself stays in the text colour. */
+  dot: string;
 }
 
-const UNKNOWN_STATUS_STYLE: CSSProperties = {
-  color: 'var(--research-muted)',
-  borderColor: 'var(--research-line)',
-  background: 'color-mix(in srgb, var(--research-chip) 90%, transparent)',
-};
+const UNKNOWN_STATUS_DOT = 'var(--research-muted)';
 
 const PROJECT_STATUS_META: Record<ProjectStatus, ProjectStatusMeta> = {
-  draft: {
-    label: '草稿',
-    style: {
-      color: 'var(--research-muted)',
-      borderColor: 'var(--research-line)',
-      background: 'color-mix(in srgb, var(--research-chip) 90%, transparent)',
-    },
-  },
-  recruiting: {
-    label: '招募中',
-    style: {
-      color: 'var(--clay-ink)',
-      borderColor: 'color-mix(in srgb, var(--clay-pink) 78%, var(--clay-ink))',
-      background: 'var(--clay-pink)',
-    },
-  },
-  forming: {
-    label: '组队中',
-    style: {
-      color: 'var(--clay-ink)',
-      borderColor: 'color-mix(in srgb, var(--clay-lavender) 78%, var(--clay-ink))',
-      background: 'var(--clay-lavender)',
-    },
-  },
-  active: {
-    label: '进行中',
-    style: {
-      color: 'var(--clay-ink)',
-      borderColor: 'color-mix(in srgb, var(--clay-mint) 78%, var(--clay-ink))',
-      background: 'var(--clay-mint)',
-    },
-  },
-  review_pending: {
-    label: '待评审',
-    style: {
-      color: 'var(--clay-ink)',
-      borderColor: 'color-mix(in srgb, var(--clay-ochre) 78%, var(--clay-ink))',
-      background: 'var(--clay-ochre)',
-    },
-  },
-  showcased: {
-    label: '已展示',
-    style: {
-      color: 'var(--clay-ink)',
-      borderColor: 'color-mix(in srgb, var(--clay-peach) 78%, var(--clay-ink))',
-      background: 'var(--clay-peach)',
-    },
-  },
-  relay_open: {
-    label: '接力开放',
-    style: {
-      color: '#ffffff',
-      borderColor: 'var(--clay-teal)',
-      background: 'var(--clay-teal)',
-    },
-  },
-  archived: {
-    label: '已归档',
-    style: {
-      color: 'var(--research-muted)',
-      borderColor: 'var(--research-line)',
-      background: 'color-mix(in srgb, var(--research-head) 92%, transparent)',
-    },
-  },
+  draft: { label: '草稿', dot: 'var(--research-muted)' },
+  recruiting: { label: '招募中', dot: 'var(--research-accent)' },
+  forming: { label: '组队中', dot: '#8b74d9' },
+  active: { label: '进行中', dot: '#2f9e7f' },
+  review_pending: { label: '待评审', dot: '#d9a21b' },
+  showcased: { label: '已展示', dot: '#f08a4b' },
+  relay_open: { label: '接力开放', dot: '#2b7a78' },
+  archived: { label: '已归档', dot: 'var(--research-muted)' },
 };
 
 export function getProjectStatusMeta(status: string): ProjectStatusMeta {
@@ -106,7 +46,7 @@ export function getProjectStatusMeta(status: string): ProjectStatusMeta {
 
   return {
     label: `状态：${status || '未知'}`,
-    style: UNKNOWN_STATUS_STYLE,
+    dot: UNKNOWN_STATUS_DOT,
   };
 }
 
@@ -137,21 +77,14 @@ export function ProjectLifecycleBadges({
   const meta = getProjectStatusMeta(status);
 
   return (
-    <span className={`inline-flex flex-wrap items-center gap-2 ${className}`.trim()}>
-      <span
-        className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold"
-        style={meta.style}
-      >
+    <span className={`inline-flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`.trim()}>
+      <span className="research-status" data-status={status}>
+        <span className="research-status-dot" style={{ background: meta.dot }} aria-hidden="true" />
         {meta.label}
       </span>
       {isDormant && (
-        <span
-          className="inline-flex items-center rounded-full border bg-transparent px-3 py-1 text-xs font-semibold"
-          style={{
-            color: '#a83224',
-            borderColor: 'var(--clay-coral)',
-          }}
-        >
+        <span className="research-status" style={{ color: '#a83224' }}>
+          <span className="research-status-dot" style={{ background: 'currentColor' }} aria-hidden="true" />
           休眠
         </span>
       )}
@@ -194,10 +127,10 @@ export function ProjectLifecycleJourney({
                 <span
                   className={`whitespace-nowrap text-sm ${
                     isCurrent
-                      ? 'font-bold text-[var(--paper-foreground)]'
+                      ? 'font-semibold text-[var(--paper-foreground)]'
                       : isCompleted
-                        ? 'font-medium text-[var(--paper-foreground)]'
-                        : 'font-medium text-[var(--research-muted)]'
+                        ? 'text-[var(--paper-foreground)]'
+                        : 'text-[var(--research-muted)]'
                   }`}
                 >
                   {meta.label}
@@ -252,15 +185,15 @@ export function ProjectLifecycleJourney({
                   aria-hidden="true"
                   className="absolute left-[0.9375rem] top-8 h-[calc(100%-1rem)] w-px md:left-1/2 md:top-4 md:h-px md:w-full"
                   style={{
-                    background: isCompleted ? 'var(--paper-accent)' : 'var(--research-edge)',
+                    background: isCompleted ? 'var(--research-ink)' : 'var(--research-edge)',
                   }}
                 />
               )}
 
               <span
                 aria-hidden="true"
-                className="relative z-[1] flex h-8 w-8 items-center justify-center rounded-full border text-xs font-semibold"
-                style={isReached ? meta.style : UNKNOWN_STATUS_STYLE}
+                className="relative z-[1] flex h-8 w-8 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-surface)] text-xs font-medium"
+                style={isReached ? { color: meta.dot, borderColor: meta.dot } : { color: UNKNOWN_STATUS_DOT }}
               >
                 {isCompleted ? <Check className="h-4 w-4" strokeWidth={2.5} /> : (
                   <span className="h-2 w-2 rounded-full bg-current" />

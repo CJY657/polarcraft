@@ -121,9 +121,6 @@ export function DualTrackCard({ event, eventIndex, isExpanded, onToggle, onReadS
           {/* Scientist */}
           {event.scientistEn && (
             <p className="text-sm font-semibold opacity-90 mb-2 flex items-center gap-1.5 uppercase tracking-wide">
-              {event.scientistBio?.portraitEmoji && (
-                <span className="text-base">{event.scientistBio.portraitEmoji}</span>
-              )}
               {isZh ? event.scientistZh : event.scientistEn}
             </p>
           )}

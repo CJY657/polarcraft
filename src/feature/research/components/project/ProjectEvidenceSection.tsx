@@ -198,7 +198,7 @@ function EvidenceOrderItem({
       dragListener={false}
       dragControls={dragControls}
       whileDrag={shouldReduceMotion ? undefined : { scale: 1.01, boxShadow: '3px 3px 0 0 var(--research-edge)' }}
-      className="research-panel-soft flex items-center gap-3 rounded-2xl p-3"
+      className="research-panel-soft flex items-center gap-3 rounded-xl p-3"
     >
       <button
         type="button"
@@ -213,7 +213,7 @@ function EvidenceOrderItem({
       >
         <GripVertical className="h-4 w-4" />
       </button>
-      <span className="w-7 shrink-0 text-center text-sm font-semibold text-[var(--research-muted)]">
+      <span className="w-7 shrink-0 text-center text-sm font-medium text-[var(--research-muted)]">
         {index + 1}
       </span>
       <span className="min-w-0 flex-1 truncate text-base font-semibold text-[var(--paper-foreground)]">
@@ -224,7 +224,7 @@ function EvidenceOrderItem({
           type="button"
           onClick={onMoveUp}
           disabled={isSaving || index === 0}
-          className="research-button rounded-full p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="research-button rounded-lg p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
           aria-label={`上移证据 ${evidence.title}`}
         >
           <ArrowUp className="h-4 w-4" />
@@ -233,7 +233,7 @@ function EvidenceOrderItem({
           type="button"
           onClick={onMoveDown}
           disabled={isSaving || isLast}
-          className="research-button rounded-full p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
+          className="research-button rounded-lg p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
           aria-label={`下移证据 ${evidence.title}`}
         >
           <ArrowDown className="h-4 w-4" />
@@ -539,7 +539,7 @@ export function ProjectEvidenceSection({
                   type="button"
                   onClick={cancelEvidenceReorder}
                   disabled={isSavingOrder}
-                  className="research-button inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                  className="research-button inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   取消
                 </button>
@@ -547,7 +547,7 @@ export function ProjectEvidenceSection({
                   type="button"
                   onClick={() => void saveEvidenceOrder()}
                   disabled={isSavingOrder}
-                  className="research-button research-button-primary inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="research-button research-button-primary inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSavingOrder && <Loader2 className="h-4 w-4 animate-spin" />}
                   保存顺序
@@ -557,7 +557,7 @@ export function ProjectEvidenceSection({
               <button
                 type="button"
                 onClick={beginEvidenceReorder}
-                className="research-button inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold"
+                className="research-button inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
               >
                 <GripVertical className="h-4 w-4" />
                 调整顺序
@@ -567,7 +567,7 @@ export function ProjectEvidenceSection({
               <button
                 type="button"
                 onClick={openCreateForm}
-                className="research-button research-button-primary inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold text-white"
+                className="research-button research-button-primary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium"
               >
                 新增证据
               </button>
@@ -583,7 +583,7 @@ export function ProjectEvidenceSection({
       )}
 
       {isFormOpen && canManage && (
-        <form onSubmit={handleSubmit} className="research-panel-soft mb-5 rounded-2xl p-4">
+        <form onSubmit={handleSubmit} className="research-panel-soft mb-5 rounded-xl p-4">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <h3 className="text-lg font-semibold text-[var(--paper-foreground)]">
@@ -597,7 +597,7 @@ export function ProjectEvidenceSection({
               type="button"
               onClick={() => closeForm()}
               disabled={isSaving}
-              className="research-button rounded-full p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button rounded-lg p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-60"
               aria-label="关闭证据表单"
             >
               <X className="h-4 w-4" />
@@ -611,7 +611,7 @@ export function ProjectEvidenceSection({
                 value={formState.title}
                 onChange={(event) => setFormState((state) => ({ ...state, title: event.target.value }))}
                 maxLength={120}
-                className="research-input rounded-xl px-4 py-3 text-base"
+                className="research-input rounded-lg px-4 py-3 text-base"
                 required
               />
             </label>
@@ -626,7 +626,7 @@ export function ProjectEvidenceSection({
                     evidenceType: event.target.value as ProjectEvidenceType,
                   }))
                 )}
-                className="research-input rounded-xl px-4 py-3 text-base"
+                className="research-input rounded-lg px-4 py-3 text-base"
               >
                 {EVIDENCE_TYPE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -643,7 +643,7 @@ export function ProjectEvidenceSection({
                 onChange={(event) => setFormState((state) => ({ ...state, description: event.target.value }))}
                 rows={4}
                 maxLength={4000}
-                className="research-input resize-y rounded-xl px-4 py-3 text-base leading-7"
+                className="research-input resize-y rounded-lg px-4 py-3 text-base leading-7"
               />
             </label>
 
@@ -654,7 +654,7 @@ export function ProjectEvidenceSection({
                 onChange={(event) => setFormState((state) => ({ ...state, externalUrl: event.target.value }))}
                 maxLength={1000}
                 inputMode="url"
-                className="research-input rounded-xl px-4 py-3 text-base"
+                className="research-input rounded-lg px-4 py-3 text-base"
               />
             </label>
 
@@ -664,12 +664,12 @@ export function ProjectEvidenceSection({
                 value={formState.attachmentNote}
                 onChange={(event) => setFormState((state) => ({ ...state, attachmentNote: event.target.value }))}
                 maxLength={1000}
-                className="research-input rounded-xl px-4 py-3 text-base"
+                className="research-input rounded-lg px-4 py-3 text-base"
               />
             </label>
           </div>
 
-          <div className="mt-4 rounded-2xl border border-[var(--research-line)] bg-[var(--research-chip)] p-4">
+          <div className="mt-4 rounded-xl border border-[var(--research-line)] bg-[var(--research-chip)] p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-base font-semibold text-[var(--paper-foreground)]">可选附件上传</p>
@@ -679,9 +679,9 @@ export function ProjectEvidenceSection({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isSaving}
-                className="research-button inline-flex items-center justify-center gap-2 self-start rounded-full px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
+                className="research-button inline-flex items-center justify-center gap-2 self-start rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
               >
-                <UploadCloud className="h-4 w-4 text-[var(--paper-link)]" />
+                <UploadCloud className="h-4 w-4 text-[var(--research-muted)]" />
                 选择附件
               </button>
             </div>
@@ -723,7 +723,7 @@ export function ProjectEvidenceSection({
                       value={draftAttachment}
                       className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--research-line)] bg-[var(--research-chip)] px-3 py-2"
                     >
-                      <FileText className="h-4 w-4 shrink-0 text-[var(--paper-link)]" />
+                      <FileText className="h-4 w-4 shrink-0 text-[var(--research-muted)]" />
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-[var(--paper-foreground)]">
                           <span className="max-w-full truncate">{attachmentName}</span>
@@ -731,7 +731,7 @@ export function ProjectEvidenceSection({
                             {isPrimary ? '主附件' : '支持材料'}
                           </span>
                           {draftAttachment.status === 'pending' && (
-                            <span className="shrink-0 text-[var(--paper-link)]">待上传</span>
+                            <span className="shrink-0 text-[var(--research-muted)]">待上传</span>
                           )}
                         </div>
                         <span className="text-sm text-[var(--research-muted)]">
@@ -743,7 +743,7 @@ export function ProjectEvidenceSection({
                           type="button"
                           onClick={() => moveDraftAttachment(draftAttachment.id, -index)}
                           disabled={isSaving}
-                          className="research-button rounded-full p-2 text-[var(--paper-link)] disabled:cursor-not-allowed disabled:opacity-40"
+                          className="research-button rounded-lg p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
                           aria-label={`设为主附件 ${attachmentName}`}
                         >
                           <Star className="h-4 w-4" />
@@ -753,7 +753,7 @@ export function ProjectEvidenceSection({
                         type="button"
                         onClick={() => moveDraftAttachment(draftAttachment.id, -1)}
                         disabled={isSaving || isPrimary}
-                        className="research-button rounded-full p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="research-button rounded-lg p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label={`上移附件 ${attachmentName}`}
                       >
                         <ArrowUp className="h-4 w-4" />
@@ -762,7 +762,7 @@ export function ProjectEvidenceSection({
                         type="button"
                         onClick={() => moveDraftAttachment(draftAttachment.id, 1)}
                         disabled={isSaving || index === draftAttachments.length - 1}
-                        className="research-button rounded-full p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="research-button rounded-lg p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label={`下移附件 ${attachmentName}`}
                       >
                         <ArrowDown className="h-4 w-4" />
@@ -771,7 +771,7 @@ export function ProjectEvidenceSection({
                         type="button"
                         onClick={() => removeDraftAttachment(draftAttachment.id)}
                         disabled={isSaving}
-                        className="research-button rounded-full p-2 text-[var(--color-destructive)] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="research-button rounded-lg p-2 text-[var(--color-destructive)] disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label={`移除附件 ${attachmentName}`}
                       >
                         <X className="h-4 w-4" />
@@ -783,7 +783,7 @@ export function ProjectEvidenceSection({
             )}
 
             {uploadProgress && (
-              <div className="mt-3 inline-flex items-center gap-2 text-sm text-[var(--paper-link)]">
+              <div className="mt-3 inline-flex items-center gap-2 text-sm text-[var(--research-muted)]">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 正在上传 {uploadProgress.completed}/{uploadProgress.total}
               </div>
@@ -791,7 +791,7 @@ export function ProjectEvidenceSection({
           </div>
 
           {formError && (
-            <div role="alert" className="research-error mt-4 rounded-2xl px-4 py-3 text-base">
+            <div role="alert" className="research-error mt-4 rounded-xl px-4 py-3 text-base">
               {formError}
             </div>
           )}
@@ -801,17 +801,17 @@ export function ProjectEvidenceSection({
               type="button"
               onClick={() => closeForm()}
               disabled={isSaving}
-              className="research-button rounded-full px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button rounded-lg px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="research-button research-button-primary inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button research-button-primary inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isSaving ? '保存中...' : '保存证据'}
+              {isSaving ? '保存中…' : '保存证据'}
             </button>
           </div>
         </form>
@@ -820,13 +820,13 @@ export function ProjectEvidenceSection({
       {isLoading && (
         <div className="grid gap-3 md:grid-cols-2">
           {[0, 1].map((item) => (
-            <div key={item} className="research-panel-soft h-36 animate-pulse rounded-2xl" />
+            <div key={item} className="research-panel-soft h-36 animate-pulse rounded-xl" />
           ))}
         </div>
       )}
 
       {!isLoading && loadError && (
-        <div className="research-panel-soft rounded-2xl px-5 py-6">
+        <div className="research-panel-soft rounded-xl px-5 py-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <AlertCircle className="mt-0.5 h-5 w-5 text-[var(--color-destructive)]" />
@@ -838,9 +838,9 @@ export function ProjectEvidenceSection({
             <button
               type="button"
               onClick={() => void loadEvidence()}
-              className="research-button inline-flex items-center justify-center gap-2 self-start rounded-full px-4 py-2 text-base font-medium sm:self-auto"
+              className="research-button inline-flex items-center justify-center gap-2 self-start rounded-lg px-4 py-2 text-base font-medium sm:self-auto"
             >
-              <RefreshCw className="h-4 w-4 text-[var(--paper-link)]" />
+              <RefreshCw className="h-4 w-4 text-[var(--research-muted)]" />
               重试
             </button>
           </div>
@@ -848,8 +848,8 @@ export function ProjectEvidenceSection({
       )}
 
       {!isLoading && !loadError && evidenceItems.length === 0 && (
-        <div className="research-panel-soft rounded-2xl px-5 py-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--paper-link)]/10 text-[var(--paper-link)]">
+        <div className="research-panel-soft rounded-xl px-5 py-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--research-line)] bg-[var(--research-surface)] text-[var(--research-muted)]">
             <ImageIcon className="h-5 w-5" />
           </div>
           <p className="mt-4 text-lg font-semibold text-[var(--paper-foreground)]">
@@ -859,7 +859,7 @@ export function ProjectEvidenceSection({
             <button
               type="button"
               onClick={openCreateForm}
-              className="research-button research-button-primary mt-4 inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-semibold text-white"
+              className="research-button research-button-primary mt-4 inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-base font-medium"
             >
               <Plus className="h-4 w-4" />
               上传第一条研究证据
@@ -890,7 +890,7 @@ export function ProjectEvidenceSection({
             ))}
           </Reorder.Group>
           {orderError && (
-            <div className="research-error rounded-2xl px-4 py-3 text-base">
+            <div className="research-error rounded-xl px-4 py-3 text-base">
               {orderError}
             </div>
           )}
@@ -904,10 +904,10 @@ export function ProjectEvidenceSection({
             const hasAttachment = attachments.length > 0;
 
             return (
-              <article key={evidence.id} className="research-panel-soft rounded-2xl p-4">
+              <article key={evidence.id} className="research-panel-soft rounded-xl p-4">
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="research-chip inline-flex rounded-full px-3 py-1 text-sm font-medium">
+                    <span className="research-chip inline-flex rounded-md px-2.5 py-0.5 text-sm">
                       {EVIDENCE_TYPE_LABELS[evidence.evidence_type] || '其他'}
                     </span>
                     <h3 className="mt-3 text-lg font-semibold leading-6 text-[var(--paper-foreground)]">
@@ -920,7 +920,7 @@ export function ProjectEvidenceSection({
                       <button
                         type="button"
                         onClick={() => openEditForm(evidence)}
-                        className="research-button rounded-full p-2 text-[var(--paper-link)]"
+                        className="research-button rounded-lg p-2 text-[var(--research-muted)]"
                         aria-label={`编辑证据 ${evidence.title}`}
                       >
                         <Pencil className="h-4 w-4" />
@@ -928,7 +928,7 @@ export function ProjectEvidenceSection({
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(evidence)}
-                        className="research-button rounded-full p-2 text-[var(--color-destructive)]"
+                        className="research-button rounded-lg p-2 text-[var(--color-destructive)]"
                         aria-label={`删除证据 ${evidence.title}`}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -962,11 +962,11 @@ export function ProjectEvidenceSection({
                         href={evidence.external_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex min-w-0 items-center gap-2 rounded-full bg-[var(--research-chip)] px-3 py-2 text-base font-medium text-[var(--paper-link)] transition hover:bg-[var(--paper-accent-soft)]"
+                        className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--research-line)] bg-[var(--research-surface)] px-3 py-2 text-base font-medium text-[var(--paper-foreground)] transition-colors hover:bg-[var(--research-head)]"
                       >
                         <Link2 className="h-4 w-4 shrink-0" />
                         <span className="truncate">查看外部链接</span>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                        <ExternalLink className="h-4 w-4 shrink-0" />
                       </a>
                     )}
                     {attachments.map((attachment, index) => {
@@ -977,7 +977,7 @@ export function ProjectEvidenceSection({
                           href={attachment.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-w-0 items-center gap-2 rounded-full bg-[var(--research-chip)] px-3 py-2 text-base font-medium text-[var(--paper-link)] transition hover:bg-[var(--paper-accent-soft)]"
+                          className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--research-line)] bg-[var(--research-surface)] px-3 py-2 text-base font-medium text-[var(--paper-foreground)] transition-colors hover:bg-[var(--research-head)]"
                         >
                           <FileText className="h-4 w-4 shrink-0" />
                           <span className="truncate">{getAttachmentLabel(attachment)}</span>
@@ -992,7 +992,7 @@ export function ProjectEvidenceSection({
                 )}
 
                 {evidence.attachment_note && (
-                  <p className="mt-3 rounded-2xl bg-[var(--research-chip)] px-3 py-2 text-sm leading-6 text-[var(--research-muted)]">
+                  <p className="mt-3 rounded-xl bg-[var(--research-chip)] px-3 py-2 text-sm leading-6 text-[var(--research-muted)]">
                     {evidence.attachment_note}
                   </p>
                 )}

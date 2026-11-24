@@ -7,8 +7,11 @@ import {
   buildExperimentalDataFiles,
   buildPresentationFiles,
   countExperiments,
+  findAdjacentExperiments,
   findFirstExperimentId,
   findUnitIdForExperiment,
+  flattenHierarchyExperiments,
+  summarizeUnitProgress,
   toHierarchyUnits,
 } from "./experimentHierarchy";
 
@@ -268,4 +271,57 @@ it('preserves category assignments on every resource type', () => {
   ];
   expect(buildPresentationFiles({ media })[0].experimentCategoryId).toBe('cat-ppt');
   expect(buildExperimentalDataFiles({ media })[0].experimentCategoryId).toBe('cat-img');
+});
+
+describe('progress and adjacent navigation helpers', () => {
+  const units = toHierarchyUnits([
+    {
+      unit: createUnit('unit-1', 0),
+      courses: [
+        createUnitCourse('exp-1', 'foundation'),
+        createUnitCourse('exp-2', 'foundation'),
+      ],
+    },
+    {
+      unit: createUnit('unit-2', 1),
+      courses: [createUnitCourse('exp-3', 'foundation')],
+    },
+  ]);
+
+  it('finds previous and next experiments across unit boundaries', () => {
+    expect(flattenHierarchyExperiments(units).map((item) => item.id)).toEqual([
+      'exp-1',
+      'exp-2',
+      'exp-3',
+    ]);
+
+    const first = findAdjacentExperiments(units, 'exp-1');
+    expect(first.previous).toBeNull();
+    expect(first.next?.id).toBe('exp-2');
+    expect(first.currentIndex).toBe(0);
+    expect(first.total).toBe(3);
+
+    const middle = findAdjacentExperiments(units, 'exp-2');
+    expect(middle.previous?.id).toBe('exp-1');
+    expect(middle.next?.id).toBe('exp-3');
+    expect(middle.currentIndex).toBe(1);
+
+    const last = findAdjacentExperiments(units, 'exp-3');
+    expect(last.previous?.id).toBe('exp-2');
+    expect(last.next).toBeNull();
+    expect(last.currentIndex).toBe(2);
+  });
+
+  it('summarizes unit completion counts and percentages', () => {
+    const summary = summarizeUnitProgress(units[0], {
+      'exp-1': 'completed',
+      'exp-2': 'in_progress',
+    });
+    expect(summary).toEqual({
+      completed: 1,
+      inProgress: 1,
+      total: 2,
+      percent: 50,
+    });
+  });
 });

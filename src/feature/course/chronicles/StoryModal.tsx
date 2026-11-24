@@ -186,9 +186,6 @@ export function StoryModal({ event, onClose, onNext, onPrev, hasNext, hasPrev }:
               'text-base mb-6 flex items-center gap-2',
               theme === 'dark' ? 'text-cyan-400' : 'text-cyan-600'
             )}>
-              {event.scientistBio?.portraitEmoji && (
-                <span className="text-2xl">{event.scientistBio.portraitEmoji}</span>
-              )}
               <User className="w-4 h-4" />
               {isZh ? event.scientistZh : event.scientistEn}
               {event.scientistBio?.birthYear && event.scientistBio?.deathYear && (

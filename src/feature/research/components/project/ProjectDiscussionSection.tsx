@@ -155,7 +155,7 @@ function DraftAttachmentPreviewList({
           <button
             type="button"
             onClick={() => onRemove(attachment.id)}
-            className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/68 text-white transition hover:bg-black/82"
+            className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/68 text-white transition-colors hover:bg-black/82"
             aria-label={attachment.type === 'image' ? '移除图片' : '移除视频'}
           >
             <X className="h-4 w-4" />
@@ -742,12 +742,12 @@ export function ProjectDiscussionSection({
         )}
       >
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-head)] text-xs font-bold text-[var(--paper-foreground)]">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-head)] text-xs font-medium text-[var(--paper-foreground)]">
             {getUserIdentityInitial(comment)}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <span className="text-sm font-bold text-[var(--paper-foreground)]">
+              <span className="text-sm font-semibold text-[var(--paper-foreground)]">
                 {displayUsername}
               </span>
               <span className="text-xs text-[var(--research-muted)]">
@@ -767,7 +767,7 @@ export function ProjectDiscussionSection({
 
             <div className="mt-1 text-base leading-6 text-[var(--paper-foreground)]">
               {comment.is_deleted ? (
-                <span className="italic text-[var(--research-muted)]">这条留言已删除</span>
+                <span className="text-[var(--research-muted)]">这条留言已删除</span>
               ) : isEditingThis ? (
                 <div className="mt-2 overflow-hidden rounded-xl border border-[var(--research-line)] bg-[var(--research-head)] focus-within:border-[var(--research-edge)]">
                   <TopicReferenceTextarea
@@ -779,10 +779,10 @@ export function ProjectDiscussionSection({
                     maxLength={MAX_COMMENT_LENGTH}
                     autoFocus
                     aria-label="编辑留言内容"
-                    className="w-full resize-y border-0 bg-transparent px-3.5 py-2.5 text-base outline-none"
+                    className="w-full resize-y border-0 bg-transparent px-4 py-2.5 text-base outline-none"
                   />
                   {editError && (
-                    <p className="px-3.5 pb-2 text-sm text-[var(--color-destructive)]">{editError}</p>
+                    <p className="px-4 pb-2 text-sm text-[var(--color-destructive)]">{editError}</p>
                   )}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--research-line)] px-3 py-2">
                     <span className="text-xs text-[var(--research-muted)]">
@@ -795,7 +795,7 @@ export function ProjectDiscussionSection({
                         type="button"
                         onClick={cancelEditingComment}
                         disabled={savingEditCommentId === comment.id}
-                        className="research-button rounded-md px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                        className="research-button rounded-lg px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         取消
                       </button>
@@ -803,18 +803,18 @@ export function ProjectDiscussionSection({
                         type="button"
                         onClick={() => void handleSaveEditedComment(comment)}
                         disabled={savingEditCommentId === comment.id}
-                        className="research-button research-button-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
+                        className="research-button research-button-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-70"
                       >
                         {savingEditCommentId === comment.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Pencil className="h-4 w-4" />
                         )}
                         保存修改
                       </button>
                     </div>
                   </div>
-                  <div className="px-3.5 pb-2.5">
+                  <div className="px-4 pb-2.5">
                     <CommentMediaGrid
                       imageUrls={comment.image_urls}
                       videoUrls={commentVideoUrls}
@@ -847,7 +847,7 @@ export function ProjectDiscussionSection({
               )}
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-[var(--research-muted)]">
+            <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--research-muted)]">
               {canParticipate && !comment.is_deleted && (
                 <button
                   type="button"
@@ -862,7 +862,7 @@ export function ProjectDiscussionSection({
                   }}
                   className="inline-flex items-center gap-1 hover:text-[var(--paper-foreground)]"
                 >
-                  <Reply className="h-3.5 w-3.5" />
+                  <Reply className="h-4 w-4" />
                   回复
                 </button>
               )}
@@ -873,7 +873,7 @@ export function ProjectDiscussionSection({
                   onClick={() => startEditingComment(comment)}
                   className="inline-flex items-center gap-1 hover:text-[var(--paper-foreground)]"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
+                  <Pencil className="h-4 w-4" />
                   编辑
                 </button>
               )}
@@ -886,9 +886,9 @@ export function ProjectDiscussionSection({
                   className="inline-flex items-center gap-1 text-[var(--color-destructive)] hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {deletingCommentId === comment.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   )}
                   删除
                 </button>
@@ -908,7 +908,7 @@ export function ProjectDiscussionSection({
                   {isRepliesExpanded ? `收起 ${totalReplyCount} 条回复` : `展开 ${totalReplyCount} 条回复`}
                   <ChevronDown
                     className={cn(
-                      'h-3.5 w-3.5 transition-transform duration-200',
+                      'h-4 w-4 transition-transform duration-200',
                       isRepliesExpanded && 'rotate-180'
                     )}
                   />
@@ -928,7 +928,7 @@ export function ProjectDiscussionSection({
                   rows={2}
                   maxLength={MAX_COMMENT_LENGTH}
                   placeholder="补充你的看法、建议或追问（支持 Ctrl+V 粘贴图片）"
-                  className="w-full resize-y border-0 bg-transparent px-3.5 py-2.5 text-base outline-none"
+                  className="w-full resize-y border-0 bg-transparent px-4 py-2.5 text-base outline-none"
                 />
 
                 <input
@@ -942,7 +942,7 @@ export function ProjectDiscussionSection({
                   onChange={(event) => handleReplyAttachmentSelection(comment.id, event)}
                 />
 
-                <div className="px-3.5">
+                <div className="px-4">
                   <DraftAttachmentPreviewList
                     attachments={attachedReplyAttachments}
                     onRemove={(attachmentId) => handleRemoveReplyAttachment(comment.id, attachmentId)}
@@ -953,7 +953,7 @@ export function ProjectDiscussionSection({
                 </div>
 
                 {replyError && (
-                  <p className="px-3.5 pb-2 text-sm text-[var(--color-destructive)]">{replyError}</p>
+                  <p className="px-4 pb-2 text-sm text-[var(--color-destructive)]">{replyError}</p>
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--research-line)] px-3 py-2">
@@ -965,9 +965,9 @@ export function ProjectDiscussionSection({
                         && attachedReplyCounts.video >= MAX_COMMENT_VIDEOS)
                       || submittingReplyToId === comment.id
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--research-muted)] hover:bg-[var(--research-chip)] hover:text-[var(--paper-foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--research-muted)] hover:bg-[var(--research-chip)] hover:text-[var(--paper-foreground)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <ImagePlus className="h-3.5 w-3.5" />
+                    <ImagePlus className="h-4 w-4" />
                     添加附件
                   </button>
 
@@ -978,7 +978,7 @@ export function ProjectDiscussionSection({
                         setReplyTargetId(null);
                         setReplyError(null);
                       }}
-                      className="research-button rounded-md px-3 py-1 text-xs font-semibold"
+                      className="research-button rounded-lg px-3 py-1 text-xs font-medium"
                     >
                       收起
                     </button>
@@ -986,12 +986,12 @@ export function ProjectDiscussionSection({
                       type="button"
                       onClick={() => void handleSubmitReply(comment.id)}
                       disabled={submittingReplyToId === comment.id}
-                      className="research-button research-button-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
+                      className="research-button research-button-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       {submittingReplyToId === comment.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Send className="h-3.5 w-3.5" />
+                        <Send className="h-4 w-4" />
                       )}
                       发送回复
                     </button>
@@ -1063,7 +1063,7 @@ export function ProjectDiscussionSection({
             <p className="px-4 pb-2 text-sm text-[var(--color-destructive)]">{submitError}</p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--research-line)] bg-[var(--research-head)] px-3.5 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--research-line)] bg-[var(--research-head)] px-4 py-2">
             <button
               type="button"
               onClick={() => newCommentFileInputRef.current?.click()}
@@ -1075,7 +1075,7 @@ export function ProjectDiscussionSection({
                   && newCommentAttachmentCounts.video >= MAX_COMMENT_VIDEOS
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--research-muted)] hover:bg-[var(--research-chip)] hover:text-[var(--paper-foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--research-muted)] hover:bg-[var(--research-chip)] hover:text-[var(--paper-foreground)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <ImagePlus className="h-4 w-4" />
               <Video className="h-4 w-4" />
@@ -1086,7 +1086,7 @@ export function ProjectDiscussionSection({
               type="button"
               onClick={() => void handleSubmitComment()}
               disabled={!canParticipate || isSubmitting}
-              className="research-button research-button-primary inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
+              className="research-button research-button-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1099,7 +1099,7 @@ export function ProjectDiscussionSection({
         </div>
 
         {deleteError && (
-          <div className="research-error mt-3 rounded-lg px-3.5 py-2.5 text-sm">
+          <div className="research-error mt-3 rounded-lg px-4 py-2.5 text-sm">
             {deleteError}
           </div>
         )}
@@ -1111,7 +1111,7 @@ export function ProjectDiscussionSection({
               正在加载讨论内容
             </div>
           ) : loadError ? (
-            <div className="research-error rounded-lg px-3.5 py-3 text-sm">
+            <div className="research-error rounded-lg px-4 py-3 text-sm">
               {loadError}
             </div>
           ) : commentTree.length === 0 ? (
@@ -1126,7 +1126,7 @@ export function ProjectDiscussionSection({
                 <button
                   type="button"
                   onClick={() => setVisibleThreadCount((current) => current + INITIAL_VISIBLE_THREADS)}
-                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--research-line)] py-2.5 text-sm font-semibold text-[var(--research-muted)] hover:border-[var(--research-edge)] hover:text-[var(--paper-foreground)]"
+                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--research-line)] py-2.5 text-sm font-medium text-[var(--research-muted)] hover:border-[var(--research-edge)] hover:text-[var(--paper-foreground)]"
                 >
                   展开更早的讨论（还有 {hiddenThreadCount} 条）
                   <ChevronDown className="h-4 w-4" />

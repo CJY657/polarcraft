@@ -1,298 +1,428 @@
 /* ==========================================================================
-   PolarCraft Immersive Timeline
-   Faithfully replicating MLSYSBOOK TinyTorch dynamic effects & animations
-   Source: https://mlsysbook.ai/tinytorch/community/index.html
+   PolarCraft immersive timeline (/chronicles)
+   A dot-painted landscape under a sky that turns from paper daylight to
+   night and back. Event cards sit on the terrain like map pins.
    ========================================================================== */
 
 .immersive-timeline,
 body:has(.immersive-timeline) {
   margin: 0;
   overflow-x: hidden;
-  background-color: #0e1422;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  color-scheme: dark;
+  background-color: #eeeee6;
 }
 
 .immersive-timeline {
   --journey-progress: 0;
+  --paper: #eeeee6;
+  --card: rgba(255, 255, 255, 0.95);
+  --card-past: rgba(240, 240, 240, 0.85);
+  --card-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  --text: #222222;
+  --text-secondary: #555555;
+  --text-muted: #888888;
+  --hairline: rgba(0, 0, 0, 0.1);
+  /* Year accents per track */
+  --track-optics: #ff6600;
+  --track-polarization: #0091c2;
+  --font-mono-ui: "Courier New", Courier, ui-monospace, monospace;
+  --font-sans-ui-cjk: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+    "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   position: relative;
   min-height: 100vh;
-  color: #222;
+  color: var(--text);
+  font-family: var(--font-sans-ui-cjk);
+  color-scheme: light;
 }
 
-/* Canvas container matching MLSYSBOOK */
-#canvas-container {
+.immersive-timeline__stage {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100vh;
+  inset: 0;
   z-index: 1;
+  height: 100vh;
 }
 
 .immersive-timeline__canvas {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
 }
 
-/* Atmospheric subtle vignette */
-.immersive-timeline::before {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  content: "";
-  background: radial-gradient(circle at center, transparent 45%, rgba(6, 10, 18, 0.72) 100%);
+.immersive-timeline :focus-visible {
+  outline: 2px solid var(--track-optics);
+  outline-offset: 2px;
 }
 
 /* ==========================================================================
-   Hero Title Section (Exact MLSYSBOOK #hero-title and .subtitle)
+   Hero
    ========================================================================== */
-#hero-title {
+.immersive-timeline__hero {
   position: fixed;
   top: 40%;
   left: 50%;
-  transform: translate(-50%, -50%);
   z-index: 20;
-  text-align: center;
-  pointer-events: none;
-  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  width: min(44rem, calc(100vw - 2rem));
+  width: min(48rem, calc(100vw - 32px));
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
 }
 
 .hero-logo {
-  height: 110px;
-  filter: drop-shadow(0 4px 16px rgba(56, 189, 248, 0.4));
-}
-
-.subtitle {
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 1.15rem;
-  color: #334155;
-  letter-spacing: 3px;
-  margin-top: 14px;
-  background: rgba(255, 255, 255, 0.85);
-  padding: 8px 22px;
-  border-radius: 30px;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
-  display: flex;
-  align-items: center;
+  filter: drop-shadow(0 4px 6px rgba(255, 102, 0, 0.2));
 }
 
 .hero-heading {
-  margin: 1rem 0 0.5rem;
-  font-size: clamp(2.2rem, 5vw, 3.8rem);
-  font-weight: 850;
-  color: #f8fafc;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85), 0 0 35px rgba(56, 189, 248, 0.25);
+  margin: 20px 0 0;
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--text);
 }
 
-.hero-intro {
-  max-width: 36rem;
-  margin: 0.5rem 0 1.25rem;
-  color: #cbd5e1;
-  font-size: clamp(0.95rem, 1.8vw, 1.1rem);
-  line-height: 1.6;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
-}
-
-.begin-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 24px;
+.hero-subtitle {
+  margin: 16px 0 0;
+  padding: 8px 20px;
   border-radius: 30px;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: #0f172a;
-  font-size: 0.92rem;
-  font-weight: 750;
-  cursor: pointer;
-  pointer-events: auto;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.begin-btn:hover:not(:disabled) {
-  background: #ffffff;
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(56, 189, 248, 0.4);
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(2px);
+  font-family: var(--font-mono-ui), var(--font-sans-ui-cjk);
+  font-size: 1.5rem;
+  letter-spacing: 3px;
+  color: var(--text-secondary);
 }
 
 /* ==========================================================================
-   Back Navigation Button (Top-left)
+   Back link
    ========================================================================== */
 .immersive-timeline__back {
   position: fixed;
-  top: max(1.25rem, env(safe-area-inset-top));
-  left: max(1.25rem, env(safe-area-inset-left));
+  top: max(20px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
   z-index: 110;
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  border-radius: 10px;
-  color: #1e293b;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-  transition: all 0.25s ease;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+  transition: color 160ms ease, transform 160ms var(--ease);
 }
 
 .immersive-timeline__back:hover {
-  transform: translateX(-2px) scale(1.04);
-  background: #ffffff;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  color: var(--text);
+  transform: translateX(-2px);
 }
 
 /* ==========================================================================
-   3D Projected Markers (Exact MLSYSBOOK #markers-container & .marker)
+   Projected event markers
    ========================================================================== */
-#markers-container {
+.immersive-timeline__markers {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 25;
+  inset: 0;
+  z-index: 5;
   overflow: hidden;
+  pointer-events: none;
 }
 
 .marker {
+  --accent: var(--track-optics);
+  --accent-ink: #c24e00;
   position: absolute;
   top: 0;
   left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   margin: 0;
-  padding: 0;
+  padding: 0 0 22px;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   appearance: none;
-  text-align: center;
+  text-align: left;
   opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: auto;
   cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 300ms ease;
 }
 
-.marker:hover {
-  z-index: 35;
+.marker.polarization {
+  --accent: var(--track-polarization);
+  --accent-ink: #006d93;
 }
 
+.marker:hover,
+.marker:focus-visible {
+  z-index: 10;
+}
+
+.immersive-timeline .marker:focus-visible {
+  outline: none;
+}
+
+/* Frosted card; readable on both the paper and the night sky */
 .marker-content {
-  background: rgba(255, 255, 255, 0.96);
-  padding: 8px 14px;
-  border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 102, 0, 0.3);
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease;
-  min-width: 150px;
-  max-width: 240px;
+  gap: 6px;
+  min-width: 208px;
+  max-width: 280px;
+  padding: 15px 16px 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.8) 100%);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(15, 18, 25, 0.08),
+    0 16px 36px -14px rgba(15, 18, 25, 0.38);
+  transition: transform 260ms var(--ease), box-shadow 260ms var(--ease),
+    background-color 300ms ease, border-color 300ms ease;
 }
 
-.marker.polarization .marker-content {
-  border-color: rgba(2, 132, 199, 0.35);
+/* Track-colored accent strip along the top edge */
+.marker-content::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  content: "";
+  background: linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 15%, transparent) 100%);
+  transition: opacity 300ms ease;
 }
 
 .marker:hover .marker-content {
-  box-shadow: 0 8px 24px rgba(255, 102, 0, 0.35);
-  border-color: #ff6600;
+  transform: translateY(-4px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 4px rgba(15, 18, 25, 0.08),
+    0 22px 44px -16px color-mix(in srgb, var(--accent) 55%, rgba(15, 18, 25, 0.5));
 }
 
-.marker.polarization:hover .marker-content {
-  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.4);
-  border-color: #0284c7;
+.marker:focus-visible .marker-content {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 16px 36px -14px rgba(15, 18, 25, 0.38);
+}
+
+.marker-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.marker-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 13%, #ffffff);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.06em;
+  color: var(--accent-ink);
+  transition: background-color 300ms ease, color 300ms ease;
+}
+
+.marker-track::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  content: "";
+  background: var(--accent);
 }
 
 .marker-year,
 .marker-label,
 .marker-author {
   display: block;
+  transition: color 300ms ease;
 }
 
 .marker-year {
-  font-size: 0.8rem;
-  font-weight: bold;
-  color: #ff6600;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 2px;
-}
-
-.marker.polarization .marker-year {
-  color: #0284c7;
+  font-family: var(--font-mono-ui);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-ink);
 }
 
 .marker-label {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: #222;
-  white-space: normal;
+  margin-top: 2px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+  color: #16181d;
   overflow-wrap: anywhere;
-  margin-bottom: 2px;
 }
 
 .marker-author {
-  font-size: 0.75rem;
-  color: #666;
-  font-style: italic;
-  max-width: 200px;
-  white-space: normal;
-  line-height: 1.2;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: #5b6070;
 }
 
-/* ==========================================================================
-   Bouncing Caret Overlay (Exact MLSYSBOOK .ui-overlay & .caret-up)
-   ========================================================================== */
-.ui-overlay {
-  position: fixed;
-  bottom: 30px;
+.marker-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(15, 18, 25, 0.07);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #8a8f9c;
+  transition: color 200ms ease;
+}
+
+.marker-hint svg {
+  transition: transform 260ms var(--ease);
+}
+
+.marker:hover .marker-hint,
+.marker:focus-visible .marker-hint {
+  color: var(--accent-ink);
+}
+
+.marker:hover .marker-hint svg,
+.marker:focus-visible .marker-hint svg {
+  transform: translateX(3px);
+}
+
+/* Map-pin anchor: a fading stem down to a pulsing dot on the terrain */
+.marker-pin {
+  position: absolute;
+  bottom: 0;
   left: 50%;
+  width: 10px;
+  height: 22px;
   transform: translateX(-50%);
-  z-index: 10;
-  color: #f1f5f9;
-  text-align: center;
-  background: transparent;
-  padding: 0;
-  border-radius: 0;
-  box-shadow: none;
-  pointer-events: auto;
-  cursor: pointer;
-  backdrop-filter: none;
-  font-weight: bold;
-  border: none;
-  transition: opacity 0.3s ease;
+  pointer-events: none;
 }
 
-.caret-up {
+.marker-pin::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 14px;
+  content: "";
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), color-mix(in srgb, var(--accent) 80%, transparent));
+  transform: translateX(-50%);
+}
+
+.marker-pin::after {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  content: "";
+  background: var(--accent);
+  transform: translateX(-50%);
+  animation: marker-pulse 2.4s ease-out infinite;
+}
+
+@keyframes marker-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+/* Already-read events recede: muted card, grey accent, no pulse */
+.marker.past {
+  --accent: #a7abb4;
+  --accent-ink: #8c9099;
+}
+
+.marker.past .marker-content {
+  background: rgba(244, 244, 241, 0.78);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 8px 24px -14px rgba(15, 18, 25, 0.3);
+}
+
+.marker.past .marker-content::before {
+  opacity: 0.5;
+}
+
+.marker.past .marker-label {
+  color: #9da1aa;
+}
+
+.marker.past .marker-author,
+.marker.past .marker-hint {
+  color: #b4b7be;
+}
+
+.marker.past .marker-pin::after {
+  animation: none;
+}
+/* ==========================================================================
+   Scroll cue: bouncing caret above a spaced-out label
+   ========================================================================== */
+.scroll-cue {
+  position: fixed;
+  bottom: max(30px, calc(env(safe-area-inset-bottom) + 16px));
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  color: #333333;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: opacity 300ms ease;
+}
+
+.scroll-cue__caret {
   width: 24px;
   height: 24px;
-  border-left: 4px solid #f8fafc;
-  border-top: 4px solid #f8fafc;
+  border-top: 4px solid currentColor;
+  border-left: 4px solid currentColor;
   transform: rotate(45deg);
-  margin: 0 auto;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
-  animation: bounce 2s infinite;
+  animation: scroll-cue-bounce 2s infinite;
 }
 
-@keyframes bounce {
-  0%, 20%, 50%, 80%, 100% {
+.scroll-cue__label {
+  font-family: var(--font-mono-ui);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+@keyframes scroll-cue-bounce {
+  0%,
+  20%,
+  50%,
+  80%,
+  100% {
     transform: rotate(45deg) translate(0, 0);
   }
   40% {
@@ -304,46 +434,47 @@ body:has(.immersive-timeline) {
 }
 
 /* ==========================================================================
-   Bottom Navigation HUD & Scrubber Bar
+   Journey bar: a floating card that replaces the hero once the flight starts
    ========================================================================== */
 .immersive-timeline__journey {
   position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  left: 50%;
   z-index: 30;
-  padding: 1.25rem max(1.25rem, env(safe-area-inset-right)) max(0.85rem, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent 0%, rgba(6, 10, 18, 0.95) 60%);
+  width: min(40rem, calc(100vw - 32px));
+  padding: 10px 12px 4px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--card);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  transform: translateX(-50%);
 }
 
 .immersive-timeline__journey-row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  max-width: 42rem;
-  margin: 0 auto;
+  gap: 6px;
 }
 
 .immersive-timeline__journey button {
   display: grid;
-  flex: 0 0 2.5rem;
+  flex: 0 0 36px;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
   border-radius: 8px;
-  color: #f1f5f9;
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-secondary);
+  background: transparent;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 160ms ease, background-color 160ms ease;
 }
 
 .immersive-timeline__journey button:hover:not(:disabled) {
-  background: rgba(56, 189, 248, 0.25);
-  border-color: #38bdf8;
-  color: #38bdf8;
+  color: var(--text);
+  background: #f0f0ea;
 }
 
 .immersive-timeline__journey button:disabled {
@@ -356,146 +487,165 @@ body:has(.immersive-timeline) {
   flex: 1;
   min-width: 0;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0 0.5rem;
+  gap: 10px;
+  padding: 0 6px;
+}
+
+.immersive-timeline__position-year {
+  flex: none;
+  font-family: var(--font-mono-ui);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
   font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.immersive-timeline__position.optics .immersive-timeline__position-year {
+  color: var(--track-optics);
+}
+
+.immersive-timeline__position.polarization .immersive-timeline__position-year {
+  color: var(--track-polarization);
 }
 
 .immersive-timeline__position strong {
-  font-size: 0.92rem;
-  color: #f8fafc;
-  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.immersive-timeline__position > span {
-  color: #94a3b8;
-  font-size: 0.75rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+.immersive-timeline__count {
+  flex: none;
+  font-family: var(--font-mono-ui);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 
 .immersive-timeline__scrubber {
+  --track: linear-gradient(
+    to right,
+    var(--track-optics) calc(var(--journey-progress) * 100%),
+    rgba(0, 0, 0, 0.1) 0
+  );
   display: block;
-  appearance: none;
   width: 100%;
-  max-width: 42rem;
-  height: 1.8rem;
-  margin: 0.25rem auto 0;
-  border-radius: 4px;
+  height: 24px;
+  margin: 2px 0 0;
+  appearance: none;
   background: transparent;
   cursor: pointer;
-  --track: linear-gradient(to right, #ff6600 calc(var(--journey-progress) * 100%), rgba(255, 255, 255, 0.18) 0);
 }
 
 .immersive-timeline__scrubber::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 4px;
+  height: 3px;
+  border-radius: 2px;
   background: var(--track);
 }
 
 .immersive-timeline__scrubber::-moz-range-track {
-  height: 4px;
-  border-radius: 4px;
+  height: 3px;
+  border-radius: 2px;
   background: var(--track);
 }
 
 .immersive-timeline__scrubber::-webkit-slider-thumb {
-  appearance: none;
   width: 14px;
   height: 14px;
-  margin-top: -5px;
-  border: 2px solid white;
+  margin-top: -5.5px;
+  border: 2px solid #ffffff;
   border-radius: 50%;
-  background: #ff6600;
-  box-shadow: 0 0 10px rgba(255, 102, 0, 0.8);
-  transition: transform 0.15s ease;
-}
-
-.immersive-timeline__scrubber::-webkit-slider-thumb:hover {
-  transform: scale(1.25);
+  appearance: none;
+  background: var(--track-optics);
+  box-shadow: 0 0 0 1px rgba(255, 102, 0, 0.4);
 }
 
 .immersive-timeline__scrubber::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border: 2px solid white;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #ffffff;
   border-radius: 50%;
-  background: #ff6600;
-  box-shadow: 0 0 10px rgba(255, 102, 0, 0.8);
+  background: var(--track-optics);
+  box-shadow: 0 0 0 1px rgba(255, 102, 0, 0.4);
 }
 
 /* ==========================================================================
-   Fallback and Accessible States
+   Fallback (reduced motion or no WebGL)
    ========================================================================== */
-.immersive-timeline--fallback #hero-title {
+.immersive-timeline--fallback .immersive-timeline__hero {
   opacity: 1 !important;
   transform: translate(-50%, -50%) !important;
 }
 
 .immersive-timeline__fallback {
   position: fixed;
-  bottom: max(2rem, calc(env(safe-area-inset-bottom) + 1rem));
-  left: clamp(1.5rem, 8vw, 8rem);
+  bottom: max(32px, calc(env(safe-area-inset-bottom) + 16px));
+  left: 50%;
   z-index: 30;
-  max-width: 36rem;
-  color: #cbd5e1;
-  font-size: 0.9rem;
-  line-height: 1.55;
-  background: rgba(15, 23, 42, 0.85);
+  width: min(32rem, calc(100vw - 32px));
   padding: 16px 20px;
+  border: 1px solid var(--hairline);
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--text-secondary);
+  text-align: center;
+  transform: translateX(-50%);
 }
 
 .immersive-timeline__fallback p {
-  margin: 0 0 0.6rem;
+  margin: 0 0 8px;
 }
 
 .immersive-timeline__fallback a {
-  color: #38bdf8;
   font-weight: 700;
-  text-underline-offset: 0.25rem;
+  color: var(--track-optics);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* ==========================================================================
-   Responsive Adaptations
+   Small screens
    ========================================================================== */
 @media (max-width: 640px) {
-  #hero-title {
+  .immersive-timeline__hero {
     top: 36%;
-    width: min(22rem, calc(100vw - 2rem));
+  }
+
+  .hero-logo {
+    width: 88px;
+    height: 88px;
   }
 
   .hero-heading {
-    max-width: 12ch;
-    font-size: 2.15rem;
-    line-height: 1.08;
+    font-size: 2.25rem;
   }
 
-  .hero-intro {
-    max-width: 20rem;
-    margin-bottom: 1rem;
+  .hero-subtitle {
+    font-size: 1rem;
+    letter-spacing: 2px;
   }
 
   .marker-content {
-    min-width: 130px;
-    max-width: 190px;
-    padding: 6px 10px;
+    min-width: 168px;
+    max-width: 216px;
+    padding: 12px 12px 10px;
   }
 
   .marker-label {
-    font-size: 0.92rem;
+    font-size: 1.05rem;
   }
 
-  .immersive-timeline__position {
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .immersive-timeline__journey {
-    padding-bottom: max(0.7rem, env(safe-area-inset-bottom));
+  .immersive-timeline__position strong {
+    font-size: 14px;
   }
 }
 

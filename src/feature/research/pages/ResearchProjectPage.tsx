@@ -8,7 +8,7 @@
 
 import { lazy, Suspense, useState, useEffect, useCallback } from "react";
 import { useParams, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ChevronDown, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, Eye, Globe, Loader2 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { getExampleProjectById } from "@/data/researchExampleProjects";
@@ -438,25 +438,25 @@ export function ResearchProjectPage() {
     return (
       <div className="research-page research-project-detail min-h-screen">
         <main className="research-shell py-6 md:py-8" aria-busy="true">
-          <div className="grid animate-pulse gap-7 motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="grid animate-pulse gap-8 motion-reduce:animate-none lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div>
-              <div className="h-6 w-52 rounded-full bg-[var(--research-head)]" />
+              <div className="h-6 w-52 rounded-md bg-[var(--research-head)]" />
               <div className="mt-5 h-9 w-4/5 rounded-lg bg-[var(--research-head)]" />
               <div className="mt-3 h-9 w-3/5 rounded-lg bg-[var(--research-head)]" />
               <div className="mt-6 h-5 w-full rounded bg-[var(--research-head)]" />
               <div className="mt-3 h-5 w-4/5 rounded bg-[var(--research-head)]" />
-              <div className="mt-6 h-16 rounded-[0.625rem] bg-[var(--research-head)]" />
+              <div className="mt-6 h-16 rounded-xl bg-[var(--research-head)]" />
               <div className="mt-6 flex gap-3">
-                <div className="h-11 w-32 rounded-md bg-[var(--research-head)]" />
-                <div className="h-11 w-28 rounded-md bg-[var(--research-head)]" />
+                <div className="h-10 w-32 rounded-lg bg-[var(--research-head)]" />
+                <div className="h-10 w-28 rounded-lg bg-[var(--research-head)]" />
               </div>
             </div>
             <div className="aspect-[16/9] rounded-xl bg-[var(--research-head)]" />
           </div>
 
-          <div className="mt-7 flex items-center justify-center gap-3 text-[var(--research-muted)]" role="status">
-            <Loader2 className="h-5 w-5 animate-spin text-[var(--paper-accent)] motion-reduce:animate-none" />
-            <span className="text-base font-medium">正在加载课题详情...</span>
+          <div className="mt-8 flex items-center justify-center gap-3 text-[var(--research-muted)]" role="status">
+            <Loader2 className="h-5 w-5 animate-spin text-[var(--research-muted)] motion-reduce:animate-none" strokeWidth={1.5} />
+            <span className="text-base">正在加载课题详情…</span>
           </div>
         </main>
       </div>
@@ -467,11 +467,11 @@ export function ResearchProjectPage() {
   if (error && !isExampleProject) {
     return (
       <div className="research-page research-project-detail flex min-h-screen items-center justify-center px-6">
-        <div className="research-card max-w-md px-8 py-8 text-center">
+        <div className="research-card max-w-md p-8 text-center">
           <p className="research-error rounded-lg px-4 py-3 text-lg">{error}</p>
           <Link
             to="/lab/projects"
-            className="research-button research-button-primary mt-5 inline-flex rounded-md px-5 py-2.5 text-base font-semibold text-white"
+            className="research-button research-button-primary mt-6 inline-flex h-11 items-center rounded-lg px-5 text-base font-medium"
           >
             返回课题列表
           </Link>
@@ -571,54 +571,52 @@ export function ResearchProjectPage() {
         moduleKey="labGroup"
         variant="glass"
         showBreadcrumb={false}
-        className="sticky top-0 z-40 bg-[var(--research-head)] text-[var(--paper-foreground)] backdrop-blur-xl [&_.bg-clay-surface-card]:bg-[var(--research-chip)] [&_.text-clay-ink]:text-[var(--paper-foreground)] [&_.text-clay-muted]:text-[var(--research-muted)]"
+        className="sticky top-0 z-40"
         rightContent={
           <Link
             to={backHref}
-            className="research-button inline-flex items-center gap-1 whitespace-nowrap rounded-full px-4 py-1.5 text-base font-medium"
+            className="research-button inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-base font-medium"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
             返回
           </Link>
         }
       />
 
-      <main className="research-shell py-6 md:py-8">
+      <main className={`research-shell pt-6 md:pt-8 ${canShowAgentPanel ? "pb-24" : "pb-6 md:pb-8"}`}>
         {/* 只读模式提示 */}
         {isReadOnlyMode && (
-          <div className="research-tint-ochre mb-6 rounded-[0.625rem] border-[1.5px] px-4 py-2.5">
-            <p className="text-sm font-semibold text-[var(--paper-foreground)]">
+          <div className="mb-6 flex items-center gap-2 rounded-lg border border-[var(--research-line)] bg-[var(--research-head)] px-4 py-2 text-[var(--research-muted)]">
+            <Eye className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            <p className="text-sm">
               {isPublicGuestMode ? "你正在浏览公开课题详情" : "你正在以只读模式浏览这个课题"}
             </p>
           </div>
         )}
 
         {/* Project Header — compact hero, cover demoted to the side column */}
-        <section className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              {issueNumberLabel && (
-                <span className="research-chip inline-flex rounded-full px-3 py-1 text-sm font-semibold tabular-nums">
-                  {issueNumberLabel}
-                </span>
-              )}
-              <ProjectIssueStateBadge status={displayProject.status} className="text-sm" />
+            <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+              {issueNumberLabel && <span className="research-tag">{issueNumberLabel}</span>}
+              <ProjectIssueStateBadge status={displayProject.status} />
               {displayProject.is_public && (
-                <span className="research-chip inline-flex rounded-md px-2.5 py-1 text-xs font-medium">
+                <span className="inline-flex items-center gap-1.5 text-sm text-[var(--research-muted)]">
+                  <Globe className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                   公开课题
                 </span>
               )}
             </div>
 
             <h1
-              className="text-balance text-[clamp(1.9rem,2.8vw,2.5rem)] font-bold leading-[1.22] text-[var(--paper-foreground)]"
+              className="text-balance text-[clamp(1.875rem,2.8vw,2.5rem)] font-semibold leading-tight text-[var(--paper-foreground)]"
               style={{ fontFamily: "var(--font-ui-display)" }}
             >
               {displayProject.name_zh}
             </h1>
 
             {displayProject.name_en && (
-              <p className="mt-2.5 text-base italic leading-6 text-[var(--research-muted)]">
+              <p className="mt-2 text-base leading-6 text-[var(--research-muted)]">
                 {displayProject.name_en}
               </p>
             )}
@@ -639,11 +637,12 @@ export function ResearchProjectPage() {
                 type="button"
                 onClick={() => setIsDescriptionExpanded((expanded) => !expanded)}
                 aria-expanded={isDescriptionExpanded}
-                className="mt-2 inline-flex items-center gap-1.5 border-b-[1.5px] border-[var(--paper-accent)] pb-0.5 text-sm font-semibold text-[var(--paper-foreground)]"
+                className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-[var(--paper-foreground)] underline decoration-[var(--research-line)] underline-offset-4 transition-colors duration-150 hover:decoration-[var(--paper-foreground)]"
               >
                 {isDescriptionExpanded ? "收起简介" : "展开完整简介"}
                 <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${isDescriptionExpanded ? "rotate-180" : ""}`}
+                  strokeWidth={1.5}
+                  className={`h-4 w-4 transition-transform duration-150 ${isDescriptionExpanded ? "rotate-180" : ""}`}
                 />
               </button>
             )}
@@ -654,25 +653,22 @@ export function ResearchProjectPage() {
             />
 
             {/* 内联元信息（替代原三张大指标卡） */}
-            <dl className="research-meta mt-5.5">
+            <dl className="research-meta mt-6">
               <div className="flex items-baseline gap-2">
-                <dt className="text-sm font-medium text-[var(--research-muted)]">成员</dt>
-                <dd className="text-sm font-semibold text-[var(--paper-foreground)]">
-                  <span className="text-base font-extrabold tabular-nums text-[var(--clay-pink)]">
-                    {displayProject.member_count}
-                  </span>{" "}
-                  人
+                <dt className="text-sm text-[var(--research-muted)]">成员</dt>
+                <dd className="text-base font-medium text-[var(--paper-foreground)]">
+                  <span className="tabular-nums">{displayProject.member_count}</span> 人
                 </dd>
               </div>
               <div className="flex items-baseline gap-2">
-                <dt className="text-sm font-medium text-[var(--research-muted)]">创建时间</dt>
-                <dd className="text-sm font-semibold tabular-nums text-[var(--paper-foreground)]">
+                <dt className="text-sm text-[var(--research-muted)]">创建时间</dt>
+                <dd className="text-base font-medium tabular-nums text-[var(--paper-foreground)]">
                   {formatProjectDate(displayProject.created_at)}
                 </dd>
               </div>
               <div className="flex items-baseline gap-2">
-                <dt className="text-sm font-medium text-[var(--research-muted)]">协作方式</dt>
-                <dd className="text-sm font-semibold text-[var(--paper-foreground)]">
+                <dt className="text-sm text-[var(--research-muted)]">协作方式</dt>
+                <dd className="text-base font-medium text-[var(--paper-foreground)]">
                   {isPublicGuestMode
                     ? "公开浏览"
                     : isReadOnlyMode
@@ -685,12 +681,12 @@ export function ResearchProjectPage() {
             </dl>
 
             {/* 操作区：主 CTA 与管理操作分组 */}
-            <div className="mt-5.5 flex flex-wrap items-center gap-2.5">
+            <div className="mt-6 flex flex-wrap items-center gap-2">
               {isReadOnlyMode ? (
                 <button
                   onClick={handleApplyAction}
                   disabled={applyButtonDisabled}
-                  className="research-button research-button-primary inline-flex w-full items-center justify-center rounded-md px-5 py-3 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  className="research-button research-button-primary inline-flex h-11 w-full items-center justify-center rounded-lg px-5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
                   {applyButtonLabel}
                 </button>
@@ -701,19 +697,19 @@ export function ResearchProjectPage() {
                       <>
                         <button
                           onClick={() => setIsCoverDialogOpen(true)}
-                          className="research-button inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold"
+                          className="research-button inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium"
                         >
                           管理封面
                         </button>
                         <button
                           onClick={() => openEditDialog()}
-                          className="research-button inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold"
+                          className="research-button inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium"
                         >
                           编辑信息
                         </button>
                         <button
                           onClick={() => setIsSettingsDialogOpen(true)}
-                          className="research-button inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold"
+                          className="research-button inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium"
                         >
                           协作设置
                         </button>
@@ -736,7 +732,8 @@ export function ResearchProjectPage() {
             <ProjectCoverImage
               src={displayProject.thumbnail || displayProject.cover_image}
               alt={displayProject.name_zh}
-              className="aspect-[16/9] w-full rounded-xl border-[1.5px] border-[var(--research-edge)] shadow-[var(--research-lift)]"
+              issueNumber={displayProject.issue_number}
+              className="aspect-[16/9] w-full rounded-xl border border-[var(--research-line)]"
             />
           </figure>
         </section>
@@ -745,12 +742,12 @@ export function ResearchProjectPage() {
         <section
           id="project-lifecycle"
           aria-label="课题生命周期"
-          className="research-card mt-7 scroll-mt-36 overflow-x-auto px-5 py-4"
+          className="research-card mt-8 scroll-mt-36 overflow-x-auto px-5 py-4"
         >
           <ProjectLifecycleJourney status={displayProject.status} variant="compact" />
         </section>
 
-        <div className="mt-7 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-7">
+        <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
           <div className="min-w-0">
             <div
               role="tablist"

@@ -287,14 +287,14 @@ export function ProjectEditDialog({
               type="button"
               onClick={onClose}
               disabled={isLoading}
-              className="research-button flex-1 rounded-full px-4 py-2 text-base font-medium"
+              className="research-button flex-1 rounded-lg px-4 py-2 text-base font-medium"
             >
               {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="research-button-primary flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button-primary flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

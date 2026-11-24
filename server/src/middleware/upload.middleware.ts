@@ -6,7 +6,7 @@
 import multer, { FileFilterCallback } from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { Request } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import { generateId } from '../utils/crypto.util.js';
 import { uploadConfig, FileCategory } from '../config/upload.config.js';
 import { logger } from '../utils/logger.js';
@@ -79,11 +79,16 @@ const createFileFilter = (category: FileCategory, options: UploadMiddlewareOptio
     const mime = file.mimetype;
 
     const allowedExtensionsForMime = options.mimeExtensionPairs?.[mime];
+    // The stored file keeps the client's extension and static serving derives
+    // Content-Type from it, so a non-empty extension must always be allowed;
+    // otherwise "x.html" sent as image/png is served as same-origin HTML.
     const isAllowed = options.mimeExtensionPairs
       ? Boolean(allowedExtensionsForMime?.includes(ext))
       : options.requireMimeAndExtension
         ? allowedMimes.includes(mime) && allowedExts.includes(ext)
-        : allowedMimes.includes(mime) || allowedExts.includes(ext);
+        : ext
+          ? allowedExts.includes(ext)
+          : allowedMimes.includes(mime);
 
     if (isAllowed) {
       cb(null, true);
@@ -117,6 +122,66 @@ export const createUploadMiddleware = (
     },
   });
 };
+
+const IMAGE_EXTENSIONS: readonly string[] = uploadConfig.allowedExtensions.image;
+
+export function hasImageSignature(bytes: Uint8Array): boolean {
+  const ascii = (start: number, end: number) => Buffer.from(bytes.subarray(start, end)).toString('ascii');
+  const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const isPng = bytes.length >= 8
+    && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, index) => bytes[index] === byte);
+  const isGif = bytes.length >= 6 && (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a');
+  const isWebp = bytes.length >= 12 && ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
+  return isJpeg || isPng || isGif || isWebp;
+}
+
+/**
+ * Reject an uploaded file stored under an image extension whose bytes are not
+ * a real JPEG/PNG/GIF/WebP, deleting it before the response is sent.
+ * 校验以图片扩展名保存的上传文件内容确实是图片，否则删除并返回 400。
+ */
+export async function validateUploadedImageContent(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const file = req.file;
+  if (!file || !IMAGE_EXTENSIONS.includes(path.extname(file.filename || file.path).toLowerCase())) {
+    next();
+    return;
+  }
+
+  try {
+    const signature = Buffer.alloc(12);
+    const handle = await fs.promises.open(file.path, 'r');
+    let bytesRead = 0;
+    try {
+      ({ bytesRead } = await handle.read(signature, 0, signature.length, 0));
+    } finally {
+      await handle.close();
+    }
+
+    if (hasImageSignature(signature.subarray(0, bytesRead))) {
+      next();
+      return;
+    }
+
+    await fs.promises.rm(file.path, { force: true });
+    req.file = undefined;
+    logger.warn('Upload rejected: image content does not match an image format', {
+      user: req.user?.username,
+      ip: req.ip,
+      originalName: file.originalname,
+      mimeType: file.mimetype,
+    });
+    res.status(400).json({
+      success: false,
+      error: { code: 'INVALID_IMAGE_CONTENT', message: '图片内容与文件格式不匹配' },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
 
 // Error handling wrapper
 // 错误处理包装器

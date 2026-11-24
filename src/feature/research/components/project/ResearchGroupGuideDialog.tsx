@@ -17,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
-import { cn } from "@/utils/classNames";
 
 interface ResearchGroupGuideDialogProps {
   isOpen: boolean;
@@ -27,9 +26,6 @@ interface ResearchGroupGuideDialogProps {
 interface GuideSection {
   id: string;
   icon: LucideIcon;
-  accentClass: string;
-  iconTileClass: string;
-  eyebrow: string;
   title: string;
   paragraphs: string[];
   bullets?: string[];
@@ -39,9 +35,6 @@ const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: "overview",
     icon: BookOpenText,
-    accentClass: "text-clay-pink",
-    iconTileClass: "bg-clay-pink text-white",
-    eyebrow: "Overview",
     title: "虚拟课题组是什么",
     paragraphs: [
       "虚拟课题组是 PolariScope 内面向偏振光学学习者的协作研究空间。你可以浏览和加入现有课题，也可以发起新课题并招募伙伴。课题主页将研究目标、角色分工、讨论进展、证据沉淀、同伴评审和阶段推进集中在一起，帮助团队从组队走到成果展示或接力研究。",
@@ -51,9 +44,6 @@ const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: "visitor",
     icon: Eye,
-    accentClass: "text-clay-lavender",
-    iconTileClass: "bg-clay-lavender text-clay-ink",
-    eyebrow: "User level · Visitor",
     title: "访客（未登录）",
     paragraphs: [
       "作为访客，你可以自由访问「公开课题」大厅，查看课题方向、议题角色、团队规模、招募状态和已公开的同伴评审记录。公开课题详情页同样提供只读访问，方便你在参与前判断研究方向是否匹配。",
@@ -68,9 +58,6 @@ const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: "signed-in",
     icon: LogIn,
-    accentClass: "text-clay-ochre",
-    iconTileClass: "bg-clay-ochre text-clay-ink",
-    eyebrow: "User level · Signed-in",
     title: "已登录用户（尚未加入课题）",
     paragraphs: [
       "登录后，你可以申请加入招募中的课题，也可发起「新建课题」。免审核的课题可直接加入；需要审核时，提交申请后由组长处理。",
@@ -85,9 +72,6 @@ const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: "reviewer",
     icon: ClipboardCheck,
-    accentClass: "text-clay-ochre",
-    iconTileClass: "bg-clay-ochre text-clay-ink",
-    eyebrow: "Peer reviewer",
     title: "同伴评审者（课题组外）",
     paragraphs: [
       "待评审的公开课题会在探索页清楚标出。已登录且不属于该课题的用户，可以根据课题组给出的评审标准，选择「建议通过」或「建议修改」，并写下具体、可执行的意见。",
@@ -102,9 +86,6 @@ const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: "member",
     icon: Users,
-    accentClass: "text-clay-mint",
-    iconTileClass: "bg-clay-mint text-clay-ink",
-    eyebrow: "User level · Member",
     title: "课题成员",
     paragraphs: [
       "成为成员后，你将正式开启组内协作。你不仅能查阅完整的研究档案（包含主题简述、研究假设、基础与拓展计划），还能在讨论区与团队碰撞思想，并在证据区上传、梳理实验材料。课题 AI 顾问也将随时待命，辅助你梳理研究思路与实验表述，但最终的学术结论仍需与团队共同审定。",
@@ -120,9 +101,6 @@ const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: "leader",
     icon: Crown,
-    accentClass: "text-clay-pink",
-    iconTileClass: "bg-clay-pink text-white",
-    eyebrow: "Team leader",
     title: "组长职责与权限",
     paragraphs: [
       "课题的创建者将自动担任组长。组长不仅是研究方向的掌舵人，更是团队协作的维系者：你需要清晰界定研究问题、合理规划角色与招募标准，并持续推动课题从初步组队走向最终产出。",
@@ -138,9 +116,6 @@ const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: "operations",
     icon: Settings,
-    accentClass: "text-clay-teal",
-    iconTileClass: "bg-clay-teal text-white",
-    eyebrow: "Project group operations",
     title: "课题组如何运作",
     paragraphs: [
       "一个典型的课题生命周期始于公开招募或自主创建。「组队阶段」的核心在于明确角色缺口与招募目标；进入「进行中」后，团队在讨论区高频同步问题、假设与实验进展，并在证据区规范沉淀图文材料，确保研究过程可追溯、可复盘。",
@@ -157,9 +132,6 @@ const GUIDE_SECTIONS: GuideSection[] = [
   {
     id: "lifecycle",
     icon: Flag,
-    accentClass: "text-clay-peach",
-    iconTileClass: "bg-clay-peach text-clay-ink",
-    eyebrow: "Lifecycle note",
     title: "状态与协作提醒",
     paragraphs: [
       "课题生命周期不只是状态展示，也用来对齐团队当前的任务。「招募中」聚焦角色缺口，「组队中」明确分工，「进行中」推进实验与论证，「待评审」引入组外反馈，「已展示」公开成果，「接力开放」允许后来者继续拓展，「已归档」则保留一段完整研究记录。",
@@ -177,23 +149,17 @@ export function ResearchGroupGuideDialog({ isOpen, onClose }: ResearchGroupGuide
       containerClassName="items-end sm:items-center"
     >
       <div
-        className="relative flex max-h-[min(92vh,44rem)] w-full flex-col overflow-hidden rounded-[1.5rem] border-[1.5px] border-[var(--research-edge)] bg-[var(--research-surface)] shadow-[var(--research-lift)]"
+        className="relative flex max-h-[min(92vh,44rem)] w-full flex-col overflow-hidden rounded-2xl border border-[var(--research-edge)] bg-[var(--research-surface)] shadow-[0_24px_48px_-24px_rgba(10,10,10,0.35)]"
         role="document"
         aria-labelledby="research-group-guide-title"
       >
         <div className="flex flex-none items-start justify-between gap-4 border-b border-[var(--research-line)] bg-[var(--research-head)] px-5 py-4 sm:px-6">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-clay-pink text-white">
-              <BookOpenText className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-clay-pink">
-                Research Group Guide
-              </p>
+          <div className="min-w-0">
+            <div>
               <h2
                 id="research-group-guide-title"
-                className="mt-1 text-xl font-semibold text-[var(--paper-foreground)] sm:text-2xl"
-                style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.015em" }}
+                className="text-xl font-semibold text-[var(--paper-foreground)] sm:text-2xl"
+                style={{ fontFamily: "var(--font-ui-display)" }}
               >
                 研究小组指南
               </h2>
@@ -206,10 +172,10 @@ export function ResearchGroupGuideDialog({ isOpen, onClose }: ResearchGroupGuide
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--research-line)] bg-[var(--research-surface)] text-[var(--paper-foreground)] transition-colors hover:bg-[var(--research-chip)]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--research-line)] bg-[var(--research-surface)] text-[var(--paper-foreground)] transition-colors hover:bg-[var(--research-chip)]"
             aria-label="关闭研究小组指南"
           >
-            <X className="h-4 w-4" strokeWidth={1.75} />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -223,45 +189,30 @@ export function ResearchGroupGuideDialog({ isOpen, onClose }: ResearchGroupGuide
                   aria-labelledby={`guide-section-${section.id}`}
                   className="border-b border-[var(--research-line)] pb-8 last:border-b-0 last:pb-0"
                 >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className={cn(
-                        "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl",
-                        section.iconTileClass
-                      )}
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--research-line)] bg-[var(--research-head)] text-[var(--paper-foreground)]">
+                      <Icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    </div>
+                    <h3
+                      id={`guide-section-${section.id}`}
+                      className="min-w-0 text-lg font-semibold text-[var(--paper-foreground)]"
+                      style={{ fontFamily: "var(--font-ui-display)" }}
                     >
-                      <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <p
-                        className={cn(
-                          "text-[12px] font-semibold uppercase tracking-[0.12em]",
-                          section.accentClass
-                        )}
-                      >
-                        {section.eyebrow}
-                      </p>
-                      <h3
-                        id={`guide-section-${section.id}`}
-                        className="mt-1 text-lg font-semibold text-[var(--paper-foreground)]"
-                        style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.015em" }}
-                      >
-                        {section.title}
-                      </h3>
-                    </div>
+                      {section.title}
+                    </h3>
                   </div>
 
                   <div className="mt-4 space-y-3 pl-0 sm:pl-12">
                     {section.paragraphs.map((paragraph) => (
-                      <p key={paragraph} className="text-sm leading-7 text-[var(--paper-foreground)] sm:text-[15px]">
+                      <p key={paragraph} className="text-base leading-7 text-[var(--paper-foreground)]">
                         {paragraph}
                       </p>
                     ))}
 
                     {section.bullets && section.bullets.length > 0 && (
-                      <ul className="mt-1 space-y-2 border-l-2 border-[var(--research-line)] pl-4">
+                      <ul className="space-y-2 border-l-2 border-[var(--research-line)] pl-4">
                         {section.bullets.map((item) => (
-                          <li key={item} className="text-sm leading-6 text-[var(--paper-foreground)]">
+                          <li key={item} className="text-base leading-7 text-[var(--paper-foreground)]">
                             {item}
                           </li>
                         ))}
@@ -276,10 +227,10 @@ export function ResearchGroupGuideDialog({ isOpen, onClose }: ResearchGroupGuide
 
         <div className="flex flex-none flex-col gap-3 border-t border-[var(--research-line)] bg-[var(--research-head)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-sm leading-6 text-[var(--research-muted)]">
-            先确认你要浏览、加入、评审还是发起课题，再从公开课题开始。
+            先确认你要浏览、加入、评审还是发起课题，再从公开课题开始
           </p>
-          <button type="button" onClick={onClose} className="research-button research-button-primary self-start rounded-full px-5 py-2.5 text-base font-semibold text-white sm:self-auto">
-            我已了解，即刻探索
+          <button type="button" onClick={onClose} className="research-button research-button-primary self-start rounded-lg px-5 py-2.5 text-base font-medium sm:self-auto">
+            我已了解
           </button>
         </div>
       </div>

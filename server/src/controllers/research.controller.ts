@@ -752,7 +752,8 @@ export class ResearchController {
       challenge_progress_zh,
       is_public,
     } = req.body;
-    const visibility = is_public === true ? 'public' : 'private';
+    // New topics are public unless the creator explicitly opts out.
+    const visibility = is_public === false ? 'private' : 'public';
 
     const projectId = await ResearchModel.createProject(
       {
@@ -774,7 +775,7 @@ export class ResearchController {
         challenge_roles_zh,
         challenge_missing_roles_zh,
         challenge_progress_zh,
-        is_public,
+        is_public: visibility === 'public',
       },
       req.user!.sub
     );
@@ -2597,7 +2598,8 @@ export class ResearchController {
   static createProjectWithProfile = asyncHandler(async (req: Request, res: Response) => {
     const { project, creatorProfile, settings } = req.body;
     const userId = req.user!.sub;
-    const visibility = settings?.visibility ?? (project.is_public === true ? 'public' : 'private');
+    // New topics are public unless the creator explicitly picks another visibility.
+    const visibility = settings?.visibility ?? (project.is_public === false ? 'private' : 'public');
 
     // Create project
     const projectId = await ResearchModel.createProject(

@@ -147,7 +147,7 @@ describe("PublicProjectExplorePage", () => {
     );
 
     await screen.findByTestId("project-card-project-1", {}, { timeout: 2000 });
-    expect(screen.getByText("课题：推荐更新课题")).toBeTruthy();
+    expect(screen.getByText("推荐更新课题")).toBeTruthy();
     expect(screen.queryByText(/组长：/)).toBeNull();
     expect(screen.queryByText("观察记录员")).toBeNull();
     expect(screen.queryByText("当前缺口")).toBeNull();
@@ -200,10 +200,6 @@ describe("PublicProjectExplorePage", () => {
     const guideButton = screen.getByRole("button", {
       name: "打开研究小组指南 Research Group Guide",
     });
-    expect(guideButton.className).toContain("bg-clay-lavender");
-    expect(guideButton.className).toContain("text-clay-ink");
-    expect(guideButton.className).not.toContain("bg-clay-pink text-white");
-
     fireEvent.click(guideButton);
 
     expect(screen.getByRole("heading", { name: "研究小组指南" })).toBeTruthy();

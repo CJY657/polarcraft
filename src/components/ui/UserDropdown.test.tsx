@@ -64,4 +64,21 @@ describe('UserDropdown', () => {
 
     expect(screen.getByLabelText('current location').textContent).toBe('/admin/activity');
   });
+
+  it('exposes relocated 意见反馈 and 关于 destinations in the user menu', async () => {
+    render(
+      <MemoryRouter>
+        <UserDropdown />
+        <LocationValue />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /root/ }));
+    fireEvent.click(await screen.findByRole('button', { name: '意见反馈' }));
+    expect(screen.getByLabelText('current location').textContent).toBe('/feedback');
+
+    fireEvent.click(screen.getByRole('button', { name: /root/ }));
+    fireEvent.click(await screen.findByRole('button', { name: '关于' }));
+    expect(screen.getByLabelText('current location').textContent).toBe('/about');
+  });
 });

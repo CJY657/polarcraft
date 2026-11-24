@@ -6,14 +6,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { WebsiteUpdatesDropdown } from './WebsiteUpdatesDropdown';
 
 const LAST_SEEN_STORAGE_KEY = 'polariscope.websiteUpdates.lastSeenId';
-const NEWEST_ID = '2026-10-26-optics-book';
+const NEWEST_ID = '2026-11-08-immersive-timeline-refresh';
 
 const ENTRIES: Array<[string, string]> = [
-  ['光学基础交互实验书上线', '/demos/optics-book'],
-  ['虚拟课题组议题页与讨论区改版', '/lab/explore'],
-  ['关于页面新增平台与模块介绍', '/about'],
-  ['课题组详情页版面优化', '/lab/explore'],
-  ['虚拟课题组阅读与操作体验升级', '/lab/explore'],
+  ['光学史沉浸式时间线更新', '/chronicles'],
+  ['新建课题默认公开', '/lab/explore'],
+  ['学习热度统计优化', '/pulse'],
+  ['实验与应用阅读界面更新', '/experiments'],
+  ['虚拟课题组界面与阅读体验更新', '/lab/explore'],
 ];
 
 function LocationProbe() {

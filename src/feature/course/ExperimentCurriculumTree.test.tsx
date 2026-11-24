@@ -122,28 +122,27 @@ describe("ExperimentCurriculumTree", () => {
     expect(screen.getByRole("button", { name: /实验图片/ }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("colors the first two levels differently and leaves files uncolored", () => {
+  it("colors the first two levels differently and leaves resources neutral", () => {
     renderTree();
 
     const unit = screen.getByRole("button", { name: /第一单元/ });
     const experiment = screen.getByRole("button", { name: /冰洲石实验/ });
     const file = screen.getByRole("button", { name: /课件一/ });
 
-    // 第一层靛蓝、第二层青，两级配色必须不同
-    expect(unit.className).toMatch(/indigo/);
-    expect(experiment.className).toMatch(/cyan-(?!300|600)/);
-    expect(experiment.className).not.toMatch(/indigo/);
+    // 第一层单元用普鲁士蓝、第二层实验用朱红，两级配色必须不同
+    expect(unit.className).toMatch(/exp-level-1/);
+    expect(unit.className).not.toMatch(/exp-level-2/);
+    expect(experiment.className).toMatch(/exp-level-2/);
+    expect(experiment.className).not.toMatch(/exp-level-1/);
 
-    // 第三层（文件）不使用任何彩色，也不压成灰色
+    // 资源（文件）保持墨色，不带层级色
     const fileColorClasses = file.className
       .split(/\s+/)
       .filter((token) => !token.startsWith("focus-visible:"))
       .join(" ");
-    expect(fileColorClasses).not.toMatch(/indigo|cyan|amber|rose|emerald/);
-    expect(fileColorClasses).not.toMatch(/text-slate-[1-7]00\b/);
-    expect(fileColorClasses).not.toMatch(/bg-slate-/);
+    expect(fileColorClasses).not.toMatch(/exp-level-|indigo|cyan|amber|rose|emerald/);
+    expect(fileColorClasses).not.toMatch(/slate-/);
   });
-
   it("uses application terminology without changing the hierarchy", () => {
     renderTree({ navigation: { contentKind: "application" } });
 
@@ -375,9 +374,52 @@ describe("ExperimentCurriculumTree", () => {
     expect(screen.getByRole('button', { name: /Selected folder/ }).getAttribute('aria-expanded')).toBe('false');
   });
 
-  it("shows a single empty hint when the active experiment has no files at all", () => {
+it("shows a single empty hint when the active experiment has no files at all", () => {
     renderTree({ presentationFiles: [], experimentalDataFiles: [] });
 
     expect(screen.getByText("暂无资源")).toBeTruthy();
+  });
+
+  it("renders 已完成 / 进行中 / 未开始 markers and unit-level x / y 已完成 bars when progress is provided", () => {
+    renderTree({
+      navigation: {
+        activeExperimentId: "course-2",
+        progress: {
+          statuses: {
+            "course-1": "completed",
+            "course-2": "in_progress",
+            "course-3": "not_started",
+          },
+        },
+      },
+    });
+
+    expect(screen.getByTestId("curriculum-overall-progress").textContent).toBe("1 / 3 已完成");
+
+    const unit1Progress = screen.getByTestId("curriculum-unit-progress-unit-1");
+    expect(unit1Progress.textContent).toContain("1 / 2 已完成");
+    expect(unit1Progress.textContent).toContain("50%");
+    const unit1Bar = screen.getByRole("progressbar", { name: "第一单元完成进度" });
+    expect(unit1Bar.getAttribute("aria-valuenow")).toBe("1");
+    expect(unit1Bar.getAttribute("aria-valuemax")).toBe("2");
+
+    const unit2Progress = screen.getByTestId("curriculum-unit-progress-unit-2");
+    expect(unit2Progress.textContent).toContain("0 / 1 已完成");
+
+    expect(screen.getByTestId("curriculum-status-course-1").getAttribute("data-status")).toBe(
+      "completed",
+    );
+    expect(screen.getByTestId("curriculum-status-course-1").getAttribute("title")).toBe("已完成");
+    expect(screen.getByTestId("curriculum-status-course-2").getAttribute("data-status")).toBe(
+      "in_progress",
+    );
+    expect(screen.getByTestId("curriculum-status-course-2").getAttribute("title")).toBe("进行中");
+
+    // 展开第二单元后，未开始实验显示未开始标记
+    fireEvent.click(screen.getByRole("button", { name: /第二单元/ }));
+    expect(screen.getByTestId("curriculum-status-course-3").getAttribute("data-status")).toBe(
+      "not_started",
+    );
+    expect(screen.getByTestId("curriculum-status-course-3").getAttribute("title")).toBe("未开始");
   });
 });

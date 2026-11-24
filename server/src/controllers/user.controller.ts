@@ -228,6 +228,7 @@ export class UserController {
       email,
       avatar_url,
       user_type,
+      currentPassword,
     } = req.body;
     const profile = await UserService.updateProfile(req.user!.sub, {
       username,
@@ -236,6 +237,7 @@ export class UserController {
       email,
       avatar_url,
       user_type,
+      currentPassword,
     });
 
     logger.info(`Profile updated for user: ${req.user!.username}`);

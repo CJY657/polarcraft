@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { profileApi } from "@/lib/profile.service";
+import { formatProjectIssueNumber } from "../project/projectIssue";
 import {
   researchApi,
   type BacklinkGroup,
@@ -86,22 +87,27 @@ export default function TopicBacklinksSection({
     <section className="mt-6" aria-labelledby="topic-backlinks-heading">
       <h2
         id="topic-backlinks-heading"
-        className="text-sm font-semibold uppercase tracking-wider text-[var(--research-muted)]"
+        className="text-sm font-medium text-[var(--research-muted)]"
       >
         被这些课题提及 · 引用自
       </h2>
 
-      <ul className="mt-3 flex list-none flex-col gap-2.5 p-0">
-        {groups.map((group) => (
-          <li key={group.project_id} className="text-base leading-7">
+      <ul className="mt-3 flex list-none flex-col gap-2 p-0">
+        {groups.map((group) => {
+          const issueNumberLabel = formatProjectIssueNumber(group.issue_number);
+
+          return (
+          <li key={group.project_id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base leading-7">
             <Link
               to={`/lab/projects/${group.project_id}`}
-              className="font-medium text-[var(--paper-foreground)] underline decoration-[var(--paper-accent)]/50 underline-offset-4"
+              className="group inline-flex items-center gap-2 font-medium text-[var(--paper-foreground)]"
             >
-              {group.issue_number === null ? "" : `#${group.issue_number} `}
-              {group.name_zh}
+              {issueNumberLabel && <span className="research-tag">{issueNumberLabel}</span>}
+              <span className="underline decoration-[var(--research-line)] underline-offset-4 transition-colors group-hover:decoration-[var(--paper-foreground)]">
+                {group.name_zh}
+              </span>
             </Link>
-            <span className="ml-2 inline-flex flex-wrap gap-2 align-baseline">
+            <span className="inline-flex flex-wrap gap-2">
               {group.locations.map((location) => (
                 <Link
                   key={`${location.type}-${location.comment_id ?? ""}`}
@@ -113,7 +119,8 @@ export default function TopicBacklinksSection({
               ))}
             </span>
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       {groups.length < total && (
@@ -121,7 +128,7 @@ export default function TopicBacklinksSection({
           type="button"
           disabled={isLoading}
           onClick={() => setPage((current) => current + 1)}
-          className="mt-3 text-sm font-semibold text-[var(--paper-foreground)] underline decoration-[var(--paper-accent)] underline-offset-4 disabled:opacity-50"
+          className="mt-3 text-sm font-medium text-[var(--paper-foreground)] underline decoration-[var(--research-line)] underline-offset-4 transition-colors hover:decoration-[var(--paper-foreground)] disabled:opacity-50"
         >
           {isLoading ? "加载中…" : `显示更多引用（共 ${total} 个课题）`}
         </button>

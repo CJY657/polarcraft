@@ -26,6 +26,7 @@ import {
   ChartNoAxesCombined,
   ClipboardCheck,
   Flame,
+  Info,
 } from 'lucide-react';
 
 interface UserDropdownProps {
@@ -95,6 +96,7 @@ interface MenuItem {
   href?: string;
   isSubmenuTrigger?: boolean;
   isAdmin?: boolean;
+  dividerBefore?: boolean;
 }
 
 export function UserDropdown({ className, compact = false }: UserDropdownProps) {
@@ -147,9 +149,23 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
         ]
       : []),
     {
+      id: 'feedback',
+      label: '意见反馈',
+      icon: MessageSquareText,
+      href: '/feedback',
+      dividerBefore: true,
+    },
+    {
+      id: 'about',
+      label: t('footer.about', '关于'),
+      icon: Info,
+      href: '/about',
+    },
+    {
       id: 'logout',
       label: t('auth.logout', '登出'),
       icon: LogOut,
+      dividerBefore: true,
     },
   ];
 
@@ -251,10 +267,15 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
           e.preventDefault();
           if (focusedIndex >= 0) {
             const adminIndex = menuItems.findIndex((item) => item.isSubmenuTrigger);
-            if (showAdminSubmenu && focusedIndex > adminIndex) {
+            if (showAdminSubmenu && adminIndex >= 0 && focusedIndex > adminIndex) {
               const submenuIndex = focusedIndex - adminIndex - 1;
               if (submenuIndex < adminSubmenuItems.length) {
                 handleSubmenuItemClick(adminSubmenuItems[submenuIndex].href);
+              } else {
+                const shiftedItemIndex = focusedIndex - adminSubmenuItems.length;
+                if (shiftedItemIndex < menuItems.length) {
+                  handleItemClick(menuItems[shiftedItemIndex]);
+                }
               }
             } else if (focusedIndex < menuItems.length) {
               handleItemClick(menuItems[focusedIndex]);
@@ -292,8 +313,11 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
     <div className={cn('relative', className)} ref={dropdownRef}>
       {/* 触发按钮 */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={compact ? buttonClasses : fullButtonClasses}
+        aria-label={compact ? t('profile.userMenu', '用户菜单') : undefined}
+        title={compact ? displayName : undefined}
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
@@ -379,19 +403,27 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
             <div className="py-1">
               {menuItems.map((item, index) => {
                 const Icon = item.icon;
-                const isFocused = focusedIndex === index;
+                const adminIndex = menuItems.findIndex((i) => i.isSubmenuTrigger);
+                const visualIndex =
+                  showAdminSubmenu && adminIndex >= 0 && index > adminIndex
+                    ? index + adminSubmenuItems.length
+                    : index;
+                const isFocused = focusedIndex === visualIndex;
                 const isAdminTrigger = item.isSubmenuTrigger;
 
                 return (
                   <div key={item.id}>
+                    {item.dividerBefore && (
+                      <div className="my-1 border-t border-[var(--glass-stroke)]" />
+                    )}
                     <motion.button
                       variants={itemVariants}
                       onClick={() => handleItemClick(item)}
                       className={cn(
                         'w-full px-4 py-2 text-left text-sm flex items-center gap-3',
-                        'text-[var(--text-secondary)] hover:text-[var(--accent-cyan)]',
-                        'hover:bg-gray-100 dark:hover:bg-white/10 transition-colors',
-                        isFocused && 'bg-gray-100 dark:bg-white/10'
+                        'text-[var(--paper-foreground)] hover:text-[var(--paper-foreground)]',
+                        'hover:bg-[var(--nav-item-hover)] transition-colors',
+                        isFocused && 'bg-[var(--nav-item-hover)]'
                       )}
                     >
                       <Icon className="w-4 h-4 flex-shrink-0" />
@@ -430,9 +462,9 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
                                   onClick={() => handleSubmenuItemClick(subItem.href)}
                                   className={cn(
                                     'w-full px-4 py-2 pl-11 text-left text-sm flex items-center gap-3',
-                                    'text-[var(--text-secondary)] hover:text-[var(--accent-cyan)]',
-                                    'hover:bg-gray-100 dark:hover:bg-white/10 transition-colors',
-                                    isSubFocused && 'bg-gray-100 dark:bg-white/10'
+                                    'text-[var(--paper-muted)] hover:text-[var(--paper-foreground)]',
+                                    'hover:bg-[var(--nav-item-hover)] transition-colors',
+                                    isSubFocused && 'bg-[var(--nav-item-hover)]'
                                   )}
                                 >
                                   <SubIcon className="w-4 h-4 flex-shrink-0" />

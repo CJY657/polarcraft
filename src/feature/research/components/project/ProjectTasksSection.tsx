@@ -10,7 +10,6 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 
-import { ResearchChip } from '../shared/ResearchChip';
 import { ResearchConfirmDialog } from '../shared/ResearchConfirmDialog';
 import { cn } from '@/utils/classNames';
 import { formatUserIdentity, getUserIdentityInitial } from '@/lib/identity';
@@ -24,6 +23,12 @@ import {
 import { ResearchSectionCard } from '../shared/ResearchSectionCard';
 
 const MAX_TASK_TITLE_LENGTH = 200;
+
+const TASK_STATUS_DOT: Record<ProjectTaskStatus, string> = {
+  todo: 'var(--research-muted)',
+  doing: 'var(--research-accent)',
+  done: 'var(--research-positive)',
+};
 
 const TASK_STATUS_LABELS: Record<ProjectTaskStatus, string> = {
   todo: '待办',
@@ -188,7 +193,7 @@ export function ProjectTasksSection({
   function renderMoveActions(task: ProjectTask) {
     const isBusy = busyTaskId === task.id;
     const linkClass =
-      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-[var(--paper-foreground)] hover:bg-[var(--research-head)] disabled:cursor-not-allowed disabled:opacity-60';
+      'inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-[var(--paper-foreground)] hover:bg-[var(--research-head)] disabled:cursor-not-allowed disabled:opacity-60';
 
     if (task.status === 'todo') {
       return (
@@ -198,7 +203,7 @@ export function ProjectTasksSection({
           disabled={isBusy}
           className={linkClass}
         >
-          {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
           开始
         </button>
       );
@@ -221,7 +226,7 @@ export function ProjectTasksSection({
             disabled={isBusy}
             className={linkClass}
           >
-            {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
             完成
           </button>
         </>
@@ -235,7 +240,7 @@ export function ProjectTasksSection({
         disabled={isBusy}
         className={linkClass}
       >
-        {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+        {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}
         重开
       </button>
     );
@@ -253,9 +258,9 @@ export function ProjectTasksSection({
       flush
       actions={
         tasks.length > 0 && (
-          <ResearchChip className="rounded-md font-semibold tabular-nums">
+          <span className="text-sm tabular-nums text-[var(--research-muted)]">
             {statusCounts.doing} 进行中 · {statusCounts.todo} 待办 · {statusCounts.done} 已完成
-          </ResearchChip>
+          </span>
         )
       }
     >
@@ -280,7 +285,7 @@ export function ProjectTasksSection({
           <button
             type="button"
             onClick={() => void loadTasks()}
-            className="research-button inline-flex shrink-0 items-center justify-center self-start rounded-md px-4 py-2 text-base font-semibold sm:self-auto"
+            className="research-button inline-flex shrink-0 items-center justify-center self-start rounded-lg px-4 py-2 text-base font-medium sm:self-auto"
           >
             重试
           </button>
@@ -300,12 +305,12 @@ export function ProjectTasksSection({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[38rem] border-collapse text-left">
             <thead>
-              <tr className="border-b border-[var(--research-line)] text-sm font-semibold text-[var(--research-muted)]">
-                <th className="px-5 py-2.5 font-semibold">任务内容</th>
-                <th className="px-3 py-2.5 font-semibold">负责人</th>
-                <th className="px-3 py-2.5 font-semibold">截止日期</th>
-                <th className="px-3 py-2.5 font-semibold">状态</th>
-                <th className="px-5 py-2.5 text-right font-semibold">操作</th>
+              <tr className="border-b border-[var(--research-line)] text-sm font-medium text-[var(--research-muted)]">
+                <th className="px-5 py-2.5 font-medium">任务内容</th>
+                <th className="px-3 py-2.5 font-medium">负责人</th>
+                <th className="px-3 py-2.5 font-medium">截止日期</th>
+                <th className="px-3 py-2.5 font-medium">状态</th>
+                <th className="px-5 py-2.5 text-right font-medium">操作</th>
               </tr>
             </thead>
             <tbody>
@@ -341,7 +346,7 @@ export function ProjectTasksSection({
                     <td className="px-3 py-3 text-base text-[var(--paper-foreground)]">
                       {assigneeName ? (
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-chip)] text-xs font-semibold text-[var(--research-muted)]">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-chip)] text-xs font-medium text-[var(--research-muted)]">
                             {getUserIdentityInitial({ username: task.assignee_username }, '成')}
                           </span>
                           {assigneeName}
@@ -362,15 +367,14 @@ export function ProjectTasksSection({
                       {overdue && ' · 逾期'}
                     </td>
                     <td className="px-3 py-3">
-                      <ResearchChip
-                        className={cn(
-                          'whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold',
-                          task.status === 'doing' && 'research-chip-accent',
-                          task.status === 'done' && 'research-tint-mint border'
-                        )}
-                      >
+                      <span className="research-status">
+                        <span
+                          className="research-status-dot"
+                          style={{ background: TASK_STATUS_DOT[task.status] }}
+                          aria-hidden="true"
+                        />
                         {TASK_STATUS_LABELS[task.status]}
-                      </ResearchChip>
+                      </span>
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex items-center justify-end gap-1">
@@ -379,7 +383,7 @@ export function ProjectTasksSection({
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(task)}
-                            className="rounded-md px-2 py-1 text-sm font-semibold text-[var(--color-destructive)] hover:bg-[var(--research-chip)]"
+                            className="rounded-lg px-2 py-1 text-sm font-medium text-[var(--color-destructive)] transition-colors hover:bg-[var(--research-chip)]"
                             aria-label={`删除任务 ${task.title}`}
                           >
                             删除
@@ -406,14 +410,14 @@ export function ProjectTasksSection({
           placeholder="任务内容，如：整理第一轮偏振观察数据"
           aria-label="任务标题"
           disabled={isCreating}
-          className="research-input min-w-0 flex-1 rounded-md px-3.5 py-2.5 text-base"
+          className="research-input min-w-0 flex-1 rounded-lg px-4 py-2.5 text-base"
         />
         <select
           value={newAssigneeId}
           onChange={(event) => setNewAssigneeId(event.target.value)}
           aria-label="负责人"
           disabled={isCreating}
-          className="research-input rounded-md px-3.5 py-2.5 text-base"
+          className="research-input rounded-lg px-4 py-2.5 text-base"
         >
           <option value="">暂不指定</option>
           {members.map((member) => (
@@ -428,12 +432,12 @@ export function ProjectTasksSection({
           onChange={(event) => setNewDueDate(event.target.value)}
           aria-label="截止日期"
           disabled={isCreating}
-          className="research-input rounded-md px-3.5 py-2.5 text-base"
+          className="research-input rounded-lg px-4 py-2.5 text-base"
         />
         <button
           type="submit"
           disabled={isCreating}
-          className="research-button research-button-primary inline-flex shrink-0 items-center justify-center gap-2 rounded-md px-5 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="research-button research-button-primary inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isCreating && <Loader2 className="h-4 w-4 animate-spin" />}
           添加任务

@@ -262,4 +262,89 @@ If you did not add this email to PolariScope, please ignore this email.
     });
   }
 
+  /**
+   * Tell the previously bound address that the account email was replaced
+   * 通知旧邮箱：账号绑定邮箱已被更换
+   */
+  static async sendEmailChangedNotice(
+    oldEmail: string,
+    username: string,
+    newEmail: string
+  ): Promise<boolean> {
+    const maskedNewEmail = maskEmail(newEmail);
+    const safeUsername = escapeHtml(username);
+    const safeMasked = escapeHtml(maskedNewEmail);
+
+    const subject = 'PolariScope 账号邮箱已更换 | Your Account Email Was Changed';
+    const text = `
+你好 ${username}，
+
+你的 PolariScope 账号绑定邮箱刚刚被更换为 ${maskedNewEmail}。
+
+如果这是你本人的操作，请忽略此邮件。
+如果不是你本人操作，请立即修改密码，并联系平台管理员找回账号。
+
+---
+Hello ${username},
+
+The email address on your PolariScope account was just changed to ${maskedNewEmail}.
+
+If you made this change, you can ignore this email.
+If you did not, please change your password immediately and contact the site administrator.
+    `.trim();
+
+    const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
+    h1 { color: #2c3e50; }
+    .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #777; }
+  </style>
+</head>
+<body>
+  <h1>PolariScope 账号邮箱已更换 | Your Account Email Was Changed</h1>
+
+  <p>你好 <strong>${safeUsername}</strong>，</p>
+  <p>Hello <strong>${safeUsername}</strong>,</p>
+
+  <p>你的 PolariScope 账号绑定邮箱刚刚被更换为 <strong>${safeMasked}</strong>。</p>
+  <p>The email address on your PolariScope account was just changed to <strong>${safeMasked}</strong>.</p>
+
+  <p>如果这是你本人的操作，请忽略此邮件。<strong>如果不是你本人操作，请立即修改密码，并联系平台管理员找回账号。</strong></p>
+  <p>If you made this change, you can ignore this email. <strong>If you did not, please change your password immediately and contact the site administrator.</strong></p>
+
+  <div class="footer">
+    <p>© ${new Date().getFullYear()} PolariScope. 偏振光下新世界 | A New World Through Polarized Light</p>
+  </div>
+</body>
+</html>
+    `.trim();
+
+    return await this.sendEmail({
+      to: oldEmail,
+      subject,
+      text,
+      html,
+    });
+  }
+
+}
+
+function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  if (at <= 0) return '***';
+  const local = email.slice(0, at);
+  return `${local.slice(0, Math.min(2, local.length))}***${email.slice(at)}`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }

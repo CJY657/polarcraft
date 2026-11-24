@@ -49,7 +49,7 @@ export function CreateProjectWizard({ isOpen, onClose, onSuccess }: CreateProjec
     basic_plan_zh: '',
     extended_plan_zh: '',
     ...emptyProjectIssueFields,
-    is_public: false,
+    is_public: true,
   });
 
   const [creatorData, setCreatorData] = useState({
@@ -61,7 +61,7 @@ export function CreateProjectWizard({ isOpen, onClose, onSuccess }: CreateProjec
   });
 
   const [settings, setSettings] = useState<CreateProjectSettingsInput>({
-    visibility: 'private',
+    visibility: 'public',
     require_approval: true,
     recruitment_requirements: '',
     max_members: undefined,
@@ -89,7 +89,7 @@ export function CreateProjectWizard({ isOpen, onClose, onSuccess }: CreateProjec
         basic_plan_zh: '',
         extended_plan_zh: '',
         ...emptyProjectIssueFields,
-        is_public: false,
+        is_public: true,
       });
       setCreatorData({
         organization: '',
@@ -99,7 +99,7 @@ export function CreateProjectWizard({ isOpen, onClose, onSuccess }: CreateProjec
         useProfile: true,
       });
       setSettings({
-        visibility: 'private',
+        visibility: 'public',
         require_approval: true,
         recruitment_requirements: '',
         max_members: undefined,

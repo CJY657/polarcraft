@@ -31,7 +31,7 @@ describe("shouldHideGlobalFooter", () => {
     expect(shouldHideGlobalFooter("/chronicles/explore")).toBe(false);
   });
 
-  it.each(["optics-book", "em-wave", "polarization-types", "brewster-angle", "birefringence-iceland-spar"])(
+  it.each(["optics-book", "em-wave", "polarization-types", "brewster-angle", "birefringence-iceland-spar", "saccharimeter", "color-state"])(
     "hides the footer on the %s book route and its legacy query link",
     (id) => {
       expect(shouldHideGlobalFooter(`/demos/${id}`)).toBe(true);
@@ -42,7 +42,7 @@ describe("shouldHideGlobalFooter", () => {
   it("keeps the footer on the gallery, unknown demos, and polarization-state experiments", () => {
     expect(shouldHideGlobalFooter("/demos")).toBe(false);
     expect(shouldHideGlobalFooter("/demos/unknown")).toBe(false);
-    expect(shouldHideGlobalFooter("/demos/color-state", "?demo=em-wave")).toBe(false);
+    expect(shouldHideGlobalFooter("/demos/visuphy-polarization", "?demo=em-wave")).toBe(false);
     expect(shouldHideGlobalFooter("/demos/visuphy-polarization")).toBe(false);
     expect(shouldHideGlobalFooter("/about", "?demo=em-wave")).toBe(false);
   });

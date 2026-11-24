@@ -202,7 +202,7 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
       className="max-w-2xl border-0 bg-transparent shadow-none"
       containerClassName="research-project-detail"
     >
-      <div className={cn(RESEARCH_DIALOG_PANEL, "max-h-[88vh] overflow-y-auto rounded-[1.65rem] p-5 sm:p-6")}>
+      <div className={cn(RESEARCH_DIALOG_PANEL, "max-h-[88vh] overflow-y-auto rounded-2xl p-5 sm:p-6")}>
         <ResearchDialogHead
           title="课题封面"
           note={project.name_zh}
@@ -217,7 +217,8 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
         <ProjectCoverImage
           src={effectivePreviewUrl}
           alt={`${project.name_zh} 封面预览`}
-          className="aspect-[16/9] rounded-[1.25rem]"
+          issueNumber={project.issue_number}
+          className="aspect-[16/9] rounded-xl"
         />
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -225,18 +226,18 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isSaving}
-            className="research-button inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <UploadCloud className="h-4 w-4 text-[var(--paper-link)]" />
+            <UploadCloud className="h-4 w-4 text-[var(--research-muted)]" />
             上传封面
           </button>
           <button
             type="button"
             onClick={handleClearManualCover}
             disabled={isSaving}
-            className="research-button inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <ImagePlus className="h-4 w-4 text-[var(--paper-link)]" />
+            <ImagePlus className="h-4 w-4 text-[var(--research-muted)]" />
             使用自动封面
           </button>
           <input
@@ -264,7 +265,7 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
                   setError(null);
                 }}
                 disabled={isSaving}
-                className="research-button inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-base font-medium text-[var(--color-destructive)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="research-button inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-base font-medium text-[var(--color-destructive)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Trash2 className="h-4 w-4" />
                 删除封面
@@ -279,7 +280,7 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
                       type="button"
                       onClick={() => setIsConfirmingDelete(false)}
                       disabled={isSaving}
-                      className="research-button rounded-full px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                      className="research-button rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       取消
                     </button>
@@ -287,10 +288,10 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
                       type="button"
                       onClick={() => void handleDeleteCover()}
                       disabled={isSaving}
-                      className="research-button-danger inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                      className="research-button-danger inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                      {isSaving ? "删除中..." : "确认删除封面"}
+                      {isSaving ? "删除中…" : "确认删除封面"}
                     </button>
                   </>
                 }
@@ -304,14 +305,14 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
             <h3 className="text-base font-semibold text-[var(--paper-foreground)]">讨论区图片</h3>
             {isLoadingImages && (
               <span className="inline-flex items-center gap-2 text-sm text-[var(--research-muted)]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 加载中
               </span>
             )}
           </div>
 
           {!isLoadingImages && discussionImages.length === 0 && (
-            <div className="research-panel-soft rounded-[1.2rem] px-4 py-5 text-center text-base text-[var(--research-muted)]">
+            <div className="research-panel-soft rounded-xl px-4 py-5 text-center text-base text-[var(--research-muted)]">
               暂无可用图片
             </div>
           )}
@@ -327,16 +328,16 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
                     onClick={() => handleSelectDiscussionImage(url)}
                     disabled={isSaving}
                     className={cn(
-                      "group relative overflow-hidden rounded-[1rem] border transition disabled:cursor-not-allowed disabled:opacity-60",
+                      "group relative overflow-hidden rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                       isSelected
-                        ? "border-[var(--paper-link)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--paper-link)_18%,transparent)]"
-                        : "border-[var(--research-line)] hover:border-[var(--paper-link)]/60"
+                        ? "border-[var(--research-edge)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--research-edge)_18%,transparent)]"
+                        : "border-[var(--research-line)] hover:border-[var(--research-edge)]/60"
                     )}
                   >
                     <ProjectCoverImage src={url} alt="讨论区图片" className="aspect-[16/10]" />
                     {isSelected && (
-                      <span className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--paper-link)] text-white shadow-lg">
-                        <Check className="h-4 w-4" />
+                      <span className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--research-ink)] text-[var(--research-ink-fg)]">
+                        <Check className="h-4 w-4" strokeWidth={1.5} />
                       </span>
                     )}
                   </button>
@@ -347,7 +348,7 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
         </div>
 
         {error && (
-          <div className="research-error mt-4 rounded-[1rem] px-4 py-3 text-base">
+          <div className="research-error mt-4 rounded-xl px-4 py-3 text-base">
             {error}
           </div>
         )}
@@ -357,7 +358,7 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="research-button rounded-full px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button rounded-lg px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             取消
           </button>
@@ -365,7 +366,7 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
             type="button"
             onClick={() => void handleSave()}
             disabled={isSaving}
-            className="research-button research-button-primary inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button research-button-primary inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
             保存封面

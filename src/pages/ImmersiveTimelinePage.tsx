@@ -1,27 +1,29 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 
 import { PolariScopeLogo } from "@/components/icons";
 import {
-  cameraZForProgress,
+  cameraPose,
+  CHUNK_DEPTH,
+  CHUNK_WIDTH,
   eventIndexForProgress,
   heroTransition,
+  hexToRgb,
   interpolateSky,
+  isPastMarker,
   journeyProgress,
   layoutTimelineEvents,
+  markerHeight,
   markerOpacity,
+  mulberry32,
   progressForEvent,
   scrollTopForProgress,
   smoothProgress,
+  terrainHeight,
+  TERRAIN_PALETTES,
+  type Noise2D,
 } from "./immersiveTimeline";
 import "./ImmersiveTimelinePage.css";
 
@@ -35,6 +37,10 @@ const StoryModal = lazy(() =>
 
 const MARKERS = layoutTimelineEvents();
 const JOURNEY_DISTANCE = scrollTopForProgress(1, MARKERS.length);
+const FOG_NEAR = 20;
+const FOG_FAR = 140;
+const LOOK_AHEAD = 150;
+const LOOK_BEHIND = 20;
 
 function prefersReducedMotion() {
   return (
@@ -53,11 +59,11 @@ function hasWebGL() {
   }
 }
 
-function pointCountForDevice() {
+function particlesPerChunk() {
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
   const cores = navigator.hardwareConcurrency || 4;
-  if (window.innerWidth < 640 || memory <= 4 || cores <= 4) return 5_500;
-  return 12_000;
+  if (window.innerWidth < 640 || memory <= 4 || cores <= 4) return 16_000;
+  return 40_000;
 }
 
 export default function ImmersiveTimelinePage() {
@@ -73,6 +79,7 @@ export default function ImmersiveTimelinePage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const markerRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const markerSizesRef = useRef(MARKERS.map(() => ({ width: 0, height: 0 })));
   const progressRef = useRef(0);
@@ -196,8 +203,8 @@ export default function ImmersiveTimelinePage() {
 
         if (cancelled || !canvas) return;
 
-        const pointCount = pointCountForDevice();
-        const lowPower = pointCount === 5_500;
+        const particleCount = particlesPerChunk();
+        const lowPower = particleCount < 40_000;
         const renderer = new THREE.WebGLRenderer({
           canvas,
           antialias: !lowPower,
@@ -205,50 +212,40 @@ export default function ImmersiveTimelinePage() {
         });
 
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 160);
+        const camera = new THREE.PerspectiveCamera(60, 1, 0.1, LOOK_AHEAD + 10);
+        const background = new THREE.Color();
+        scene.background = background;
 
-        // Circular dot canvas texture (Dotism style from mlsysbook)
+        // Solid round dot; the alpha cutoff in the shader keeps its edge crisp.
         const dotCanvas = document.createElement("canvas");
         dotCanvas.width = 64;
         dotCanvas.height = 64;
         const dotCtx = dotCanvas.getContext("2d");
         if (dotCtx) {
-          const grad = dotCtx.createRadialGradient(32, 32, 0, 32, 32, 30);
-          grad.addColorStop(0, "rgba(255, 255, 255, 1)");
-          grad.addColorStop(0.65, "rgba(255, 255, 255, 0.95)");
-          grad.addColorStop(0.85, "rgba(255, 255, 255, 0.45)");
-          grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-          dotCtx.fillStyle = grad;
+          dotCtx.fillStyle = "#ffffff";
           dotCtx.beginPath();
-          dotCtx.arc(32, 32, 30, 0, Math.PI * 2);
+          dotCtx.arc(32, 32, 24, 0, Math.PI * 2);
           dotCtx.fill();
         }
         const dotTexture = new THREE.CanvasTexture(dotCanvas);
 
-        const initialFogColor = new THREE.Color(0x0e1726);
-        const shaderMaterial = new THREE.ShaderMaterial({
+        // Uniform and vertex colors bypass three's color management, so they hold sRGB values.
+        const fogColor = new THREE.Color();
+        const material = new THREE.ShaderMaterial({
           uniforms: {
             pointTexture: { value: dotTexture },
-            fogColor: { value: initialFogColor },
-            fogNear: { value: 20 },
-            fogFar: { value: 125 },
-            time: { value: 0 },
+            fogColor: { value: fogColor },
+            fogNear: { value: FOG_NEAR },
+            fogFar: { value: FOG_FAR },
           },
           vertexShader: `
-            uniform float time;
             attribute float size;
             varying vec3 vColor;
             varying float vFogDepth;
             void main() {
               vColor = color;
-              vec3 animatedPosition = position;
-              float terrainWave = sin(position.z * 0.09 + time * 0.35) * 0.16;
-              float crossWave = cos(position.x * 0.12 - time * 0.22) * 0.08;
-              animatedPosition.y += terrainWave + crossWave;
-              animatedPosition.x += sin(position.z * 0.045 + time * 0.18) * 0.06;
-              vec4 mvPosition = modelViewMatrix * vec4(animatedPosition, 1.0);
-              float shimmer = 1.0 + sin(position.z * 0.15 + time * 1.4) * 0.08;
-              gl_PointSize = size * shimmer * (300.0 / -mvPosition.z);
+              vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+              gl_PointSize = size * (300.0 / -mvPosition.z);
               gl_Position = projectionMatrix * mvPosition;
               vFogDepth = -mvPosition.z;
             }
@@ -261,128 +258,124 @@ export default function ImmersiveTimelinePage() {
             varying vec3 vColor;
             varying float vFogDepth;
             void main() {
-              vec4 tex = texture2D(pointTexture, gl_PointCoord);
-              if (tex.a < 0.25) discard;
+              vec4 color = vec4(vColor, 1.0) * texture2D(pointTexture, gl_PointCoord);
+              if (color.a < 0.5) discard;
               float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
-              vec3 col = mix(vColor * tex.rgb, fogColor, fogFactor);
-              gl_FragColor = vec4(col, tex.a * (1.0 - fogFactor * 0.75));
+              gl_FragColor = vec4(mix(color.rgb, fogColor, fogFactor), 1.0);
             }
           `,
           transparent: true,
           depthTest: true,
-          depthWrite: false,
           vertexColors: true,
         });
 
-        const geometry = new THREE.BufferGeometry();
+        const simplex = new SimplexNoise({ random: mulberry32(Math.random() * 2 ** 32) });
+        const noise: Noise2D = (x, y) => simplex.noise(x, y);
+        const terrainSeed = Math.floor(Math.random() * 2 ** 32);
+        const paletteKeys = Object.keys(TERRAIN_PALETTES);
+        const palette = TERRAIN_PALETTES[paletteKeys[Math.floor(Math.random() * paletteKeys.length)]]
+          .map(hexToRgb);
+        const [river, lowland, ridge, canopy, midland] = palette;
+
+        const chunks = new Map<number, InstanceType<typeof THREE.Points>>();
+
+        // Chunk k spans z in (k·DEPTH − DEPTH, k·DEPTH]. Biomes: forest clumps,
+        // banded rivers, and height-colored rolling land.
+        const buildChunk = (chunkIndex: number) => {
+          const random = mulberry32(terrainSeed + Math.imul(chunkIndex, 0x9e3779b1));
+          const positions = new Float32Array(particleCount * 3);
+          const colors = new Float32Array(particleCount * 3);
+          const sizes = new Float32Array(particleCount);
+          const offsetZ = chunkIndex * CHUNK_DEPTH;
+          let count = 0;
+
+          for (let index = 0; index < particleCount; index += 1) {
+            let x = (random() - 0.5) * CHUNK_WIDTH;
+            const z = offsetZ - random() * CHUNK_DEPTH;
+            const biome = noise(x * 0.02, z * 0.02);
+            let y = terrainHeight(noise, x, z);
+            let color: readonly number[];
+            let size: number;
+
+            if (biome > 0.4) {
+              if (random() <= 0.5) continue;
+              color = canopy;
+              size = 0.8 + random() * 0.5;
+              y += random() * 3;
+            } else if (biome < -0.3) {
+              const flow = Math.sin(x * 0.1 + z * 0.05 + noise(x * 0.05, z * 0.05) * 5);
+              if (Math.abs(flow) <= 0.6) continue;
+              color = river;
+              size = 1.0 + random() * 0.6;
+              x += (random() - 0.5) * 2;
+              y += -5 + (random() - 0.5) * 2;
+            } else {
+              const level = (y + 20) / 40 + (random() - 0.5) * 0.2;
+              if (level < 0.3) color = river;
+              else if (level < 0.5) color = lowland;
+              else if (level < 0.7) color = midland;
+              else color = ridge;
+              size = 0.7 + random() * 0.8;
+              y += (random() - 0.5) * 4;
+              if (random() > 0.5) x += (random() - 0.5) * 3;
+              else x = Math.floor(x / 2) * 2 + random() * 0.5;
+            }
+
+            const offset = count * 3;
+            positions[offset] = x;
+            positions[offset + 1] = y;
+            positions[offset + 2] = z;
+            colors[offset] = color[0];
+            colors[offset + 1] = color[1];
+            colors[offset + 2] = color[2];
+            sizes[count] = size;
+            count += 1;
+          }
+
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute("position", new THREE.BufferAttribute(positions.subarray(0, count * 3), 3));
+          geometry.setAttribute("color", new THREE.BufferAttribute(colors.subarray(0, count * 3), 3));
+          geometry.setAttribute("size", new THREE.BufferAttribute(sizes.subarray(0, count), 1));
+          const points = new THREE.Points(geometry, material);
+          points.frustumCulled = false;
+          scene.add(points);
+          return points;
+        };
+
+        const updateChunks = (cameraZ: number) => {
+          const nearest = Math.ceil((cameraZ + LOOK_BEHIND) / CHUNK_DEPTH);
+          const farthest = Math.ceil((cameraZ - LOOK_AHEAD) / CHUNK_DEPTH);
+          for (let index = nearest; index >= farthest; index -= 1) {
+            if (!chunks.has(index)) chunks.set(index, buildChunk(index));
+          }
+          for (const [index, points] of chunks) {
+            if (index <= nearest && index >= farthest) continue;
+            scene.remove(points);
+            points.geometry.dispose();
+            chunks.delete(index);
+          }
+        };
+
         let disposed = false;
         disposeRenderer = () => {
           if (disposed) return;
           disposed = true;
-          geometry.dispose();
-          shaderMaterial.dispose();
+          for (const points of chunks.values()) points.geometry.dispose();
+          chunks.clear();
+          material.dispose();
           dotTexture.dispose();
           renderer.dispose();
           renderer.forceContextLoss();
         };
 
-        const noise = new SimplexNoise();
-        const positions = new Float32Array(pointCount * 3);
-        const colors = new Float32Array(pointCount * 3);
-        const sizes = new Float32Array(pointCount);
-
-        const finalMarkerZ = MARKERS.at(-1)?.z ?? -300;
-        const totalZSpan = Math.abs(finalMarkerZ) + 120;
-
-        for (let index = 0; index < pointCount; index += 1) {
-          const offset = index * 3;
-          const pProgress = index / Math.max(1, pointCount - 1);
-          const x = (Math.random() - 0.5) * 88;
-          const z = 35 - pProgress * totalZSpan;
-
-          // 2-octave simplex terrain
-          const h1 = noise.noise(x * 0.024, z * 0.012) * 16.5;
-          const h2 = noise.noise(x * 0.065, z * 0.032) * 5.2;
-          const distFromCenter = Math.abs(x);
-          const valley = Math.min(1, Math.pow(distFromCenter / 14, 1.8));
-          let y = -6.4 + (h1 + h2) * valley;
-
-          // Center valley: polarized light stream particles
-          const isStream = distFromCenter < 5.0 && Math.random() < 0.28;
-          let pSize = 0.85 + Math.random() * 0.85;
-          let r = 0.1,
-            g = 0.4,
-            b = 0.6;
-
-          if (isStream) {
-            const wave = z * 0.12;
-            y = -5.5 + Math.sin(wave) * 0.75 + (Math.random() - 0.5) * 0.5;
-            pSize = 1.4 + Math.random() * 1.3;
-            // Dual-colored polarized stream: amber / electric cyan
-            if (Math.sin(wave * 0.5) > 0) {
-              r = 0.98;
-              g = 0.72;
-              b = 0.22; // Amber gold (Optics beam)
-            } else {
-              r = 0.22;
-              g = 0.86;
-              b = 0.98; // Cyan (Polarization beam)
-            }
-          } else {
-            const hNorm = (y + 12) / 22 + (Math.random() - 0.5) * 0.15;
-            if (hNorm < 0.25) {
-              // Oceanic polar navy floor
-              r = 0.06;
-              g = 0.18;
-              b = 0.32;
-            } else if (hNorm < 0.5) {
-              // Glacier teal
-              r = 0.1;
-              g = 0.48;
-              b = 0.62;
-            } else if (hNorm < 0.72) {
-              // Aurora emerald & vivid teal
-              r = 0.16;
-              g = 0.82;
-              b = 0.72;
-            } else if (hNorm < 0.88) {
-              // Starlight violet
-              r = 0.56;
-              g = 0.44;
-              b = 0.92;
-            } else {
-              // High ridge ice white
-              r = 0.9;
-              g = 0.95;
-              b = 1.0;
-              pSize = 1.2 + Math.random() * 1.0;
-            }
-          }
-
-          positions[offset] = x;
-          positions[offset + 1] = y;
-          positions[offset + 2] = z;
-          colors[offset] = r;
-          colors[offset + 1] = g;
-          colors[offset + 2] = b;
-          sizes[index] = pSize;
-        }
-
-        geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-        geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-        geometry.setAttribute("size", new THREE.BufferAttribute(sizes, 1));
-
-        const landscape = new THREE.Points(geometry, shaderMaterial);
-        scene.add(landscape);
-        scene.fog = new THREE.Fog(0x0e1726, 20, 125);
-        camera.position.set(0, 4.2, 10);
+        const markerWorld = MARKERS.map(({ x, z }) => ({ x, y: markerHeight(noise, x, z), z }));
 
         let sceneProgress = 0;
         let lastTime = 0;
         let previousIndex = -2;
         let previousHeroOpacity = -1;
         let previousCueOpacity = -1;
-        const markerStates = MARKERS.map(() => ({ visible: false, interactive: false }));
+        const markerStates = MARKERS.map(() => ({ visible: false, interactive: false, past: false }));
         const visibleMarkerBounds: Array<{ left: number; right: number; top: number; bottom: number }> = [];
         let width = window.innerWidth;
         let height = window.innerHeight;
@@ -443,8 +436,6 @@ export default function ImmersiveTimelinePage() {
         };
 
         const projected = new THREE.Vector3();
-        const background = new THREE.Color();
-        const fog = new THREE.Color();
 
         const draw = (time: number) => {
           frameId = 0;
@@ -454,28 +445,20 @@ export default function ImmersiveTimelinePage() {
           }
           const delta = lastTime ? Math.min(time - lastTime, 64) : 16;
           lastTime = time;
-          shaderMaterial.uniforms.time.value += delta * 0.001;
           sceneProgress = smoothProgress(sceneProgress, progressRef.current, delta);
           const settled = Math.abs(sceneProgress - progressRef.current) < 0.00001;
           if (settled) sceneProgress = progressRef.current;
           const currentJourneyProgress = sceneProgress;
 
-          // Camera flight: forward + subtle natural organic sway (TinyTorch style)
-          camera.position.z = cameraZForProgress(currentJourneyProgress, MARKERS.length);
-          camera.position.x = Math.sin(currentJourneyProgress * Math.PI * 4) * 1.35;
-          camera.position.y = 4.2 + Math.cos(currentJourneyProgress * Math.PI * 2.4) * 0.35;
-          camera.lookAt(camera.position.x * 0.35, -0.4, camera.position.z - 32);
+          const pose = cameraPose(currentJourneyProgress, MARKERS.length);
+          camera.position.set(pose.x, pose.y, pose.z);
+          camera.lookAt(0, 0, pose.z - 50);
           camera.updateMatrixWorld();
+          updateChunks(pose.z);
 
-          // Dynamic Sky and Horizon Fog interpolation
           const sky = interpolateSky(currentJourneyProgress);
-          background.setRGB(...sky.background);
-          fog.setRGB(...sky.fog);
-          scene.background = background;
-          if (scene.fog) scene.fog.color.copy(fog);
-          shaderMaterial.uniforms.fogColor.value.copy(fog);
-
-          landscape.rotation.z = Math.sin(currentJourneyProgress * Math.PI * 2) * 0.01;
+          background.setRGB(sky[0], sky[1], sky[2], THREE.SRGBColorSpace);
+          fogColor.setRGB(sky[0], sky[1], sky[2]);
 
           const trackScale = width < 640 ? 0.6 : 1;
           const focusedIndex = eventIndexForProgress(currentJourneyProgress, MARKERS.length);
@@ -494,11 +477,11 @@ export default function ImmersiveTimelinePage() {
 
           visibleMarkerBounds.length = 0;
           // Cull before projection; only visible markers receive per-frame DOM writes.
-          MARKERS.forEach((marker, index) => {
+          markerWorld.forEach((marker, index) => {
             const element = markerRefs.current[index];
             if (!element) return;
             const state = markerStates[index];
-            let opacity = markerOpacity(camera.position.z, marker.z, currentJourneyProgress);
+            let opacity = markerOpacity(pose.z, marker.z, currentJourneyProgress);
             if (opacity > 0) {
               projected.set(marker.x * trackScale, marker.y, marker.z).project(camera);
               if (projected.z < -1 || projected.z > 1) opacity = 0;
@@ -522,24 +505,27 @@ export default function ImmersiveTimelinePage() {
             const screenX = Math.max(margin + markerWidth / 2, Math.min(
               width - margin - markerWidth / 2, (projected.x * 0.5 + 0.5) * width,
             ));
-            const bottom = height - 128;
+            const bottom = height - 120;
             let screenY = Math.max(80 + markerHeight, Math.min(
               bottom, (-projected.y * 0.5 + 0.5) * height,
             ));
-            if (opacity > 0) {
-              const left = screenX - markerWidth / 2;
-              const right = screenX + markerWidth / 2;
-              for (const previous of visibleMarkerBounds) {
-                if (left < previous.right + 12 && right > previous.left - 12 &&
-                    screenY > previous.top - 12 && screenY - markerHeight < previous.bottom + 12) {
-                  screenY = previous.top - 12;
-                }
+            const left = screenX - markerWidth / 2;
+            const right = screenX + markerWidth / 2;
+            for (const previous of visibleMarkerBounds) {
+              if (left < previous.right + 12 && right > previous.left - 12 &&
+                  screenY > previous.top - 12 && screenY - markerHeight < previous.bottom + 12) {
+                screenY = previous.top - 12;
               }
-              visibleMarkerBounds.push({ left, right, top: screenY - markerHeight, bottom: screenY });
             }
+            visibleMarkerBounds.push({ left, right, top: screenY - markerHeight, bottom: screenY });
 
             element.style.transform = `translate3d(${screenX.toFixed(2)}px, ${screenY.toFixed(2)}px, 0) translate(-50%, -100%)`;
             element.style.opacity = String(opacity);
+            const past = isPastMarker(pose.z, marker.z);
+            if (past !== state.past) {
+              element.classList.toggle("past", past);
+              state.past = past;
+            }
             const interactive = opacity > 0.45;
             if (!state.visible || interactive !== state.interactive) {
               element.style.pointerEvents = interactive ? "auto" : "none";
@@ -551,18 +537,22 @@ export default function ImmersiveTimelinePage() {
             state.interactive = interactive;
           });
 
-          // Hero section fade and lift (exact MLSYSBOOK hero transition)
+          // Hero fades and lifts as the flight starts; the journey bar takes its place.
           const scrollY = scrollTopForProgress(currentJourneyProgress, MARKERS.length);
           const hero = heroTransition(scrollY);
-          if (heroRef.current && (hero.opacity > 0 || previousHeroOpacity !== hero.opacity)) {
-            heroRef.current.style.opacity = String(hero.opacity);
-            mainRef.current?.style.setProperty("--hero-opacity", String(hero.opacity));
-            heroRef.current.style.transform = `translate(-50%, calc(-50% - ${hero.lift}px))`;
-            heroRef.current.inert = hero.opacity < 0.1;
+          if (hero.opacity > 0 || previousHeroOpacity !== hero.opacity) {
+            if (heroRef.current) {
+              heroRef.current.style.opacity = String(hero.opacity);
+              heroRef.current.style.transform = `translate(-50%, calc(-50% - ${hero.lift}px))`;
+              heroRef.current.inert = hero.opacity < 0.1;
+            }
+            if (navRef.current) {
+              navRef.current.style.opacity = String(1 - hero.opacity);
+              navRef.current.inert = hero.opacity > 0.9;
+            }
             previousHeroOpacity = hero.opacity;
           }
 
-          // Bouncing scroll cue: fade out as user scrolls
           const cueOpacity = Math.max(0, 1 - currentJourneyProgress * 15);
           if (scrollCueRef.current && cueOpacity !== previousCueOpacity) {
             scrollCueRef.current.style.opacity = String(cueOpacity);
@@ -571,11 +561,6 @@ export default function ImmersiveTimelinePage() {
             previousCueOpacity = cueOpacity;
           }
 
-          // Terrain vertices are ordered by descending z, so skip the range outside the camera depth.
-          const pointsPerUnit = (pointCount - 1) / totalZSpan;
-          const firstPoint = Math.max(0, Math.floor((35 - camera.position.z - 8) * pointsPerUnit));
-          const lastPoint = Math.min(pointCount, Math.ceil((35 - camera.position.z + camera.far) * pointsPerUnit) + 1);
-          geometry.setDrawRange(firstPoint, Math.max(0, lastPoint - firstPoint));
           renderer.render(scene, camera);
           if (!settled) requestDraw();
           else lastTime = 0;
@@ -614,52 +599,33 @@ export default function ImmersiveTimelinePage() {
         aria-label={isZh ? "PolarCraft 沉浸式时间线" : "PolarCraft immersive timeline"}
         data-render-state={renderState}
       >
-        <div id="canvas-container">
+        <div className="immersive-timeline__stage">
           <canvas ref={canvasRef} className="immersive-timeline__canvas" aria-hidden="true" />
         </div>
 
-        {/* --- Hero Title Section (Exact MLSYSBOOK ID and Structure) --- */}
-        <div id="hero-title" ref={heroRef}>
-          <PolariScopeLogo size={100} theme="dark" animated={false} rotating={false} className="hero-logo" />
-          <div className="subtitle">
-            <Sparkles size={13} className="inline-block mr-1 text-amber-500" />
-            <span>{isZh ? "偏振探索者社区" : "Builder Community"}</span>
-          </div>
+        <div className="immersive-timeline__hero" ref={heroRef}>
+          <PolariScopeLogo size={120} theme="light" animated={false} rotating={false} className="hero-logo" />
           <h1 className="hero-heading">
-            {isZh ? "穿越偏振光的历史" : "AI & Optics Landscape"}
+            {isZh ? "穿越偏振光的历史" : "A flight through polarized light"}
           </h1>
-          <p className="hero-intro">
-            {isZh
-              ? "从一块会制造双影的冰岛石出发，沿两条光学轨迹飞向今天。"
-              : "Fly through the milestones of light, optics, and polarization history."}
+          <p className="hero-subtitle">
+            {isZh ? "从冰岛石的双影，飞向今天" : "From a doubled image in calcite to today"}
           </p>
-          {!isFallback && (
-            <button
-              className="begin-btn"
-              type="button"
-              disabled={renderState !== "ready"}
-              onClick={() => navigateToEvent(0)}
-            >
-              <span>{isZh ? "开启飞行" : "Begin Flight"}</span>
-              <ArrowDown size={16} aria-hidden="true" />
-            </button>
-          )}
         </div>
 
-        {/* --- Top Left Back Button --- */}
         <Link
           className="immersive-timeline__back"
           to="/"
           aria-label={isZh ? "返回首页" : "Back to home"}
           title={isZh ? "返回首页" : "Back to home"}
         >
-          <ArrowLeft size={20} aria-hidden="true" />
+          <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
         </Link>
 
         {/* Timeline markers are the only in-scene event surface. */}
         {renderState === "ready" && (
           <div
-            id="markers-container"
+            className="immersive-timeline__markers"
             aria-label={isZh ? "历史事件标记" : "Milestone markers"}
           >
             {MARKERS.map(({ event }, index) => (
@@ -679,40 +645,51 @@ export default function ImmersiveTimelinePage() {
                 aria-label={`${event.year} ${isZh ? event.titleZh : event.titleEn}`}
               >
                 <span className="marker-content">
-                  <span className="marker-year">{event.year}</span>
+                  <span className="marker-meta">
+                    <span className="marker-track">
+                      {event.track === "polarization"
+                        ? isZh ? "偏振" : "Polarization"
+                        : isZh ? "光学" : "Optics"}
+                    </span>
+                    <span className="marker-year">{event.year}</span>
+                  </span>
                   <span className="marker-label">{isZh ? event.titleZh : event.titleEn}</span>
                   {(event.scientistZh || event.scientistEn) && (
                     <span className="marker-author">
-                      {event.scientistBio?.portraitEmoji ? `${event.scientistBio.portraitEmoji} ` : ""}
                       {isZh ? event.scientistZh : event.scientistEn}
                     </span>
                   )}
+                  <span className="marker-hint" aria-hidden="true">
+                    {isZh ? "阅读故事" : "Read story"}
+                    <ChevronRight size={14} strokeWidth={2} />
+                  </span>
                 </span>
+                <span className="marker-pin" aria-hidden="true" />
               </button>
             ))}
           </div>
         )}
 
-        {/* --- Exact MLSYSBOOK .ui-overlay with bouncing caret --- */}
         {!isFallback && renderState === "ready" && (
           <div
             ref={scrollCueRef}
-            className="ui-overlay"
+            className="scroll-cue"
             onClick={() => navigateToEvent(0)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") navigateToEvent(0);
+            }}
             role="button"
             tabIndex={0}
-            aria-label={isZh ? "向下滚动" : "Scroll"}
+            aria-label={isZh ? "向下滚动开始飞行" : "Scroll to begin the flight"}
           >
-            <div className="caret-up" />
-            <div style={{ fontSize: "10px", letterSpacing: "2px", marginTop: "8px" }}>
-              {isZh ? "向下滑动" : "SCROLL"}
-            </div>
+            <span className="scroll-cue__caret" aria-hidden="true" />
+            <span className="scroll-cue__label">SCROLL</span>
           </div>
         )}
 
-        {/* --- Bottom Navigation HUD --- */}
         {renderState === "ready" && (
           <nav
+            ref={navRef}
             className="immersive-timeline__journey"
             aria-label={isZh ? "时间线导航" : "Timeline navigation"}
           >
@@ -724,7 +701,7 @@ export default function ImmersiveTimelinePage() {
                 aria-label={isZh ? "回到起点" : "Back to start"}
                 title={isZh ? "回到起点" : "Back to start"}
               >
-                <RotateCcw size={17} aria-hidden="true" />
+                <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
               </button>
 
               <button
@@ -734,18 +711,25 @@ export default function ImmersiveTimelinePage() {
                 aria-label={isZh ? "上一个事件" : "Previous event"}
                 title={isZh ? "上一个事件" : "Previous event"}
               >
-                <ChevronLeft size={19} aria-hidden="true" />
+                <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
 
-              <div className="immersive-timeline__position">
+              <div
+                className={`immersive-timeline__position ${
+                  activeIndex >= 0 ? MARKERS[activeIndex].event.track : ""
+                }`}
+              >
+                <span className="immersive-timeline__position-year">
+                  {activeIndex < 0
+                    ? `${MARKERS[0].event.year}–${MARKERS.at(-1)?.event.year}`
+                    : MARKERS[activeIndex].event.year}
+                </span>
                 <strong>
                   {activeIndex < 0
-                    ? `${MARKERS[0].event.year} – ${MARKERS.at(-1)?.event.year}`
-                    : `${MARKERS[activeIndex].event.year} · ${
-                        isZh ? MARKERS[activeIndex].event.titleZh : MARKERS[activeIndex].event.titleEn
-                      }`}
+                    ? isZh ? "偏振光编年史" : "Polarization chronicle"
+                    : isZh ? MARKERS[activeIndex].event.titleZh : MARKERS[activeIndex].event.titleEn}
                 </strong>
-                <span>{`${Math.max(0, activeIndex + 1)} / ${MARKERS.length}`}</span>
+                <span className="immersive-timeline__count">{`${Math.max(0, activeIndex + 1)}/${MARKERS.length}`}</span>
               </div>
 
               <button
@@ -755,9 +739,8 @@ export default function ImmersiveTimelinePage() {
                 aria-label={isZh ? "下一个事件" : "Next event"}
                 title={isZh ? "下一个事件" : "Next event"}
               >
-                <ChevronRight size={19} aria-hidden="true" />
+                <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
-
             </div>
 
             <input
@@ -782,7 +765,6 @@ export default function ImmersiveTimelinePage() {
           </nav>
         )}
 
-        {/* Fallback Section */}
         {isFallback && (
           <section className="immersive-timeline__fallback" role="status">
             <p>
@@ -801,7 +783,6 @@ export default function ImmersiveTimelinePage() {
         )}
       </main>
 
-      {/* --- Detailed Story Modal --- */}
       {selectedIndex !== null && (
         <Suspense fallback={null}>
           <StoryModal

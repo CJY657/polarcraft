@@ -107,7 +107,7 @@ export function ModuleUnavailablePage({
                   to="/experiments"
                   className="glass-button inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-[var(--paper-link)]"
                 >
-                  先看实验内容
+                  先看经典实验
                 </Link>
               </div>
             </div>

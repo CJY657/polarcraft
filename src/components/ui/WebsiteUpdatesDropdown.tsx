@@ -26,6 +26,54 @@ interface WebsiteUpdate {
 // 每次发布用户可见的新功能时，都必须在最前面添加通知，并使用新的 id（id 变化才会重新出现小圆点）。
 const WEBSITE_UPDATES: WebsiteUpdate[] = [
   {
+    id: '2026-11-08-immersive-timeline-refresh',
+    date: '2026年11月8日',
+    title: '光学史沉浸式时间线更新',
+    description:
+      '沿粒子山丘、河流与树林飞行，探索光学与技术发展的历史；可通过进度导航切换事件，打开故事查看详细内容。',
+    href: '/chronicles',
+  },
+  {
+    id: '2026-11-08-research-default-visibility',
+    date: '2026年11月8日',
+    title: '新建课题默认公开',
+    description:
+      '新建课题默认向所有人公开，便于展示研究与寻找协作者；创建时仍可选择私密或仅邀请，加入审批默认开启。已有课题的可见范围保持不变。',
+    href: '/lab/explore',
+  },
+  {
+    id: '2026-11-05-learning-activity-statistics',
+    date: '2026年11月5日',
+    title: '学习热度统计优化',
+    description:
+      '学习热度与后台学习活动统计改进了数据汇总，修复较多记录时结果被截断的问题，并统一各学习模块的访问归类。',
+    href: '/pulse',
+  },
+  {
+    id: '2026-11-04-course-workspace-refresh',
+    date: '2026年11月4日',
+    title: '实验与应用阅读界面更新',
+    description:
+      '实验内容与前沿应用统一了目录、课件和讨论区的阅读样式，课件翻页与全屏操作更集中；“参与讨论”和“实验反馈”入口移至课件标题旁，手机端也可通过目录快速切换内容。',
+    href: '/experiments',
+  },
+  {
+    id: '2026-11-04-research-ui-refresh',
+    date: '2026年11月4日',
+    title: '虚拟课题组界面与阅读体验更新',
+    description:
+      '公开课题页重新整理了搜索、排序与筛选入口，课题编号和状态展示更统一；无封面或图片加载失败时显示课题编号。详情页、讨论区和协作弹窗统一了字号、间距与操作样式，议题正文的展开收起提示更清楚。',
+    href: '/lab/explore',
+  },
+  {
+    id: '2026-10-31-optics-book-saccharimeter',
+    date: '2026年10月31日',
+    title: '实验书新增量糖计与旋光色散',
+    description:
+      '《一束光的两种旅程》新增第八讲，可调节起偏器、检偏器、糖液浓度与管长，观察偏振面旋转和白光色彩变化，并查看钠黄光旋光角。原量糖计演示入口现已接入实验书。',
+    href: '/demos/saccharimeter',
+  },
+  {
     id: '2026-10-26-optics-book',
     date: '2026年10月26日',
     title: '光学基础交互实验书上线',

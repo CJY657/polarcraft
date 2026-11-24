@@ -13,7 +13,11 @@ import {
   leadershipTransferRateLimiter,
   researchAgentRateLimiter,
 } from '../middleware/rate-limit.middleware.js';
-import { createUploadMiddleware, handleUploadError } from '../middleware/upload.middleware.js';
+import {
+  createUploadMiddleware,
+  handleUploadError,
+  validateUploadedImageContent,
+} from '../middleware/upload.middleware.js';
 import { ProjectAccessService, type ResearchProjectAccess } from '../services/project-access.service.js';
 import { logger } from '../utils/logger.js';
 
@@ -158,7 +162,7 @@ function createScopedUploadHandler(options: { logMessage: string; category?: Fil
         handleUploadError(err, req, res, next);
         return;
       }
-      next();
+      void validateUploadedImageContent(req, res, next);
     });
   };
 }

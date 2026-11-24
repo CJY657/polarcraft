@@ -6,7 +6,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  AlertCircle,
   BookOpenText,
   ChevronDown,
   FlaskConical,
@@ -31,8 +30,7 @@ import {
   formatProjectIssueNumber,
   PROJECT_ISSUE_DIFFICULTY_OPTIONS,
 } from "../components/project/projectIssue";
-import { ResearchChip } from "../components/shared/ResearchChip";
-import { getProjectStatusMeta } from "../projectLifecycle";
+import { ProjectLifecycleBadges } from "../projectLifecycle";
 import { ProjectCoverImage } from "../components/shared/ProjectCoverImage";
 import { ResearchGroupGuideDialog } from "../components/project/ResearchGroupGuideDialog";
 import { useAuthDialogStore } from "@/stores/authDialogStore";
@@ -56,9 +54,12 @@ function getApplyButtonLabel(project: PublicProject) {
 function getDifficultyLabel(project: PublicProject) {
   return (
     PROJECT_ISSUE_DIFFICULTY_OPTIONS.find((option) => option.value === project.challenge_difficulty)?.label ??
-    "未设置"
+    null
   );
 }
+
+const filterToggleClass =
+  "inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--research-line)] bg-[var(--research-surface)] px-4 text-base text-[var(--paper-foreground)] transition-colors duration-150 hover:bg-[var(--research-head)] has-[:checked]:border-[var(--research-edge)] has-[:checked]:bg-[var(--research-head)]";
 
 export function PublicProjectExplorePage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -237,279 +238,225 @@ export function PublicProjectExplorePage() {
         className="sticky top-0 z-40"
       />
 
-      <main className="research-shell py-6 md:py-8">
-        <section className="research-panel relative mb-6 overflow-hidden rounded-[1.5rem] p-4 sm:px-6 sm:py-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          
-          <div className="relative flex items-center gap-4">
-            <div className="research-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-              <Search className="h-5 w-5 text-[var(--paper-link)]" />
+      <main className="research-shell py-8 md:py-10">
+        <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <h1 className="research-title-page text-[var(--paper-foreground)]" style={{ fontFamily: "var(--font-ui-display)" }}>
+                公开课题
+              </h1>
+              <button
+                type="button"
+                onClick={() => setIsGuideOpen(true)}
+                className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-sm text-[var(--research-muted)] transition-colors duration-150 hover:bg-[var(--research-head)] hover:text-[var(--paper-foreground)]"
+                aria-label="打开研究小组指南 Research Group Guide"
+                title="研究小组指南"
+              >
+                <BookOpenText className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                <span className="hidden sm:inline">研究小组指南</span>
+              </button>
             </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="research-title-page text-[var(--paper-foreground)]" style={{ fontFamily: "var(--font-ui-display)" }}>
-                  公开课题
-                </h1>
-                <button
-                  type="button"
-                  onClick={() => setIsGuideOpen(true)}
-                  className={cn(
-                    "group relative inline-flex h-8 items-center gap-1.5 rounded-full px-2 pr-2.5 text-xs font-semibold",
-                    "bg-clay-lavender text-clay-ink",
-                    "research-hover-lift",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-pink/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--paper-bg)]"
-                  )}
-                  aria-label="打开研究小组指南 Research Group Guide"
-                  title="研究小组指南"
-                >
-                  <span
-                    className="flex h-5 w-5 items-center justify-center rounded-xl bg-clay-canvas/70 text-clay-ink"
-                    aria-hidden="true"
-                  >
-                    <BookOpenText className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  </span>
-                  <span className="hidden sm:inline">研究小组指南</span>
-                  <span
-                    className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-clay-ochre ring-2 ring-[var(--paper-bg)]"
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-              <div className="mt-1 flex items-center gap-2.5 text-xs font-medium text-[var(--research-muted)]">
-                <span className="uppercase tracking-[0.1em]">Explore Public Projects</span>
-                <span className="hidden h-3 w-px bg-[var(--research-line)] sm:block"></span>
-                <span className="hidden sm:inline">共 {projects.length} 课题</span>
-                <span className="hidden h-3 w-px bg-[var(--research-line)] sm:block"></span>
-                <span className="hidden text-[var(--paper-accent-strong)] sm:inline">{recruitingCount} 招募中</span>
-              </div>
-            </div>
+            <p className="mt-2 text-base text-[var(--research-muted)]">
+              {hasMore ? "已加载 " : ""}
+              <span className="tabular-nums text-[var(--paper-foreground)]">{projects.length}</span> 个课题
+              <span aria-hidden="true"> · </span>
+              <span className="tabular-nums text-[var(--paper-foreground)]">{recruitingCount}</span> 个正在招募
+            </p>
           </div>
-          
-          <div className="relative flex shrink-0 items-center gap-2.5">
+
+          <div className="flex shrink-0 items-center gap-3">
             <Link
               to="/lab/projects"
-              className="research-button research-hover-lift inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium"
+              className="research-button inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-base font-medium"
             >
-              <Users className="h-4 w-4 text-[var(--paper-link)]" />
+              <Users className="h-4 w-4 text-[var(--research-muted)]" strokeWidth={1.5} aria-hidden="true" />
               我的课题
             </Link>
             <button
+              type="button"
               onClick={handleCreateProject}
               disabled={!isSystemHealthy}
-              className="research-button research-button-primary research-hover-lift inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button research-button-primary inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               新建课题
             </button>
           </div>
+        </header>
+
+        <div className="mt-8 flex flex-col gap-3 border-y border-[var(--research-line)] py-4 lg:flex-row lg:items-center">
+          <div className="relative min-w-0 flex-1">
+            <label htmlFor="public-project-search" className="sr-only">
+              搜索课题
+            </label>
+            <Search
+              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--research-muted)]"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <input
+              id="public-project-search"
+              type="search"
+              placeholder="搜索研究方向、方法或关键词"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="research-input h-11 w-full rounded-lg pl-11 pr-4 text-base"
+            />
           </div>
 
-          <div className="mt-4 border-t border-[var(--research-line)] pt-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0 flex-1">
-              <label className="mb-2 block text-sm font-medium uppercase tracking-[0.18em] text-[var(--research-muted)]">
-                搜索课题
-              </label>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--research-muted)]" />
-                <input
-                  type="text"
-                  placeholder="输入研究方向、方法或课题关键词"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="research-input w-full rounded-[1.15rem] px-12 py-3 text-base"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-2 text-base font-medium text-[var(--paper-foreground)]">
-                <span className="text-sm uppercase tracking-[0.16em] text-[var(--research-muted)]">排序方式</span>
-                <select
-                  value={displayMode}
-                  onChange={(e) => setDisplayMode(e.target.value as ProjectDisplayMode)}
-                  className="research-input rounded-full px-4 py-2 text-base"
-                >
-                  {PROJECT_EXPLORE_DISPLAY_MODE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="research-chip inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-base font-medium">
-                <input
-                  type="checkbox"
-                  checked={recruitingOnly}
-                  onChange={(e) => setRecruitingOnly(e.target.checked)}
-                  className="h-4 w-4 rounded"
-                />
-                仅看招募中
-              </label>
-              <label className="research-chip inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-base font-medium">
-                <input
-                  type="checkbox"
-                  checked={reviewPendingOnly}
-                  onChange={(e) => setReviewPendingOnly(e.target.checked)}
-                  className="h-4 w-4 rounded"
-                />
-                仅看待评审
-              </label>
-              <span className="research-chip inline-flex rounded-full px-4 py-2 text-base font-medium">
-                {hasMore ? `已加载 ${projects.length} 条` : `共 ${projects.length} 条结果`}
-              </span>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-2 text-base text-[var(--paper-foreground)]">
+              <span className="text-sm text-[var(--research-muted)]">排序方式</span>
+              <select
+                value={displayMode}
+                onChange={(e) => setDisplayMode(e.target.value as ProjectDisplayMode)}
+                className="research-input h-11 rounded-lg px-3 text-base"
+              >
+                {PROJECT_EXPLORE_DISPLAY_MODE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={filterToggleClass}>
+              <input
+                type="checkbox"
+                checked={recruitingOnly}
+                onChange={(e) => setRecruitingOnly(e.target.checked)}
+                className="h-4 w-4 rounded accent-[var(--research-ink)]"
+              />
+              仅看招募中
+            </label>
+            <label className={filterToggleClass}>
+              <input
+                type="checkbox"
+                checked={reviewPendingOnly}
+                onChange={(e) => setReviewPendingOnly(e.target.checked)}
+                className="h-4 w-4 rounded accent-[var(--research-ink)]"
+              />
+              仅看待评审
+            </label>
           </div>
-          </div>
-        </section>
+        </div>
 
         {isSystemHealthy && !authLoading && !isAuthenticated && (
-          <section className="research-panel-soft mb-6 flex flex-col gap-4 rounded-[1.25rem] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <div className="research-chip flex h-10 w-10 items-center justify-center rounded-2xl">
-                <AlertCircle className="h-4 w-4 text-[var(--paper-link)]" />
-              </div>
-              <div>
-                <p className="text-base font-semibold text-[var(--paper-foreground)]">未登录时也可以先浏览现有课题</p>
-                <p className="mt-1 text-base leading-6 text-[var(--research-muted)]">
-                  想加入课题或新建课题时，再登录即可。
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                onClick={() => openDialog("login")}
-                className="research-button research-button-primary inline-flex items-center justify-center gap-2 self-start rounded-full px-4 py-2 text-base font-semibold text-white sm:self-auto"
-              >
-                <LogIn className="h-4 w-4" />
-                登录后申请
-              </button>
-              <button
-                onClick={() => openDialog("login")}
-                className="research-button inline-flex items-center justify-center gap-2 self-start rounded-full px-4 py-2 text-base font-medium sm:self-auto"
-              >
-                <Plus className="h-4 w-4 text-[var(--paper-link)]" />
-                登录后新建
-              </button>
-            </div>
+          <section className="mt-6 flex flex-col gap-3 rounded-xl border border-[var(--research-line)] bg-[var(--research-head)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-base text-[var(--paper-foreground)]">
+              未登录也可以浏览课题，申请加入或新建课题时再登录
+            </p>
+            <button
+              type="button"
+              onClick={() => openDialog("login")}
+              className="research-button inline-flex h-9 items-center justify-center gap-2 self-start rounded-lg px-4 text-sm font-medium sm:self-auto"
+            >
+              <LogIn className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              登录
+            </button>
           </section>
         )}
 
         {!isSystemHealthy && !isLoading && (
-          <div className="research-tint-ochre mb-8 rounded-[1.25rem] border-[1.5px] p-4">
-            <p className="text-base font-medium">研究服务暂时不可用，当前无法加载课题列表或新建课题。</p>
+          <div className="research-tint-ochre mt-6 rounded-xl border px-4 py-3">
+            <p className="text-base">研究服务暂时不可用，现在无法加载课题或新建课题</p>
           </div>
         )}
 
         {isLoading && (
-          <div className="research-panel-soft flex flex-col items-center justify-center rounded-[1.5rem] py-16">
-            <Loader2 className="h-7 w-7 animate-spin text-[var(--paper-accent)]" />
-            <p className="mt-4 text-base text-[var(--research-muted)]">正在检索公开课题…</p>
+          <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-[var(--research-line)] bg-[var(--research-head)] py-16">
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--research-muted)]" strokeWidth={1.5} />
+            <p className="mt-4 text-base text-[var(--research-muted)]">正在加载公开课题…</p>
           </div>
         )}
 
         {error && !isLoading && (
-          <div className="research-error mb-8 rounded-[1.25rem] p-4">
-            <p className="text-base font-medium">{error}</p>
+          <div className="research-error mt-6 rounded-xl px-4 py-3">
+            <p className="text-base">{error}</p>
           </div>
         )}
 
         {!isLoading && !error && displayedProjects.length > 0 && (
-          <section className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {displayedProjects.map((project) => (
-              <article
-                key={project.id}
-                data-testid={`project-card-${project.id}`}
-                className="group/card research-panel relative flex flex-col overflow-hidden rounded-[1rem] p-5 transition-all duration-300 hover:-translate-y-1.5 border border-transparent hover:border-[var(--research-edge)] hover:shadow-[var(--research-lift)]"
-              >
-                <div className="mb-5 aspect-[16/9] w-full overflow-hidden rounded-[1.25rem] ring-1 ring-[var(--research-line)]">
+          <section className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {displayedProjects.map((project) => {
+              const issueNumberLabel = formatProjectIssueNumber(project.issue_number);
+              const difficultyLabel = getDifficultyLabel(project);
+              const isRecruitmentClosed = project.is_recruiting === false && !project.has_pending_application;
+
+              return (
+                <article
+                  key={project.id}
+                  data-testid={`project-card-${project.id}`}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-[var(--research-line)] bg-[var(--research-surface)] transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--paper-foreground)_32%,transparent)]"
+                >
                   <ProjectCoverImage
                     src={project.thumbnail || project.cover_image}
                     alt={project.name_zh}
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
+                    issueNumber={project.issue_number}
+                    className="aspect-[16/9] w-full border-b border-[var(--research-line)]"
                   />
-                </div>
-                <div className="mt-4 flex flex-1 flex-col space-y-3">
-                  <div
-                    className={cn(
-                      "research-panel-soft rounded-[1rem] px-4 py-3",
-                      project.status === "forming" && "research-tint-lavender"
-                    )}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="research-chip flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
-                          <FlaskConical className="h-4 w-4 text-[var(--paper-link)]" />
-                        </span>
-                        <div>
-                          <p className="research-kicker">
-                            研究议题{formatProjectIssueNumber(project.issue_number) && ` · №${project.issue_number}`}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold"
-                          style={getProjectStatusMeta(project.status).style}
-                        >
-                          {getProjectStatusMeta(project.status).label}
-                        </span>
-                        <ResearchChip accent className="text-xs font-semibold">
-                          {getDifficultyLabel(project)}
-                        </ResearchChip>
-                      </div>
-                    </div>
-                    <p className="mt-2 text-base font-semibold text-[var(--paper-foreground)]">
-                      课题：{project.name_zh || "未命名课题"}
-                    </p>
-                    <p className="mt-1 text-base leading-6 text-[var(--research-muted)]">
-                      成员：{getMemberSummary(project)}
-                    </p>
-                  </div>
-                </div>
 
-                <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                  <Link
-                    to={`/lab/projects/${project.id}`}
-                    state={{ readOnly: !project.is_member }}
-                    className="research-button research-hover-lift inline-flex flex-1 items-center justify-center rounded-full px-4 py-2 text-base font-medium"
-                  >
-                    {project.is_member ? "进入课题" : "查看详情"}
-                  </Link>
-
-                  {!project.is_member && (
-                    <button
-                      onClick={() => handleApplyClick(project)}
-                      disabled={project.has_pending_application}
-                      className={cn(
-                        "research-button research-hover-lift inline-flex flex-1 items-center justify-center rounded-full px-4 py-2 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60",
-                        project.is_recruiting === false && !project.has_pending_application
-                          ? "research-tint-ochre text-[var(--paper-foreground)]"
-                          : "research-button-primary text-white"
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
+                      {issueNumberLabel && <span className="research-tag">{issueNumberLabel}</span>}
+                      <ProjectLifecycleBadges status={project.status} isDormant={project.is_dormant} />
+                      {difficultyLabel && (
+                        <span className="ml-auto text-sm text-[var(--research-muted)]">{difficultyLabel}</span>
                       )}
-                    >
-                      {getApplyButtonLabel(project)}
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
+                    </div>
+
+                    <h2 className="mt-3 line-clamp-2 text-lg font-semibold leading-7 text-[var(--paper-foreground)]">
+                      {project.name_zh || "未命名课题"}
+                    </h2>
+
+                    <p className="mt-2 flex items-start gap-2 text-sm leading-6 text-[var(--research-muted)]">
+                      <Users className="mt-1 h-4 w-4 shrink-0" strokeWidth={1.5} aria-label="成员" />
+                      <span className="line-clamp-2">{getMemberSummary(project)}</span>
+                    </p>
+
+                    <div className="mt-auto flex gap-2 pt-5">
+                      <Link
+                        to={`/lab/projects/${project.id}`}
+                        state={{ readOnly: !project.is_member }}
+                        className="research-button inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-base font-medium"
+                      >
+                        {project.is_member ? "进入课题" : "查看详情"}
+                      </Link>
+
+                      {!project.is_member && (
+                        <button
+                          type="button"
+                          onClick={() => handleApplyClick(project)}
+                          disabled={project.has_pending_application}
+                          className={cn(
+                            "research-button inline-flex h-10 flex-1 items-center justify-center rounded-lg px-3 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60",
+                            isRecruitmentClosed || project.has_pending_application
+                              ? "text-[var(--research-muted)]"
+                              : "research-button-primary"
+                          )}
+                        >
+                          {getApplyButtonLabel(project)}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </section>
         )}
 
         {!isLoading && !error && hasMore && displayedProjects.length > 0 && (
-          <div className="mt-6 flex justify-center">
+          <div className="mt-8 flex justify-center">
             <button
               type="button"
               onClick={() => void handleLoadMore()}
               disabled={isLoadingMore}
-              className="research-button research-hover-lift inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button inline-flex h-11 items-center gap-2 rounded-lg px-6 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoadingMore ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
               ) : (
-                <ChevronDown className="h-4 w-4 text-[var(--paper-link)]" />
+                <ChevronDown className="h-4 w-4 text-[var(--research-muted)]" strokeWidth={1.5} />
               )}
               {isLoadingMore ? "正在加载…" : "加载更多课题"}
             </button>
@@ -517,55 +464,53 @@ export function PublicProjectExplorePage() {
         )}
 
         {!isLoading && !error && projects.length === 0 && (
-          <div className="research-panel-soft flex flex-col items-center justify-center rounded-[1.5rem] py-16 text-center">
-            <div className="research-chip flex h-16 w-16 items-center justify-center rounded-[1.8rem]">
-              <FlaskConical className="h-8 w-8 text-[var(--research-muted)]" />
-            </div>
+          <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-[var(--research-line)] bg-[var(--research-head)] px-6 py-16 text-center">
+            <FlaskConical className="h-8 w-8 text-[var(--research-muted)]" strokeWidth={1.5} aria-hidden="true" />
             <h3
-              className="mt-5 text-xl font-semibold text-[var(--paper-foreground)]"
+              className="mt-4 text-xl font-semibold text-[var(--paper-foreground)]"
               style={{ fontFamily: "var(--font-ui-display)" }}
             >
               没有找到合适的课题
             </h3>
             <p className="mt-2 max-w-md text-base leading-6 text-[var(--research-muted)]">
               {searchQuery || recruitingOnly || reviewPendingOnly
-                ? "换一个关键词，或者取消筛选再试一次。"
-                : "当前还没有公开课题，稍后再回来看看。"}
+                ? "换个关键词，或者取消筛选再试"
+                : "还没有公开课题，可以先发起一个"}
             </p>
             <button
+              type="button"
               onClick={handleCreateProject}
               disabled={!isSystemHealthy}
-              className="research-button research-button-primary mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button research-button-primary mt-6 inline-flex h-11 items-center gap-2 rounded-lg px-5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
               新建课题
             </button>
           </div>
         )}
 
         {!isLoading && !error && projects.length > 0 && (
-          <section className="research-panel mt-6 rounded-[1.5rem] p-5 sm:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2
-                  className="text-xl font-semibold text-[var(--paper-foreground)]"
-                  style={{ fontFamily: "var(--font-ui-display)" }}
-                >
-                  现有课题不匹配时，直接新建一个
-                </h2>
-                <p className="mt-2 max-w-2xl text-base leading-6 text-[var(--research-muted)]">
-                  看完现有课题后，如果没有匹配方向，就直接从这里发起新的课题。
-                </p>
-              </div>
-              <button
-                onClick={handleCreateProject}
-                disabled={!isSystemHealthy}
-                className="research-button research-button-primary inline-flex items-center justify-center gap-2 self-start rounded-full px-5 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
+          <section className="mt-12 flex flex-col gap-4 border-t border-[var(--research-line)] pt-8 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2
+                className="text-xl font-semibold text-[var(--paper-foreground)]"
+                style={{ fontFamily: "var(--font-ui-display)" }}
               >
-                <Plus className="h-4 w-4" />
-                新建课题
-              </button>
+                没有合适的方向
+              </h2>
+              <p className="mt-1 text-base leading-6 text-[var(--research-muted)]">
+                可以自己发起一个课题，再招募同学加入
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={handleCreateProject}
+              disabled={!isSystemHealthy}
+              className="research-button inline-flex h-11 items-center justify-center gap-2 self-start rounded-lg px-5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
+            >
+              <Plus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              新建课题
+            </button>
           </section>
         )}
       </main>

@@ -7,7 +7,7 @@ import { cn } from "@/utils/classNames";
 
 /** Panel class string for the shared <Dialog className={...}>. */
 export const RESEARCH_DIALOG_PANEL =
-  "max-w-2xl overflow-hidden rounded-xl border-[1.5px] border-[var(--research-edge)] bg-[var(--research-surface)] shadow-[var(--research-lift)]";
+  "max-w-2xl overflow-hidden rounded-xl border border-[var(--research-edge)] bg-[var(--research-surface)] shadow-[0_24px_48px_-24px_rgba(10,10,10,0.35)]";
 
 export function ResearchDialogHead({
   title,

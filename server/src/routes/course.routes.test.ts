@@ -81,6 +81,7 @@ vi.mock('../middleware/upload.middleware.js', () => ({
     single: () => testDoubles.passthroughMiddleware,
   }),
   handleUploadError: vi.fn(),
+  validateUploadedImageContent: vi.fn(),
 }));
 
 vi.mock('../middleware/validation.middleware.js', () => ({

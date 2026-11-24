@@ -296,7 +296,7 @@ export function MeetingMinutesDialog({
             aria-label="会议文字记录"
             placeholder="粘贴会议讨论的文字记录或笔记（上限 20000 字）……"
             disabled={isBusy}
-            className="research-input resize-y rounded-md px-3.5 py-2.5 text-base leading-6"
+            className="research-input resize-y rounded-lg px-4 py-2.5 text-base leading-6"
           />
           <div className="flex flex-wrap items-center gap-2.5">
             <input
@@ -311,7 +311,7 @@ export function MeetingMinutesDialog({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isBusy}
-              className="research-button inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
               {isUploading ? '上传中…' : '上传记录文件'}
@@ -355,7 +355,7 @@ export function MeetingMinutesDialog({
               return (
                 <label
                   key={member.user_id}
-                  className="flex cursor-pointer items-center gap-2.5 rounded-md border border-[var(--research-line)] px-3.5 py-2.5 text-base text-[var(--paper-foreground)] hover:bg-[var(--research-head)]"
+                  className="flex cursor-pointer items-center gap-2.5 rounded-md border border-[var(--research-line)] px-4 py-2.5 text-base text-[var(--paper-foreground)] hover:bg-[var(--research-head)]"
                 >
                   <input
                     type="checkbox"
@@ -363,7 +363,7 @@ export function MeetingMinutesDialog({
                     onChange={() => toggleAttendee(member.user_id)}
                     aria-label={`实到成员 ${name}`}
                     disabled={isBusy}
-                    className="h-4 w-4 accent-[var(--paper-accent)]"
+                    className="h-4 w-4 accent-[var(--research-ink)]"
                   />
                   {name}
                 </label>
@@ -383,7 +383,7 @@ export function MeetingMinutesDialog({
               type="button"
               onClick={() => void handleGenerate()}
               disabled={isBusy}
-              className="research-button research-button-primary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button research-button-primary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               {isGenerating ? '生成中…' : 'AI 生成纪要'}
@@ -392,7 +392,7 @@ export function MeetingMinutesDialog({
               type="button"
               onClick={handleManualMode}
               disabled={isBusy}
-              className="research-button inline-flex items-center gap-1.5 rounded-md px-4 py-2.5 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               <PenLine className="h-4 w-4" />
               手动撰写
@@ -410,7 +410,7 @@ export function MeetingMinutesDialog({
               <span className="research-step-dot" aria-hidden="true">4</span>
               纪要预览（可编辑）
               <ResearchChip
-                className={cn('rounded-md px-2 py-0.5 text-xs font-semibold', generatedByAi && 'research-chip-accent')}
+                className={cn('rounded-md px-2 py-0.5 text-xs font-medium', generatedByAi && 'research-chip-accent')}
               >
                 {generatedByAi ? 'AI 生成' : '手动撰写'}
               </ResearchChip>
@@ -423,18 +423,18 @@ export function MeetingMinutesDialog({
               aria-label="纪要内容"
               placeholder="议题、讨论要点、结论与决议、行动项（负责人）、参会情况……"
               disabled={isArchiving}
-              className="research-input resize-y rounded-md px-3.5 py-2.5 text-base leading-6"
+              className="research-input resize-y rounded-lg px-4 py-2.5 text-base leading-6"
             />
 
             {generatedByAi && aiScores.length > 0 && (
-              <div className="rounded-[0.625rem] border border-[var(--research-line)]">
+              <div className="rounded-lg border border-[var(--research-line)]">
                 <p className="border-b border-[var(--research-line)] bg-[var(--research-head)] px-4 py-2.5 text-sm font-semibold text-[var(--paper-foreground)]">
                   AI 表现评分（随纪要一并归档；成员仅可见自己的评分）
                 </p>
                 <ul className="divide-y divide-[var(--research-line)]">
                   {aiScores.map((score) => (
                     <li key={score.user_id} className="flex items-start gap-3 px-4 py-2.5">
-                      <ResearchChip className="shrink-0 rounded-md px-2.5 py-1 font-bold tabular-nums">
+                      <ResearchChip className="shrink-0 rounded-md px-2.5 py-1 font-semibold tabular-nums">
                         {score.score} 分
                       </ResearchChip>
                       <div className="min-w-0">
@@ -462,7 +462,7 @@ export function MeetingMinutesDialog({
                 type="button"
                 onClick={handleClose}
                 disabled={isBusy}
-                className="research-button rounded-md px-4 py-2.5 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+                className="research-button rounded-lg px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
               >
                 取消
               </button>
@@ -470,7 +470,7 @@ export function MeetingMinutesDialog({
                 type="button"
                 onClick={() => void handleArchive()}
                 disabled={isBusy}
-                className="research-button research-button-primary inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="research-button research-button-primary inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isArchiving && <Loader2 className="h-4 w-4 animate-spin" />}
                 确认归档

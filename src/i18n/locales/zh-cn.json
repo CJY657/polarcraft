@@ -26,7 +26,7 @@
   },
   "page": {
     "courses": {
-      "title": "实验内容",
+      "title": "经典实验",
       "description": "先选择实验单元进入课件，再按章节、轨道或类型查看对应的历史事件。",
       "track": "轨道：",
       "optics": "广义光学",
@@ -39,7 +39,7 @@
       "slides-num": "张幻灯片",
       "openpdf": "打开 PDF",
       "unsupportedmediatype": "不支持的媒体类型",
-      "backtocourses": "返回实验总览",
+      "backtocourses": "返回经典实验",
       "previousslide": "上一张幻灯片",
       "nextslide": "下一张幻灯片",
       "fullscreen": "全屏",
@@ -59,10 +59,10 @@
       "title": "前沿应用"
     },
     "demos": {
-      "title": "计算与模拟"
+      "title": "计算模拟"
     },
     "gallery": {
-      "title": "小课题成果",
+      "title": "成果展示",
       "modal": {
         "guide": "实验指南",
         "tools": "数字工具",
@@ -98,7 +98,7 @@
       }
     },
     "lab": {
-      "title": "虚拟课题"
+      "title": "虚拟课题组"
     }
   },
   "discovery": {
@@ -128,7 +128,7 @@
         "link3": "偏振光之旅"
       },
       "studio": {
-        "title": "游戏化",
+        "title": "偏振挑战",
         "description": "把实验、模拟、数据和解释改造成闯关任务，让学生在偏振挑战中边玩边研究。",
         "link1": "冰洲石迷案",
         "link2": "证据卡",
@@ -638,7 +638,7 @@
     "skipQuiz": "跳过测验"
   },
   "works": {
-    "title": "学生作品展示",
+    "title": "成果展示",
     "description": "探索学生们在偏振光领域的精彩研究成果和创意实验",
     "noWorks": "暂无作品展示",
     "views": "浏览",
@@ -697,7 +697,7 @@
     "back": "返回"
   },
   "lab": {
-    "title": "虚拟课题",
+    "title": "虚拟课题组",
     "description": "学生进行中的研究课题，在这里可以查看和参与课题讨论",
     "projectName": "课题名称",
     "projectDescription": "课题描述",
@@ -877,7 +877,7 @@
   },
   "demos": {
     "theorySimulation": {
-      "title": "计算与模拟",
+      "title": "计算模拟",
       "description": "光学基础、偏振、旋光与散射的交互演示",
       "comingSoon": "即将推出",
       "selectDemo": "选择一个演示开始探索",
@@ -909,10 +909,6 @@
           "title": "偏振态",
           "description": "旋光和色偏振现象",
           "demos": {
-            "colorState": {
-              "title": "量糖计与旋光色散",
-              "description": "观察糖溶液中不同波长光的旋转差异，理解旋光色散现象"
-            },
             "visuphyPolarization": {
               "title": "3D 偏振光路模拟器",
               "description": "用 Jones 矩阵搭建偏振片、波片、镜面和法拉第旋转器组成的光路，并实时观察电场、偏振椭圆和强度变化。"

@@ -223,7 +223,7 @@ export function ProjectApplicationForm({
         {/* Success message */}
         {isRecruitmentClosed ? (
           <div className="space-y-5">
-            <div className="research-tint-ochre rounded-2xl border-[1.5px] p-4 text-[var(--paper-foreground)]">
+            <div className="research-tint-ochre rounded-xl border p-4 text-[var(--paper-foreground)]">
               <div className="flex items-start gap-3">
                 <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--research-chip)]">
                   <AlertTriangle className="h-5 w-5 text-[var(--clay-ochre)]" />
@@ -237,7 +237,7 @@ export function ProjectApplicationForm({
             <button
               type="button"
               onClick={onClose}
-              className="research-button min-h-11 w-full rounded-full px-4 py-2.5 text-base font-semibold"
+              className="research-button min-h-11 w-full rounded-lg px-4 py-2.5 text-base font-medium"
             >
               关闭
             </button>
@@ -268,7 +268,7 @@ export function ProjectApplicationForm({
                         aria-pressed={isSelected}
                         onClick={() => setFormData({ ...formData, desired_role: option.value })}
                         className={cn(
-                          "min-h-10 rounded-full border px-3 py-1.5 text-sm font-semibold transition-all",
+                          "min-h-10 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
                           isSelected && "shadow-[0_8px_18px_rgba(15,23,42,0.12)]"
                         )}
                         style={getProjectRoleBadgeStyle(index, { selected: isSelected })}
@@ -463,14 +463,14 @@ export function ProjectApplicationForm({
                 type="button"
                 onClick={onClose}
                 disabled={isLoading}
-                className="research-button flex-1 rounded-full px-4 py-2 text-base font-medium"
+                className="research-button flex-1 rounded-lg px-4 py-2 text-base font-medium"
               >
                 {t('common.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isLoading}
-                className="research-button-primary flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="research-button-primary flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isLoading ? (
                   t('common.loading')

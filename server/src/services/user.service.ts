@@ -27,6 +27,7 @@ import {
 } from '../types/user.types.js';
 import { TokenService } from './token.service.js';
 import { AuthService } from './auth.service.js';
+import { EmailService } from './email.service.js';
 import { ActivityAnalyticsService } from './activity-analytics.service.js';
 import { logger } from '../utils/logger.js';
 import { createSwrCache } from '../utils/swr-cache.js';
@@ -235,8 +236,24 @@ export class UserService {
     userId: string,
     input: UpdateProfileInput
   ): Promise<UserProfile> {
+    const { currentPassword, ...updates } = input;
     const previous = await UserModel.findById(userId);
-    const profile = await UserModel.updateProfile(userId, input);
+    if (!previous) {
+      throw new AuthError('USER_NOT_FOUND', '用户未找到', 404);
+    }
+
+    // Replacing a bound address is an account-takeover path (new email →
+    // password reset), so a hijacked session alone must not be enough.
+    // First-time binding stays password-free for the profile completion flow.
+    // 替换已绑定邮箱可被用于接管账号（改邮箱→重置密码），必须验证当前密码；首次绑定不要求
+    const previousEmail = previous.email?.trim() || null;
+    const replacesBoundEmail =
+      updates.email !== undefined && previousEmail !== null && updates.email !== previousEmail;
+    if (replacesBoundEmail) {
+      await this.assertCurrentPassword(previous.username, currentPassword);
+    }
+
+    const profile = await UserModel.updateProfile(userId, updates);
     if (!profile) {
       throw new AuthError('USER_NOT_FOUND', '用户未找到', 404);
     }
@@ -244,11 +261,35 @@ export class UserService {
     // A changed address needs its own verification link; failures are logged,
     // never surfaced — the profile update itself already succeeded.
     // 邮箱变更后需要重新验证；发送失败只记录日志，不影响资料更新结果
-    if (profile.email && profile.email !== previous?.email) {
+    if (profile.email && profile.email !== previous.email) {
       await AuthService.sendEmailVerification(profile.id, profile.username, profile.email);
+      if (previousEmail) {
+        await EmailService.sendEmailChangedNotice(previousEmail, profile.username, profile.email);
+      }
+      logger.info(`Email changed for user: ${userId}`);
     }
 
     return profile;
+  }
+
+  private static async assertCurrentPassword(
+    username: string,
+    currentPassword: string | undefined
+  ): Promise<void> {
+    if (!currentPassword) {
+      throw new AuthError('CURRENT_PASSWORD_REQUIRED', '修改邮箱需要输入当前密码', 400);
+    }
+
+    const user = await UserModel.findByUsername(username);
+    if (!user) {
+      throw new AuthError('USER_NOT_FOUND', '用户未找到', 404);
+    }
+
+    // 403 rather than 401: the client treats 401 as an expired session and refreshes.
+    // 用 403 而非 401：前端会把 401 当作登录过期去刷新令牌
+    if (!(await UserModel.verifyPassword(user, currentPassword))) {
+      throw new AuthError('INVALID_CREDENTIALS', '当前密码错误', 403);
+    }
   }
 
   /**

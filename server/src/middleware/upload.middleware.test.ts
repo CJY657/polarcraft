@@ -17,10 +17,12 @@ let server: Server;
 let uploadRoot: string;
 let baseUrl: string;
 
+const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
+
 function sendMultipart(
   filename: string,
   mimeType: string,
-  contents = 'test contents',
+  contents: string | Buffer = 'test contents',
   route = '/upload',
   unitId = 'evidence-test',
 ) {
@@ -76,9 +78,10 @@ beforeAll(async () => {
   process.env.UPLOAD_DIR = path.join(uploadRoot, 'courses');
   vi.resetModules();
 
-  const { createUploadMiddleware } = await import('./upload.middleware.js');
+  const { createUploadMiddleware, validateUploadedImageContent } = await import('./upload.middleware.js');
   const app = express();
   const upload = createUploadMiddleware('pdf');
+  const imageUpload = createUploadMiddleware('image');
   const feedbackUpload = createUploadMiddleware('image', {
     storageScope: 'feedback',
     maxFileSize: 10,
@@ -110,6 +113,24 @@ beforeAll(async () => {
         size: file.size,
       } satisfies UploadResponse);
     });
+  });
+
+  app.post('/image-upload', (req, res, next) => {
+    imageUpload.single('file')(req, res, (error) => {
+      if (error) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
+      void validateUploadedImageContent(req, res, next);
+    });
+  }, (req, res) => {
+    const file = req.file as Express.Multer.File;
+    res.status(201).json({
+      originalName: file.originalname,
+      filename: file.filename,
+      path: file.path,
+      size: file.size,
+    } satisfies UploadResponse);
   });
 
   app.post('/feedback-upload', (req, res) => {
@@ -217,5 +238,38 @@ describe('createUploadMiddleware multipart filename parsing', () => {
 
     expect(oversized.status).toBe(400);
     expect(oversized.body.error).toContain('File too large');
+  });
+});
+
+describe('default image uploads', () => {
+  it('rejects HTML and SVG payloads that claim an image MIME type', async () => {
+    const html = await sendMultipart('payload.html', 'image/png', '<script>alert(1)</script>', '/image-upload');
+    const svg = await sendMultipart('payload.svg', 'image/png', '<svg onload="alert(1)"/>', '/image-upload');
+
+    expect(html.status).toBe(400);
+    expect(html.body.error).toContain('Invalid file type');
+    expect(svg.status).toBe(400);
+    expect(svg.body.error).toContain('Invalid file type');
+  });
+
+  it('accepts a real image, including an extensionless blob stored under a safe extension', async () => {
+    const named = await sendMultipart('cover.png', 'image/png', PNG_BYTES, '/image-upload');
+    const blob = await sendMultipart('blob', 'image/png', PNG_BYTES, '/image-upload');
+
+    expect(named.status).toBe(201);
+    expect(named.body.filename).toMatch(/^[a-f0-9-]+\.png$/);
+    expect(blob.status).toBe(201);
+    expect(blob.body.filename).toMatch(/^[a-f0-9-]+\.jpg$/);
+  });
+
+  it('deletes and rejects a file with an image extension but non-image bytes', async () => {
+    const dir = path.join(uploadRoot, 'courses', 'evidence-test', 'image');
+    const before = fs.existsSync(dir) ? fs.readdirSync(dir).length : 0;
+
+    const fake = await sendMultipart('cover.png', 'image/png', '<!doctype html><script>alert(1)</script>', '/image-upload');
+
+    expect(fake.status).toBe(400);
+    expect(fake.body.error.code).toBe('INVALID_IMAGE_CONTENT');
+    expect(fs.readdirSync(dir).length).toBe(before);
   });
 });

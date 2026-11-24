@@ -70,17 +70,17 @@ export function RemoveMemberDialog({
           <button
             onClick={onCancel}
             disabled={isRemoving}
-            className="research-button rounded-full px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             取消
           </button>
           <button
             onClick={onConfirm}
             disabled={isRemoving}
-            className="research-button-danger inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button-danger inline-flex items-center gap-2 rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isRemoving && <Loader2 className="w-4 h-4 animate-spin" />}
-            {isRemoving ? "处理中..." : "确认"}
+            {isRemoving ? "处理中…" : "确认"}
           </button>
         </div>
       </div>

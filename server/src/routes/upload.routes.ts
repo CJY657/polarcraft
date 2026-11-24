@@ -10,6 +10,7 @@ import { requireAdmin } from '../middleware/rbac.middleware.js';
 import {
   createUploadMiddleware,
   handleUploadError,
+  validateUploadedImageContent,
 } from '../middleware/upload.middleware.js';
 import { FileCategory } from '../config/upload.config.js';
 import { logger } from '../utils/logger.js';
@@ -58,7 +59,7 @@ router.post(
         handleUploadError(err, req, res, next);
         return;
       }
-      next();
+      void validateUploadedImageContent(req, res, next);
     });
   },
   UploadController.uploadFile

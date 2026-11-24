@@ -60,6 +60,8 @@ export interface UpdateProfileInput {
   email?: string;
   avatar_url?: string;
   user_type?: UserType;
+  /** Required when replacing an already bound email / 更换已绑定邮箱时必填 */
+  currentPassword?: string;
 }
 
 /** Sessions response / 会话响应 */
@@ -210,6 +212,7 @@ export type AuthErrorCode =
   | 'USER_INACTIVE'
   | 'EMAIL_NOT_VERIFIED'
   | 'EMAIL_MISSING'
+  | 'CURRENT_PASSWORD_REQUIRED'
   | 'UNAUTHORIZED'
   | 'FORBIDDEN'
   | 'RATE_LIMIT_EXCEEDED'

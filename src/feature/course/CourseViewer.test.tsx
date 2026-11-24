@@ -864,7 +864,7 @@ describe("CourseViewer hierarchical workspace", () => {
     expect(screen.getByRole("heading", { name: "第二课件" })).toBeTruthy();
   });
 
-  it("selects another experiment from the hierarchy", async () => {
+it("selects another experiment from the hierarchy", async () => {
     const onSelectExperiment = vi.fn();
 
     render(
@@ -881,7 +881,84 @@ describe("CourseViewer hierarchical workspace", () => {
       expect(screen.getByTestId("curriculum-tree")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /下一个实验/ }));
+    const tree = screen.getByTestId("curriculum-tree");
+    fireEvent.click(within(tree).getByRole("button", { name: /下一个实验/ }));
     expect(onSelectExperiment).toHaveBeenCalledWith("course-next");
+  });
+
+  it("renders previous/next navigation and toggles completion in the lesson footer", async () => {
+    const onSelectExperiment = vi.fn();
+    const onToggleComplete = vi.fn();
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <CourseViewer
+          course={twoDeckFixture}
+          theme="light"
+          navigation={createNavigation({
+            onSelectExperiment,
+            progress: {
+              statuses: {
+                "course-media": "in_progress",
+                "course-next": "not_started",
+              },
+              onToggleComplete,
+            },
+          })}
+        />
+      </MemoryRouter>
+    );
+
+    const footer = await screen.findByTestId("experiment-lesson-footer");
+    expect(footer.textContent).toContain("第 1 / 2 个实验");
+
+    const prevButton = screen.getByTestId("experiment-prev-button") as HTMLButtonElement;
+    const nextButton = screen.getByTestId("experiment-next-button") as HTMLButtonElement;
+    const completeButton = screen.getByTestId("experiment-complete-toggle");
+
+    expect(prevButton.disabled).toBe(true);
+    expect(prevButton.textContent).toContain("已是第一个实验");
+    expect(nextButton.disabled).toBe(false);
+    expect(completeButton.getAttribute("aria-pressed")).toBe("false");
+    expect(completeButton.textContent).toContain("标记为已完成");
+
+    fireEvent.click(completeButton);
+    expect(onToggleComplete).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(nextButton);
+    expect(onSelectExperiment).toHaveBeenCalledWith("course-next");
+
+    // 切换为已完成并处于最后一个应用条目时，显示应用术语与已完成状态
+    rerender(
+      <MemoryRouter>
+        <CourseViewer
+          course={{ ...twoDeckFixture, id: "course-next" }}
+          theme="light"
+          navigation={createNavigation({
+            activeExperimentId: "course-next",
+            contentKind: "application",
+            onSelectExperiment,
+            progress: {
+              statuses: {
+                "course-media": "completed",
+                "course-next": "completed",
+              },
+              onToggleComplete,
+            },
+          })}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId("experiment-complete-toggle").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(screen.getByTestId("experiment-complete-toggle").textContent).toContain("已完成");
+    expect((screen.getByTestId("experiment-prev-button") as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    expect(screen.getByTestId("experiment-prev-button").textContent).toContain("上一个应用");
+    expect((screen.getByTestId("experiment-next-button") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("experiment-next-button").textContent).toContain("已是最后一个应用");
   });
 });

@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 
 import { PersistentHeader } from "@/components/shared/PersistentHeader";
-import { AuthThemeSwitcher } from "@/components/ui/AuthThemeSwitcher";
 import { useTheme } from "@/contexts/ThemeContext";
 
 // 判断是否为移动设备的自定义 Hook
@@ -26,7 +25,6 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 
 import { OPTICS_BOOK_CHAPTERS } from "@/feature/demos/opticsBook";
-import { ColorStateDemo } from "@/feature/demos/unit1/ColorStateDemo";
 import { VisuPhyPolarizationEmbed } from "@/feature/demos/unit1/VisuPhyPolarizationEmbed";
 
 // Unit 1 Demo components
@@ -44,14 +42,6 @@ interface DemoItem {
 const DEMOS: DemoItem[] = [
   // 单元1 - 各向异性介质中的偏振演化
   //
-  {
-    id: "color-state",
-    titleKey: "demos.theorySimulation.units.unit1.demos.colorState.title",
-    unit: 1,
-    component: ColorStateDemo,
-    descriptionKey: "demos.theorySimulation.units.unit1.demos.colorState.description",
-    visualType: "2D",
-  },
   {
     id: "visuphy-polarization",
     titleKey: "demos.theorySimulation.units.unit1.demos.visuphyPolarization.title",
@@ -270,8 +260,6 @@ export function DemosPage() {
         compact={isViewingDemo}
         showBreadcrumb={false}
         className="sticky top-0 z-50"
-        showSettings={false}
-        rightContent={<AuthThemeSwitcher compact />}
       />
 
       <div className={cn(
@@ -297,7 +285,7 @@ export function DemosPage() {
               <div className="mx-auto mb-8 max-w-4xl text-center">
                 <span className="clay-caption">Computational Simulation</span>
                 <h1 className="clay-display-lg mt-3">
-                  {t("demos.theorySimulation.title", "计算与模拟")}
+                  {t("demos.theorySimulation.title", "计算模拟")}
                 </h1>
                 <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-clay-body sm:text-lg">
                   {t("demos.theorySimulation.description", "光学基础、偏振、旋光与散射的交互演示")}
@@ -316,7 +304,7 @@ export function DemosPage() {
                       一束光的两种旅程
                     </h3>
                     <p className="mt-4 max-w-md text-base leading-7 text-[#4e554e]">
-                      从电磁波与偏振出发，转动冰洲石、放入检偏片，在七个跨页中探索光的两种旅程。
+                      从电磁波与偏振态出发，亲手旋转冰洲石、置入检偏片观察双折射，再借量糖计探究糖液的旋光色散——在八讲立体书页间，追寻光的两条旅程。
                     </p>
                     <span className="mt-6 inline-flex items-center gap-2 text-sm font-bold">
                       翻开实验书

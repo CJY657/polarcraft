@@ -10,6 +10,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { cn } from '@/utils/classNames';
 import { Dialog } from '@/components/ui/dialog';
 import { authApi, type UserProfile, type UserType } from '@/lib/auth.service';
+import { preparePasswordForLogin } from '@/lib/password.util';
 
 interface ProfileEditDialogProps {
   isOpen: boolean;
@@ -44,6 +45,12 @@ export function ProfileEditDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [verificationNotice, setVerificationNotice] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+
+  // Replacing a bound email needs the current password; first-time binding does not.
+  const boundEmail = user?.email?.trim() || '';
+  const nextEmail = formData.email.trim();
+  const replacesBoundEmail = boundEmail !== '' && nextEmail !== '' && nextEmail !== boundEmail;
 
   const handleResendVerification = async () => {
     setIsResending(true);
@@ -69,6 +76,7 @@ export function ProfileEditDialog({
       });
       setError('');
       setVerificationNotice('');
+      setCurrentPassword('');
     }
   }, [isOpen, user]);
 
@@ -105,14 +113,27 @@ export function ProfileEditDialog({
       return;
     }
 
+    if (replacesBoundEmail && !currentPassword) {
+      setError('修改邮箱需要输入当前密码');
+      return;
+    }
+
     setIsLoading(true);
     try {
+      let hashedCurrentPassword: string | undefined;
+      if (replacesBoundEmail && user) {
+        // The salt belongs to the stored username, not a username edited in this form.
+        const { salt } = await authApi.getUserSalt(user.username);
+        hashedCurrentPassword = await preparePasswordForLogin(currentPassword, salt);
+      }
+
       await authApi.updateProfile({
         username: formData.username.trim(),
         real_name: formData.realName.trim(),
         show_real_name_publicly: formData.showRealNamePublicly,
         email: formData.email.trim() || undefined,
         user_type: formData.userType,
+        ...(hashedCurrentPassword ? { currentPassword: hashedCurrentPassword } : {}),
       });
       onSuccess();
       onClose();
@@ -313,6 +334,37 @@ export function ProfileEditDialog({
               </div>
             )}
           </div>
+
+          {replacesBoundEmail && (
+            <div>
+              <label
+                htmlFor="profile-current-password"
+                className={cn(
+                  'block text-sm font-medium mb-1.5',
+                  theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+                )}
+              >
+                当前密码 *
+              </label>
+              <input
+                id="profile-current-password"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => {
+                  setCurrentPassword(e.target.value);
+                  setError('');
+                }}
+                placeholder="修改邮箱需要验证当前密码"
+                className={cn(
+                  'w-full px-3 py-2 rounded-lg border transition-colors',
+                  theme === 'dark'
+                    ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400 focus:border-blue-500'
+                    : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'
+                )}
+              />
+            </div>
+          )}
 
           {/* Error */}
           {error && (

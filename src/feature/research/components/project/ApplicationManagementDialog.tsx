@@ -94,10 +94,10 @@ export function ApplicationManagementDialog({
 
   const getStatusBadge = (status: string) => {
     const styles: Record<string, string> = {
-      pending: 'research-tint-ochre',
-      approved: 'research-tint-mint',
-      rejected: 'research-tint-pink',
-      withdrawn: 'research-chip',
+      pending: 'var(--research-accent)',
+      approved: 'var(--research-positive)',
+      rejected: 'var(--color-destructive)',
+      withdrawn: 'var(--research-muted)',
     };
     return styles[status] || styles.pending;
   };
@@ -124,7 +124,7 @@ export function ApplicationManagementDialog({
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} containerClassName="items-end sm:items-center">
-      <div className={cn(RESEARCH_DIALOG_PANEL, "flex max-h-[min(92dvh,90vh)] flex-col rounded-t-[1.25rem] sm:rounded-xl")}>
+      <div className={cn(RESEARCH_DIALOG_PANEL, "flex max-h-[min(92dvh,90vh)] flex-col rounded-t-2xl sm:rounded-xl")}>
         {/* Header */}
         <ResearchDialogHead
           title={t('project.application.title')}
@@ -268,10 +268,12 @@ function ApplicationCard({
         </div>
 
         <div className="flex items-center gap-3">
-          <span className={cn(
-            "rounded-full border px-2 py-1 text-sm font-medium",
-            getStatusBadge(application.status)
-          )}>
+          <span className="research-status">
+            <span
+              className="research-status-dot"
+              style={{ background: getStatusBadge(application.status) }}
+              aria-hidden="true"
+            />
             {getStatusText(application.status)}
           </span>
           {expanded ? (
@@ -375,7 +377,7 @@ function ApplicationCard({
                     onApprove();
                   }}
                   disabled={isProcessing}
-                  className="research-button-primary flex flex-1 items-center justify-center gap-1 rounded-full px-3 py-2 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="research-button-primary flex flex-1 items-center justify-center gap-1 rounded-lg px-3 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Check className="w-4 h-4" />
                   通过为 {desiredRole} 成员
@@ -386,7 +388,7 @@ function ApplicationCard({
                     setIsRejecting(true);
                   }}
                   disabled={isProcessing}
-                  className="research-button-danger flex flex-1 items-center justify-center gap-1 rounded-full px-3 py-2 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="research-button-danger flex flex-1 items-center justify-center gap-1 rounded-lg px-3 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <X className="w-4 h-4" />
                   {t('profile.application.rejected')}
@@ -419,7 +421,7 @@ function ApplicationCard({
                       setIsRejecting(false);
                     }}
                     disabled={isProcessing}
-                    className="research-button rounded-full px-3 py-1.5 text-base font-medium"
+                    className="research-button rounded-lg px-3 py-1.5 text-base font-medium"
                   >
                     取消
                   </button>
@@ -429,7 +431,7 @@ function ApplicationCard({
                       onReject?.(rejectNotes);
                     }}
                     disabled={isProcessing}
-                    className="research-button-danger rounded-full px-3 py-1.5 text-base font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    className="research-button-danger rounded-lg px-3 py-1.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isProcessing ? '处理中…' : '拒绝申请'}
                   </button>

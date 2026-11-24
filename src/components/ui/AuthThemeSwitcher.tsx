@@ -22,14 +22,14 @@ export function AuthThemeSwitcher({ className, compact = false }: AuthThemeSwitc
   const fetchUnreadCount = useNotificationStore((state) => state.fetchUnreadCount)
 
   const ghostButtonClass = cn(
-    'glass-button inline-flex items-center justify-center rounded-full text-sm font-medium',
-    compact ? 'px-3 py-2' : 'px-4 py-2',
-    'text-[var(--text-secondary)] hover:text-[var(--paper-link)]'
+    'glass-button inline-flex items-center justify-center rounded-full text-sm font-medium whitespace-nowrap',
+    compact ? 'px-3 py-1.5' : 'px-4 py-2',
+    'text-[var(--paper-foreground)] hover:text-[var(--paper-link)]'
   )
 
   const solidButtonClass = cn(
-    'glass-button glass-button-primary inline-flex items-center justify-center rounded-full text-sm font-semibold',
-    compact ? 'px-3 py-2' : 'px-4 py-2',
+    'glass-button glass-button-primary items-center justify-center rounded-full text-sm font-semibold whitespace-nowrap',
+    compact ? 'hidden px-3.5 py-1.5 sm:inline-flex' : 'inline-flex px-4 py-2',
     'text-white'
   )
 
@@ -56,7 +56,7 @@ export function AuthThemeSwitcher({ className, compact = false }: AuthThemeSwitc
 
   if (compact) {
     return (
-      <div className={cn('flex items-center gap-1', className)}>
+      <div className={cn('flex items-center gap-1.5', className)}>
         {/* Auth buttons or user menu (compact) */}
         {isAuthenticated ? (
           <>
@@ -71,12 +71,14 @@ export function AuthThemeSwitcher({ className, compact = false }: AuthThemeSwitc
           isSystemHealthy ? (
             <>
               <button
+                type="button"
                 onClick={() => openDialog('login')}
                 className={ghostButtonClass}
               >
                 {t('auth.login', '登录')}
               </button>
               <button
+                type="button"
                 onClick={() => openDialog('register')}
                 className={solidButtonClass}
               >
@@ -105,12 +107,14 @@ export function AuthThemeSwitcher({ className, compact = false }: AuthThemeSwitc
         isSystemHealthy ? (
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => openDialog('login')}
               className={ghostButtonClass}
             >
               {t('auth.login', '登录')}
             </button>
             <button
+              type="button"
               onClick={() => openDialog('register')}
               className={solidButtonClass}
             >

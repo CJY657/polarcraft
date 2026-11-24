@@ -9,11 +9,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
-  CheckCircle2,
   ChevronDown,
   ClipboardCheck,
   Loader2,
-  PenLine,
   RefreshCw,
   Send,
   Trash2,
@@ -55,15 +53,12 @@ interface ProjectPeerReviewSectionProps {
 function VerdictChip({ verdict }: { verdict: ProjectReviewVerdict }) {
   const isApprove = verdict === 'approve';
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold',
-        isApprove
-          ? 'research-tint-mint'
-          : 'research-tint-ochre text-[color-mix(in_srgb,var(--clay-ochre)_72%,var(--paper-foreground))]'
-      )}
-    >
-      {isApprove ? <CheckCircle2 className="h-4 w-4" /> : <PenLine className="h-4 w-4" />}
+    <span className="research-status">
+      <span
+        className="research-status-dot"
+        style={{ background: isApprove ? 'var(--research-positive)' : 'var(--clay-ochre)' }}
+        aria-hidden="true"
+      />
       {isApprove ? '建议通过' : '建议修改'}
     </span>
   );
@@ -189,15 +184,15 @@ export function ProjectPeerReviewSection({
       title="同伴评审"
       actions={
         isReviewPending && (
-          <div className="research-panel-soft flex min-w-[11rem] flex-col gap-2 rounded-md px-3.5 py-2.5">
+          <div className="research-panel-soft flex min-w-44 flex-col gap-2 rounded-lg px-4 py-3">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--research-muted)]">
+              <span className="text-sm text-[var(--research-muted)]">
                 评审进度
               </span>
               <span
                 className={cn(
-                  'text-base font-bold tabular-nums',
-                  quorumMet ? 'text-[color-mix(in_srgb,var(--clay-teal)_72%,var(--paper-foreground))]' : 'text-[var(--paper-foreground)]'
+                  'text-base font-semibold tabular-nums',
+                  quorumMet ? 'text-[var(--research-positive)]' : 'text-[var(--paper-foreground)]'
                 )}
               >
                 {Math.min(receivedCount, PROJECT_REVIEW_QUORUM)} / {PROJECT_REVIEW_QUORUM}
@@ -209,13 +204,13 @@ export function ProjectPeerReviewSection({
                   key={slot}
                   className={cn(
                     'h-2 flex-1 rounded-full transition-colors',
-                    slot < receivedCount ? 'bg-[var(--paper-accent)]' : 'bg-[var(--research-chip)]'
+                    slot < receivedCount ? 'bg-[var(--research-ink)]' : 'bg-[var(--research-chip)]'
                   )}
                 />
               ))}
             </div>
             {quorumMet && (
-              <p className="text-sm leading-5 text-[color-mix(in_srgb,var(--clay-teal)_72%,var(--paper-foreground))]">
+              <p className="text-sm leading-5 text-[var(--research-positive)]">
                 已达标，组长可推进到「已展示」
               </p>
             )}
@@ -225,9 +220,9 @@ export function ProjectPeerReviewSection({
     >
 
       {reviewCriteria?.trim() && (
-        <details className="group research-panel-soft mb-4 rounded-2xl px-4 py-3">
+        <details className="group research-panel-soft mb-4 rounded-xl px-4 py-3">
           <summary className="flex cursor-pointer select-none list-none items-center gap-2 text-lg font-semibold text-[var(--paper-foreground)] [&::-webkit-details-marker]:hidden">
-            <ClipboardCheck className="h-5 w-5 shrink-0 text-[var(--paper-link)]" />
+            <ClipboardCheck className="h-5 w-5 shrink-0 text-[var(--research-muted)]" />
             评审标准
             <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-[var(--research-muted)] transition-transform group-open:rotate-180" />
           </summary>
@@ -238,15 +233,15 @@ export function ProjectPeerReviewSection({
       )}
 
       {usePublicEndpoint && isReviewPending && (
-        <div className="research-panel-soft mb-4 flex items-center gap-3 rounded-2xl px-4 py-3">
-          <AlertCircle className="h-4 w-4 shrink-0 text-[var(--paper-link)]" />
+        <div className="research-panel-soft mb-4 flex items-center gap-3 rounded-xl px-4 py-3">
+          <AlertCircle className="h-4 w-4 shrink-0 text-[var(--research-muted)]" />
           <p className="text-base text-[var(--research-muted)]">登录后即可提交同伴评审。</p>
         </div>
       )}
 
       {!usePublicEndpoint && isActiveMember && isReviewPending && (
-        <div className="research-panel-soft mb-4 flex items-center gap-3 rounded-2xl px-4 py-3">
-          <AlertCircle className="h-4 w-4 shrink-0 text-[var(--paper-link)]" />
+        <div className="research-panel-soft mb-4 flex items-center gap-3 rounded-xl px-4 py-3">
+          <AlertCircle className="h-4 w-4 shrink-0 text-[var(--research-muted)]" />
           <p className="text-base text-[var(--research-muted)]">
             同伴评审由课题组外的同学提交，成员在这里查看结果。
           </p>
@@ -254,7 +249,7 @@ export function ProjectPeerReviewSection({
       )}
 
       {canSubmitReview && (
-        <div className="research-panel-soft mb-5 rounded-2xl p-4">
+        <div className="research-panel-soft mb-5 rounded-xl p-4">
           <h3 className="text-lg font-semibold text-[var(--paper-foreground)]">
             {myReview ? '修改我的评审' : '提交我的评审'}
           </h3>
@@ -266,10 +261,10 @@ export function ProjectPeerReviewSection({
                 <label
                   key={option.value}
                   className={cn(
-                    'inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-base font-semibold transition',
+                    'inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-base font-medium transition-colors',
                     isSelected
-                      ? 'border-[var(--paper-accent)] bg-[var(--paper-accent)]/10 text-[var(--paper-foreground)]'
-                      : 'border-[var(--research-line)] bg-[var(--research-chip)] text-[var(--research-muted)] hover:border-[var(--paper-accent)]/45'
+                      ? 'border-[var(--research-edge)] bg-[var(--research-head)] text-[var(--paper-foreground)]'
+                      : 'border-[var(--research-line)] bg-[var(--research-chip)] text-[var(--research-muted)] hover:border-[var(--research-edge)]/45'
                   )}
                 >
                   <input
@@ -278,7 +273,7 @@ export function ProjectPeerReviewSection({
                     value={option.value}
                     checked={isSelected}
                     onChange={() => setVerdict(option.value)}
-                    className="h-4 w-4 shrink-0 accent-[var(--paper-accent)]"
+                    className="h-4 w-4 shrink-0 accent-[var(--research-ink)]"
                   />
                   {option.label}
                 </label>
@@ -294,12 +289,12 @@ export function ProjectPeerReviewSection({
               rows={4}
               maxLength={MAX_REVIEW_CONTENT_LENGTH}
               placeholder="写下课题做得好的地方、不足之处和具体的改进建议…"
-              className="research-input resize-y rounded-xl px-4 py-3 text-base leading-7"
+              className="research-input resize-y rounded-lg px-4 py-3 text-base leading-7"
             />
           </label>
 
           {formError && (
-            <div role="alert" className="research-error mt-3 rounded-2xl px-4 py-3 text-base">
+            <div role="alert" className="research-error mt-3 rounded-xl px-4 py-3 text-base">
               {formError}
             </div>
           )}
@@ -310,7 +305,7 @@ export function ProjectPeerReviewSection({
                 type="button"
                 onClick={() => setIsDeleteConfirmOpen(true)}
                 disabled={isSubmitting || isDeleting}
-                className="research-button inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-medium text-[var(--color-destructive)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="research-button inline-flex items-center gap-2 rounded-lg px-4 py-2 text-base font-medium text-[var(--color-destructive)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Trash2 className="h-4 w-4" />
                 删除我的评审
@@ -320,7 +315,7 @@ export function ProjectPeerReviewSection({
               type="button"
               onClick={() => void handleSubmit()}
               disabled={isSubmitting}
-              className="research-button research-button-primary inline-flex items-center gap-2 rounded-full px-5 py-2 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="research-button research-button-primary inline-flex items-center gap-2 rounded-lg px-5 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               {myReview ? '更新评审' : '提交评审'}
@@ -332,13 +327,13 @@ export function ProjectPeerReviewSection({
       {isLoading && (
         <div className="grid gap-3">
           {[0, 1].map((item) => (
-            <div key={item} className="research-panel-soft h-24 animate-pulse rounded-2xl" />
+            <div key={item} className="research-panel-soft h-24 animate-pulse rounded-xl" />
           ))}
         </div>
       )}
 
       {!isLoading && loadError && (
-        <div className="research-panel-soft rounded-2xl px-5 py-6">
+        <div className="research-panel-soft rounded-xl px-5 py-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <AlertCircle className="mt-0.5 h-5 w-5 text-[var(--color-destructive)]" />
@@ -350,9 +345,9 @@ export function ProjectPeerReviewSection({
             <button
               type="button"
               onClick={() => void loadReviews()}
-              className="research-button inline-flex items-center justify-center gap-2 self-start rounded-full px-4 py-2 text-base font-medium sm:self-auto"
+              className="research-button inline-flex items-center justify-center gap-2 self-start rounded-lg px-4 py-2 text-base font-medium sm:self-auto"
             >
-              <RefreshCw className="h-4 w-4 text-[var(--paper-link)]" />
+              <RefreshCw className="h-4 w-4 text-[var(--research-muted)]" />
               重试
             </button>
           </div>
@@ -360,8 +355,8 @@ export function ProjectPeerReviewSection({
       )}
 
       {!isLoading && !loadError && reviews.length === 0 && (
-        <div className="research-panel-soft rounded-2xl px-5 py-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--paper-link)]/10 text-[var(--paper-link)]">
+        <div className="research-panel-soft rounded-xl px-5 py-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--research-line)] bg-[var(--research-surface)] text-[var(--research-muted)]">
             <ClipboardCheck className="h-5 w-5" />
           </div>
           <p className="mt-4 text-lg font-semibold text-[var(--paper-foreground)]">还没有收到同伴评审</p>
@@ -387,17 +382,17 @@ export function ProjectPeerReviewSection({
             const isEdited = review.updated_at !== review.created_at;
 
             return (
-              <article key={review.id} className="research-panel-soft rounded-2xl p-4">
+              <article key={review.id} className="research-panel-soft rounded-xl p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--paper-accent)]/15 text-base font-semibold text-[var(--paper-link)]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--research-chip)] text-base font-semibold text-[var(--research-muted)]">
                       {getUserIdentityInitial({ username: review.reviewer_username }, '评')}
                     </div>
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-[var(--paper-foreground)]">
                         <span className="truncate">{reviewerName}</span>
                         {isMine && (
-                          <span className="research-chip rounded-full px-2 py-0.5 text-xs font-semibold">我的评审</span>
+                          <span className="research-chip rounded-md px-2 py-0.5 text-sm">我的评审</span>
                         )}
                       </p>
                       <p className="text-sm text-[var(--research-muted)]">

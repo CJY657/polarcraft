@@ -1,5 +1,5 @@
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, MessageSquare } from "lucide-react";
 import { cn } from "@/utils/classNames";
 import {
   researchApi,
@@ -113,14 +113,12 @@ export function ResearchAgentPanel({
           aria-label="打开 AI 研究顾问"
           onClick={() => setIsOpen(true)}
           className={cn(
-            "fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6",
-            "inline-flex items-center gap-2 rounded-full px-5 py-3",
-            "border-[1.5px] border-[var(--research-edge)]",
-            "bg-[var(--paper-accent)] text-base font-semibold text-[var(--paper-bg)]",
-            "shadow-[var(--research-lift)]",
-            "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--research-edge)]",
+            "research-button research-button-primary fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6",
+            "inline-flex h-11 items-center gap-2 rounded-lg px-4 text-base font-medium",
+            "shadow-[0_8px_20px_-12px_rgba(10,10,10,0.45)]",
           )}
         >
+          <MessageSquare className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           AI 研究顾问
         </button>
       ) : (
@@ -130,9 +128,9 @@ export function ResearchAgentPanel({
           className={cn(
             "fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6",
             "flex overflow-hidden rounded-xl",
-            "border-[1.5px] border-[var(--research-edge)]",
+            "border border-[color-mix(in_srgb,var(--paper-foreground)_28%,transparent)]",
             "bg-[var(--research-surface)] text-[var(--paper-foreground)]",
-            "shadow-[var(--research-lift)]",
+            "shadow-[0_16px_40px_-20px_rgba(10,10,10,0.4)]",
             "research-rise",
           )}
           style={{
@@ -159,7 +157,7 @@ export function ResearchAgentPanel({
                 aria-expanded={isOpen}
                 aria-label="收起 AI 研究顾问"
                 onClick={() => setIsOpen(false)}
-                className="research-button shrink-0 rounded-md px-2.5 py-1.5 text-sm font-semibold text-[var(--research-muted)]"
+                className="inline-flex h-8 shrink-0 items-center rounded-lg px-2.5 text-sm text-[var(--research-muted)] transition-colors duration-150 hover:bg-[var(--research-surface)] hover:text-[var(--paper-foreground)]"
               >
                 收起
               </button>
@@ -185,18 +183,18 @@ export function ResearchAgentPanel({
                     className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
                   >
                     {!isEnabled && (
-                      <div className="research-error rounded-md p-3 text-sm leading-6">
+                      <div className="research-error rounded-lg p-3 text-sm leading-6">
                         AI 顾问未配置，请在服务器环境变量中填写提供商地址、密钥和模型。
                       </div>
                     )}
 
                     {error && (
-                      <div role="alert" className="research-error rounded-md p-3 text-sm leading-6">{error}</div>
+                      <div role="alert" className="research-error rounded-lg p-3 text-sm leading-6">{error}</div>
                     )}
 
                     {messages.length === 0 && !isSending ? (
                       <p className="py-8 text-center text-sm text-[var(--research-muted)]">
-                        还没有顾问消息。
+                        还没有顾问消息
                       </p>
                     ) : (
                       <>
@@ -209,17 +207,17 @@ export function ResearchAgentPanel({
                                 "max-w-[86%] rounded-lg border p-3 text-sm",
                                 isAssistant
                                   ? "mr-auto border-[var(--research-line)] bg-[var(--research-head)] text-[var(--paper-foreground)]"
-                                  : "ml-auto border-[var(--research-edge)] bg-[var(--paper-accent)] text-[var(--paper-bg)]"
+                                  : "ml-auto border-[var(--research-edge)] bg-[var(--research-ink)] text-[var(--research-ink-fg)]"
                               )}
                             >
                               <div
                                 className={cn(
-                                  "mb-1.5 flex items-center justify-between gap-3 text-sm",
+                                  "mb-2 flex items-center justify-between gap-3 text-sm",
                                   isAssistant ? "text-[var(--research-muted)]" : "opacity-70"
                                 )}
                               >
                                 <span>{isAssistant ? "AI 顾问" : "你的即时提问"}</span>
-                                <time>{formatMessageTime(message.created_at)}</time>
+                                <time className="tabular-nums">{formatMessageTime(message.created_at)}</time>
                               </div>
                               {isAssistant ? (
                                 <MarkdownRenderer content={message.content} />
@@ -231,10 +229,10 @@ export function ResearchAgentPanel({
                         })}
                         {isSending && (
                           <article className="mr-auto max-w-[86%] rounded-lg border border-[var(--research-line)] bg-[var(--research-head)] p-3 text-sm">
-                            <div className="mb-1.5 text-sm text-[var(--research-muted)]">AI 顾问</div>
+                            <div className="mb-2 text-sm text-[var(--research-muted)]">AI 顾问</div>
                             <div className="inline-flex items-center gap-2 leading-6">
-                              <Loader2 className="h-4 w-4 animate-spin text-[var(--paper-accent)]" />
-                              <span className="text-[var(--research-muted)]">思考中...</span>
+                              <Loader2 className="h-4 w-4 animate-spin text-[var(--research-muted)]" strokeWidth={1.5} />
+                              <span className="text-[var(--research-muted)]">思考中…</span>
                             </div>
                           </article>
                         )}
@@ -258,21 +256,18 @@ export function ResearchAgentPanel({
                       disabled={!isEnabled || isSending}
                       maxLength={MAX_AGENT_MESSAGE_LENGTH}
                       rows={2}
-                      className="research-input min-h-11 flex-1 resize-none rounded-md px-3 py-2 text-sm leading-6 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="research-input min-h-11 flex-1 resize-none rounded-lg px-3 py-2 text-base leading-6 disabled:cursor-not-allowed disabled:opacity-50"
                       placeholder="输入研究问题、实验思路或需要总结的不确定性"
                     />
                     <button
                       type="submit"
                       disabled={!draft.trim() || !isEnabled || isSending}
                       className={cn(
-                        "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md px-4",
-                        "border-[1.5px] border-[var(--research-edge)]",
-                        "bg-[var(--paper-accent)] text-sm font-semibold text-[var(--paper-bg)]",
-                        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--research-edge)]",
-                        "disabled:cursor-not-allowed disabled:border-[var(--research-line)] disabled:bg-[var(--research-chip)] disabled:text-[var(--research-muted)]",
+                        "research-button research-button-primary inline-flex h-11 shrink-0 items-center gap-2 rounded-lg px-4 text-sm font-medium",
+                        "disabled:cursor-not-allowed disabled:border-[var(--research-line)] disabled:bg-[var(--research-chip)] disabled:text-[var(--research-muted)] disabled:shadow-none",
                       )}
                     >
-                      {isSending && <Loader2 className="h-4 w-4 animate-spin" />}
+                      {isSending && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
                       发送
                     </button>
                   </form>

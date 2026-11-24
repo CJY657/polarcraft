@@ -19,7 +19,7 @@ interface ProjectSettingsDialogProps {
 }
 
 const fieldLabelClass = 'mb-1.5 block text-base font-medium text-[var(--paper-foreground)]';
-const fieldInputClass = 'research-input w-full rounded-[1rem] px-4 py-2.5 text-base';
+const fieldInputClass = 'research-input w-full rounded-xl px-4 py-2.5 text-base';
 
 export function ProjectSettingsDialog({ isOpen, onClose, projectId, onSuccess }: ProjectSettingsDialogProps) {
   const { t } = useTranslation();
@@ -74,7 +74,7 @@ export function ProjectSettingsDialog({ isOpen, onClose, projectId, onSuccess }:
       onClose={onClose}
       containerClassName="research-project-detail items-end sm:items-center"
     >
-      <div className={cn(RESEARCH_DIALOG_PANEL, "max-h-[min(92dvh,90vh)] max-w-lg overflow-y-auto rounded-t-[1.25rem] p-6 sm:rounded-[1.5rem]")}>
+      <div className={cn(RESEARCH_DIALOG_PANEL, "max-h-[min(92dvh,90vh)] max-w-lg overflow-y-auto rounded-t-2xl p-6 sm:rounded-2xl")}>
         <ResearchDialogHead
           title={t('project.settings.title')}
           onClose={onClose}
@@ -84,7 +84,7 @@ export function ProjectSettingsDialog({ isOpen, onClose, projectId, onSuccess }:
         {/* Loading */}
         {isLoading ? (
           <div className="flex items-center justify-center py-10">
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--paper-accent)]" />
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--research-muted)]" />
           </div>
         ) : settings ? (
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -105,7 +105,7 @@ export function ProjectSettingsDialog({ isOpen, onClose, projectId, onSuccess }:
             </div>
 
             {/* Membership toggles */}
-            <div className="research-panel-soft grid gap-3 rounded-[1.25rem] p-4">
+            <div className="research-panel-soft grid gap-3 rounded-xl p-4">
               <label
                 htmlFor="require_approval"
                 className="flex cursor-pointer items-center gap-3 text-base text-[var(--paper-foreground)]"
@@ -115,7 +115,7 @@ export function ProjectSettingsDialog({ isOpen, onClose, projectId, onSuccess }:
                   id="require_approval"
                   checked={settings.require_approval}
                   onChange={(e) => setSettings({ ...settings, require_approval: e.target.checked })}
-                  className="h-4 w-4 rounded accent-[var(--paper-accent)]"
+                  className="h-4 w-4 rounded accent-[var(--research-ink)]"
                 />
                 {t('project.settings.requireApproval')}
               </label>
@@ -129,7 +129,7 @@ export function ProjectSettingsDialog({ isOpen, onClose, projectId, onSuccess }:
                   id="is_recruiting"
                   checked={settings.is_recruiting}
                   onChange={(e) => setSettings({ ...settings, is_recruiting: e.target.checked })}
-                  className="h-4 w-4 rounded accent-[var(--paper-accent)]"
+                  className="h-4 w-4 rounded accent-[var(--research-ink)]"
                 />
                 {t('project.settings.isRecruiting')}
               </label>
@@ -194,7 +194,7 @@ export function ProjectSettingsDialog({ isOpen, onClose, projectId, onSuccess }:
 
             {/* Error */}
             {error && (
-              <div className="research-error rounded-[1rem] px-4 py-3 text-base">
+              <div className="research-error rounded-xl px-4 py-3 text-base">
                 {error}
               </div>
             )}
@@ -205,14 +205,14 @@ export function ProjectSettingsDialog({ isOpen, onClose, projectId, onSuccess }:
                 type="button"
                 onClick={onClose}
                 disabled={isSaving}
-                className="research-button flex-1 rounded-full px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                className="research-button flex-1 rounded-lg px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {t('common.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={isSaving}
-                className="research-button research-button-primary flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="research-button research-button-primary flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSaving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

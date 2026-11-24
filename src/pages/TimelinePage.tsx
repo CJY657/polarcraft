@@ -336,7 +336,7 @@ export function TimelinePage() {
         moduleKey="courses"
         moduleName={isZh ? "历史时间线" : "Historical timeline"}
         variant="solid"
-        className="sticky top-0 z-40 bg-[#fffaf0]/90 backdrop-blur-md border-b border-[#e5e5e5]"
+        className="sticky top-0 z-40"
       />
 
       <main className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">

@@ -85,7 +85,7 @@ export default function UnitRedirectPage() {
           <Loader2 className="h-8 w-8 animate-spin text-[var(--paper-accent)]" />
           <div>
             <p className="text-sm font-semibold">
-              {isZh ? "正在进入实验内容" : "Opening experiment"}
+              {isZh ? "正在进入经典实验" : "Opening experiment"}
             </p>
             <p className={cn("mt-1 text-xs", theme === "dark" ? "text-slate-400" : "text-slate-500")}>
               {isZh ? "单元导览页已移除，系统将直接进入默认实验内容。" : "The unit overview has been removed. Redirecting to the default experiment."}
@@ -129,7 +129,7 @@ export default function UnitRedirectPage() {
             to="/experiments"
             className="inline-flex items-center justify-center rounded-full bg-[var(--paper-accent)] px-4 py-2 text-sm font-semibold text-slate-950"
           >
-            {isZh ? "返回实验总览" : "Back to experiments"}
+            {isZh ? "返回经典实验" : "Back to experiments"}
           </Link>
           <Link
             to="/units"
@@ -140,7 +140,7 @@ export default function UnitRedirectPage() {
                 : "border-slate-200 bg-slate-50 text-slate-700",
             )}
           >
-            {isZh ? "返回单元列表" : "Back to units"}
+            {isZh ? "返回实验单元" : "Back to units"}
           </Link>
         </div>
       </div>

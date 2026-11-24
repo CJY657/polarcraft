@@ -162,8 +162,8 @@ export function MeetingRatingDialog({
 
         {isLoading && (
           <div className="flex items-center justify-center gap-3 px-5 py-10 text-[var(--research-muted)]" role="status">
-            <Loader2 className="h-5 w-5 animate-spin text-[var(--paper-accent)]" />
-            <span className="text-base font-medium">正在加载互评数据...</span>
+            <Loader2 className="h-5 w-5 animate-spin text-[var(--research-muted)]" />
+            <span className="text-base font-medium">正在加载互评数据…</span>
           </div>
         )}
 
@@ -173,7 +173,7 @@ export function MeetingRatingDialog({
             <button
               type="button"
               onClick={() => void loadMyRatings()}
-              className="research-button inline-flex shrink-0 items-center justify-center self-start rounded-md px-4 py-2 text-base font-semibold sm:self-auto"
+              className="research-button inline-flex shrink-0 items-center justify-center self-start rounded-lg px-4 py-2 text-base font-medium sm:self-auto"
             >
               重试
             </button>
@@ -197,12 +197,12 @@ export function MeetingRatingDialog({
               return (
                 <li key={userId} className="grid gap-2.5 px-5 py-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-chip)] text-sm font-semibold text-[var(--research-muted)]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-chip)] text-sm font-medium text-[var(--research-muted)]">
                       {getUserIdentityInitial(member, '成')}
                     </span>
                     <span className="text-base font-semibold text-[var(--paper-foreground)]">{name}</span>
                     {savedRateeIds.has(userId) && (
-                      <span className="research-chip rounded-md px-2 py-0.5 text-xs font-semibold">已评</span>
+                      <span className="research-chip rounded-md px-2 py-0.5 text-xs font-medium">已评</span>
                     )}
                   </div>
 
@@ -245,14 +245,14 @@ export function MeetingRatingDialog({
                       placeholder="可选短评（200 字以内，匿名呈现）"
                       aria-label={`给 ${name} 的短评`}
                       disabled={isBusy}
-                      className="research-input min-w-0 flex-1 rounded-md px-3.5 py-2.5 text-base"
+                      className="research-input min-w-0 flex-1 rounded-lg px-4 py-2.5 text-base"
                     />
                     <button
                       type="button"
                       onClick={() => void handleSave(userId, name)}
                       disabled={isBusy || draft.score < 1}
                       aria-label={`保存对 ${name} 的互评`}
-                      className="research-button research-button-primary inline-flex shrink-0 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                      className="research-button research-button-primary inline-flex shrink-0 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                       {savedRateeIds.has(userId) ? '更新' : '保存'}
@@ -265,12 +265,12 @@ export function MeetingRatingDialog({
         )}
       </div>
 
-      <div className="border-t border-[var(--research-line)] bg-[var(--research-head)] px-5 py-3.5 text-right">
+      <div className="border-t border-[var(--research-line)] bg-[var(--research-head)] px-5 py-4 text-right">
         <button
           type="button"
           onClick={handleClose}
           disabled={isBusy}
-          className="research-button rounded-md px-4 py-2 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+          className="research-button rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
         >
           完成
         </button>

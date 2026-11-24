@@ -16,7 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  FileText,
   Maximize2,
 } from "lucide-react";
 import type { MediaResource, PdfHyperlink } from "@/data/courses";
@@ -51,6 +50,14 @@ const PDF_REFERENCE_OVERLAY_PADDING = 8;
 const EMPTY_HYPERLINKS: PdfHyperlink[] = [];
 const EMPTY_MEDIA_LIST: MediaResource[] = [];
 const MOBILE_PRESENTATION_MAX_WIDTH = 767;
+// 翻页控件可能压在页面内容上，用墨色底保证在任何页面配色上都可读
+const DECK_CONTROL_BUTTON_CLASS =
+  "inline-flex h-7 w-7 items-center justify-center rounded text-white transition-colors duration-150 ease-exp hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent";
+// 演示模式下翻页条放在页面正下方：h-9 加 12px 间距，缩放时先扣掉这段高度
+const DECK_CONTROLS_SPACE = 48;
+const DECK_CONTROLS_GAP = 12;
+const OVERLAY_BUTTON_CLASS =
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/70 text-white transition-colors duration-150 ease-exp hover:bg-black/85";
 
 function isMobilePresentationViewport() {
   return (
@@ -202,7 +209,6 @@ interface PdfViewerProps {
 
 function PdfViewer({
   url,
-  theme,
   presentationMode = false,
   hyperlinks = EMPTY_HYPERLINKS,
   mediaList = EMPTY_MEDIA_LIST,
@@ -266,7 +272,10 @@ function PdfViewer({
       if (usesPagedMode) {
         // 翻页模式：占满整个容器
         const scaleX = containerWidth / pageWidth;
-        const scaleY = containerHeight / pageHeight;
+        const availableHeight = presentationMode
+          ? Math.max(0, containerHeight - DECK_CONTROLS_SPACE)
+          : containerHeight;
+        const scaleY = availableHeight / pageHeight;
         newScale = Math.min(scaleX, scaleY);
       } else {
         // 竖屏模式：占满容器宽度
@@ -282,7 +291,7 @@ function PdfViewer({
     resizeObserver.observe(wrapperRef.current);
 
     return () => resizeObserver.disconnect();
-  }, [pageDimensions, usesPagedMode]);
+  }, [pageDimensions, presentationMode, usesPagedMode]);
 
   // 获取页面尺寸
   const onPageLoadSuccess = useCallback((page: PDFPageProxy) => {
@@ -533,13 +542,8 @@ function PdfViewer({
 
   if (error) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-slate-900">
-        <div className="text-center p-8">
-          <FileText className="mx-auto mb-4 h-16 w-16 text-red-500" />
-          <p className={`mb-4 ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-            Failed to load PDF
-          </p>
-        </div>
+      <div className="flex h-full w-full items-center justify-center rounded-xl bg-exp-raised p-8 text-center">
+        <p className="text-sm text-exp-body">PDF 加载失败</p>
       </div>
     );
   }
@@ -552,42 +556,34 @@ function PdfViewer({
       <style>
         {`
           .pdf-course-hotspot {
-            transform: translateY(0) scale(1);
+            border: 1.5px solid transparent;
+            background-color: transparent;
             transition:
-              transform 200ms ease,
-              box-shadow 200ms ease,
-              border-color 200ms ease,
-              background-color 200ms ease,
-              opacity 200ms ease;
+              border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
           }
 
           .pdf-course-hotspot:hover,
           .pdf-course-hotspot:focus-visible,
           .pdf-course-hotspot-active {
-            transform: translateY(-6px) scale(1.02);
+            border-color: rgba(10, 10, 10, 0.72);
+            background-color: rgba(10, 10, 10, 0.04);
           }
 
-          .pdf-course-hotspot-active {
-            animation: hotspot-pulse 2s infinite ease-in-out;
-          }
-
-          @keyframes hotspot-pulse {
-            0%, 100% {
-              box-shadow: 0 12px 32px rgba(34, 211, 238, 0.2);
-            }
-            50% {
-              box-shadow: 0 16px 40px rgba(34, 211, 238, 0.35);
-            }
+          .pdf-course-hotspot:focus-visible {
+            outline: none;
           }
 
           .pdf-course-hotspot-dot {
-            transition: transform 200ms ease, opacity 200ms ease;
+            background: #0a0a0a;
+            box-shadow: 0 0 0 2px #ffffff;
+            opacity: 0;
+            transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
           }
 
           .pdf-course-hotspot:hover .pdf-course-hotspot-dot,
           .pdf-course-hotspot:focus-visible .pdf-course-hotspot-dot,
           .pdf-course-hotspot-active .pdf-course-hotspot-dot {
-            transform: translateY(-2px) scale(1.18);
             opacity: 1;
           }
         `}
@@ -595,13 +591,9 @@ function PdfViewer({
 
       {/* 加载状态 */}
       {isLoading && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900">
-          <div className="text-center">
-            <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-amber-500" />
-            <p className={`text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
-              Loading PDF...
-            </p>
-          </div>
+        <div className="absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-xl bg-exp-raised text-[13px] text-exp-muted">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          正在加载 PDF
         </div>
       )}
 
@@ -623,7 +615,11 @@ function PdfViewer({
           {usesPagedMode ? (
             // 翻页模式：预渲染所有页面，只显示当前页
             numPages > 0 && (
-              <div className="h-full w-full relative flex items-center justify-center">
+              <div
+                className={`relative flex h-full w-full justify-center ${
+                  presentationMode ? "items-start" : "items-center"
+                }`}
+              >
                 {Array.from({ length: numPages }, (_, index) => (
                   <div
                     key={index}
@@ -637,7 +633,13 @@ function PdfViewer({
                       display: index + 1 === currentPage ? "flex" : "none",
                     }}
                   >
-                    <div className="relative">
+                    <div
+                      className={
+                        presentationMode
+                          ? "relative overflow-hidden rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-exp-line-strong"
+                          : "relative"
+                      }
+                    >
                       <Page
                         key={`page-${index + 1}-${scale.toFixed(2)}`}
                         pageNumber={index + 1}
@@ -664,16 +666,9 @@ function PdfViewer({
                                 }}
                               >
                                 <button
-                                  className={`pdf-course-hotspot group relative h-full w-full overflow-hidden rounded-2xl border pointer-events-auto transition-all ${
-                                    hyperlink.targetMediaId === activeMediaId
-                                      ? `pdf-course-hotspot-active ${
-                                          theme === "dark"
-                                            ? "border-cyan-300 bg-cyan-400/25 shadow-[0_12px_32px_rgba(34,211,238,0.3)]"
-                                            : "border-cyan-500 bg-cyan-400/20 shadow-[0_12px_32px_rgba(14,165,233,0.25)]"
-                                        }`
-                                      : theme === "dark"
-                                        ? "border-transparent bg-transparent shadow-none hover:border-cyan-100/85 hover:bg-cyan-300/18 hover:shadow-[0_20px_48px_rgba(34,211,238,0.24)] focus-visible:border-cyan-100/85 focus-visible:bg-cyan-300/18 focus-visible:shadow-[0_20px_48px_rgba(34,211,238,0.24)]"
-                                        : "border-transparent bg-transparent shadow-none hover:border-cyan-500/80 hover:bg-cyan-400/18 hover:shadow-[0_18px_42px_rgba(14,165,233,0.2)] focus-visible:border-cyan-500/80 focus-visible:bg-cyan-400/18 focus-visible:shadow-[0_18px_42px_rgba(14,165,233,0.2)]"
+                                  type="button"
+                                  className={`pdf-course-hotspot relative h-full w-full overflow-hidden rounded-lg pointer-events-auto ${
+                                    hyperlink.targetMediaId === activeMediaId ? "pdf-course-hotspot-active" : ""
                                   }`}
                                   onClick={(event) => {
                                     event.stopPropagation();
@@ -681,18 +676,7 @@ function PdfViewer({
                                   }}
                                   title={hyperlink.targetMediaId}
                                 >
-                                  <span
-                                    className={`pointer-events-none absolute inset-[2px] rounded-[14px] opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ${
-                                      theme === "dark"
-                                        ? "bg-gradient-to-br from-cyan-200/12 via-cyan-300/6 to-transparent"
-                                        : "bg-gradient-to-br from-cyan-100/60 via-white/50 to-transparent"
-                                    }`}
-                                  />
-                                  <span
-                                    className={`pdf-course-hotspot-dot pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 rounded-full opacity-0 ${
-                                      theme === "dark" ? "bg-cyan-200 shadow-[0_0_16px_rgba(103,232,249,0.7)]" : "bg-cyan-500 shadow-[0_0_14px_rgba(6,182,212,0.45)]"
-                                    }`}
-                                  />
+                                  <span className="pdf-course-hotspot-dot pointer-events-none absolute right-2 top-2 h-2 w-2 rounded-full" />
                                 </button>
                               </div>
                             ))}
@@ -737,16 +721,9 @@ function PdfViewer({
                             }}
                           >
                             <button
-                              className={`pdf-course-hotspot group relative h-full w-full overflow-hidden rounded-2xl border pointer-events-auto transition-all ${
-                                hyperlink.targetMediaId === activeMediaId
-                                  ? `pdf-course-hotspot-active ${
-                                      theme === "dark"
-                                        ? "border-cyan-300 bg-cyan-400/25 shadow-[0_12px_32px_rgba(34,211,238,0.3)]"
-                                        : "border-cyan-500 bg-cyan-400/20 shadow-[0_12px_32px_rgba(14,165,233,0.25)]"
-                                    }`
-                                  : theme === "dark"
-                                    ? "border-transparent bg-transparent shadow-none hover:border-cyan-100/85 hover:bg-cyan-300/18 hover:shadow-[0_20px_48px_rgba(34,211,238,0.24)] focus-visible:border-cyan-100/85 focus-visible:bg-cyan-300/18 focus-visible:shadow-[0_20px_48px_rgba(34,211,238,0.24)]"
-                                    : "border-transparent bg-transparent shadow-none hover:border-cyan-500/80 hover:bg-cyan-400/18 hover:shadow-[0_18px_42px_rgba(14,165,233,0.2)] focus-visible:border-cyan-500/80 focus-visible:bg-cyan-400/18 focus-visible:shadow-[0_18px_42px_rgba(14,165,233,0.2)]"
+                              type="button"
+                              className={`pdf-course-hotspot relative h-full w-full overflow-hidden rounded-lg pointer-events-auto ${
+                                hyperlink.targetMediaId === activeMediaId ? "pdf-course-hotspot-active" : ""
                               }`}
                               onClick={(event) => {
                                 event.stopPropagation();
@@ -754,18 +731,7 @@ function PdfViewer({
                               }}
                               title={hyperlink.targetMediaId}
                             >
-                              <span
-                                className={`pointer-events-none absolute inset-[2px] rounded-[14px] opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ${
-                                  theme === "dark"
-                                    ? "bg-gradient-to-br from-cyan-200/12 via-cyan-300/6 to-transparent"
-                                    : "bg-gradient-to-br from-cyan-100/60 via-white/50 to-transparent"
-                                }`}
-                              />
-                              <span
-                                className={`pdf-course-hotspot-dot pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 rounded-full opacity-0 ${
-                                  theme === "dark" ? "bg-cyan-200 shadow-[0_0_16px_rgba(103,232,249,0.7)]" : "bg-cyan-500 shadow-[0_0_14px_rgba(6,182,212,0.45)]"
-                                }`}
-                              />
+                              <span className="pdf-course-hotspot-dot pointer-events-none absolute right-2 top-2 h-2 w-2 rounded-full" />
                             </button>
                           </div>
                         ))}
@@ -781,75 +747,55 @@ function PdfViewer({
       {/* 翻页模式：翻页控制 */}
       {usesPagedMode && !isLoading && numPages > 0 && (
         <>
-          {/* 页码显示 */}
-          <div
-            className={`absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full text-xs font-medium z-20 ${
-              theme === "dark"
-                ? "bg-black/70 text-white"
-                : "bg-white/90 text-gray-900 shadow-lg"
-            }`}
-          >
-            {currentPage} / {numPages}
-          </div>
-
-          {/* 全屏按钮 */}
           {onFullscreenClick && (
             <button
+              type="button"
               onClick={onFullscreenClick}
-              className={`absolute top-2 right-2 p-2 rounded-full transition-all z-20 ${
-                theme === "dark"
-                  ? "bg-black/70 text-white hover:bg-black/90"
-                  : "bg-white/90 text-gray-900 shadow-lg hover:bg-white"
-              }`}
+              className={`absolute right-2 top-2 z-20 ${OVERLAY_BUTTON_CLASS}`}
               title="全屏"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
           )}
 
-          {/* 上一页按钮 */}
-          <button
-            onClick={prevPage}
-            disabled={currentPage <= 1}
-            className={`absolute left-2 bottom-2 p-2 rounded-full transition-all z-20 ${
-              currentPage <= 1
-                ? "opacity-30 cursor-not-allowed"
-                : theme === "dark"
-                  ? "bg-black/70 text-white hover:bg-black/90"
-                  : "bg-white/90 text-gray-900 shadow-lg hover:bg-white"
+          <div
+            className={`absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-lg bg-black/70 p-1 text-white ${
+              presentationMode && pageDimensions ? "" : "bottom-2"
             }`}
-            title="上一页"
+            style={
+              presentationMode && pageDimensions
+                ? { top: pageDimensions.height * scale + DECK_CONTROLS_GAP }
+                : undefined
+            }
           >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-
-          {/* 下一页按钮 */}
-          <button
-            onClick={nextPage}
-            disabled={currentPage >= numPages}
-            className={`absolute right-2 bottom-2 p-2 rounded-full transition-all z-20 ${
-              currentPage >= numPages
-                ? "opacity-30 cursor-not-allowed"
-                : theme === "dark"
-                  ? "bg-black/70 text-white hover:bg-black/90"
-                  : "bg-white/90 text-gray-900 shadow-lg hover:bg-white"
-            }`}
-            title="下一页"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
+            <button
+              type="button"
+              onClick={prevPage}
+              disabled={currentPage <= 1}
+              className={DECK_CONTROL_BUTTON_CLASS}
+              title="上一页"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="min-w-14 px-1 text-center font-mono text-xs tabular-nums">
+              {currentPage} / {numPages}
+            </span>
+            <button
+              type="button"
+              onClick={nextPage}
+              disabled={currentPage >= numPages}
+              className={DECK_CONTROL_BUTTON_CLASS}
+              title="下一页"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </>
       )}
 
       {/* 竖屏文档模式：页码显示 */}
       {!usesPagedMode && !isLoading && numPages > 0 && (
-        <div
-          className={`fixed bottom-4 right-4 px-3 py-1.5 rounded-full text-xs font-medium z-20 ${
-            theme === "dark"
-              ? "bg-black/70 text-white"
-              : "bg-white/90 text-gray-900 shadow-lg"
-          }`}
-        >
+        <div className="fixed bottom-4 right-4 z-20 rounded-lg bg-black/70 px-2 py-1 font-mono text-xs tabular-nums text-white">
           {currentPage} / {numPages}
         </div>
       )}

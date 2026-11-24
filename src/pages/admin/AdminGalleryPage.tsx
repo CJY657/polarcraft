@@ -149,12 +149,7 @@ export default function AdminGalleryPage() {
         moduleKey="gallery"
         moduleName="成果展示管理"
         variant="glass"
-        className={cn(
-          'sticky top-0 z-40',
-          theme === 'dark'
-            ? 'bg-slate-900/80 border-b border-slate-700'
-            : 'bg-white/80 border-b border-gray-200',
-        )}
+        className="sticky top-0 z-40"
         rightContent={
           <div className="flex items-center gap-2">
             <button

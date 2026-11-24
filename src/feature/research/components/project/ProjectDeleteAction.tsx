@@ -49,7 +49,7 @@ export function ProjectDeleteAction({
           setIsArmed(true);
         }}
         className={cn(
-          "research-button inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-base font-medium text-[var(--color-destructive)]",
+          "research-button inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-medium text-[var(--color-destructive)]",
           className
         )}
       >
@@ -74,7 +74,7 @@ export function ProjectDeleteAction({
               setError(null);
             }}
             disabled={isDeleting}
-            className="research-button rounded-full px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             取消
           </button>
@@ -82,10 +82,10 @@ export function ProjectDeleteAction({
             type="button"
             onClick={() => void handleConfirm()}
             disabled={isDeleting || !isConfirmationValid}
-            className="research-button-danger inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="research-button-danger inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-            {isDeleting ? "删除中..." : "确认删除"}
+            {isDeleting ? "删除中…" : "确认删除"}
           </button>
         </>
       }
@@ -93,7 +93,7 @@ export function ProjectDeleteAction({
       <div className="mt-3 max-w-sm">
         <label
           htmlFor={confirmationInputId}
-          className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--research-muted)]"
+          className="text-sm font-medium text-[var(--research-muted)]"
         >
           输入大写 DELETE 以确认删除
         </label>
@@ -111,7 +111,7 @@ export function ProjectDeleteAction({
           autoComplete="off"
           spellCheck={false}
           placeholder="DELETE"
-          className="research-input mt-2 w-full rounded-2xl px-4 py-3 text-base disabled:cursor-not-allowed disabled:opacity-60"
+          className="research-input mt-2 w-full rounded-lg px-4 py-3 text-base disabled:cursor-not-allowed disabled:opacity-60"
         />
         <p className="mt-2 text-sm leading-5 text-[var(--research-muted)]">
           只有输入完全匹配的 <span className="font-semibold text-[var(--paper-foreground)]">DELETE</span> 才会启用删除按钮。
@@ -119,7 +119,7 @@ export function ProjectDeleteAction({
       </div>
 
       {error && (
-        <div className="research-error mt-4 rounded-[1rem] px-4 py-3 text-base">{error}</div>
+        <div className="research-error mt-4 rounded-xl px-4 py-3 text-base">{error}</div>
       )}
     </ResearchDangerPanel>
   );

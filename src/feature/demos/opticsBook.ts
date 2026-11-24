@@ -4,4 +4,6 @@ export const OPTICS_BOOK_CHAPTERS = new Map<string, number>([
   ["polarization-types", 1],
   ["brewster-angle", 2],
   ["birefringence-iceland-spar", 3],
+  ["saccharimeter", 7],
+  ["color-state", 7],
 ]);

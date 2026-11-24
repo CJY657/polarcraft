@@ -171,9 +171,7 @@ export function WorkDetailPage() {
           : "bg-gradient-to-br from-[#fffbeb] via-[#fef3c7] to-[#fffbeb]",
       )}
     >
-      <PersistentHeader
-        className={cn("sticky top-0 z-50", theme === "dark" ? "bg-slate-900/80" : "bg-white/80")}
-      />
+      <PersistentHeader className="sticky top-0 z-50" />
 
       {/* Sticky Header */}
       <div className="sticky top-0 z-40 backdrop-blur-lg border-b">

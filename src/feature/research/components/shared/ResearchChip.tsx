@@ -14,8 +14,8 @@ export function ResearchChip({
   return (
     <span
       className={cn(
-        'research-chip inline-flex items-center rounded-full px-3 py-1 text-sm font-medium',
-        accent && 'research-chip-accent font-semibold',
+        'research-chip inline-flex items-center rounded-md px-2.5 py-1 text-sm',
+        accent && 'research-chip-accent',
         className
       )}
       {...rest}

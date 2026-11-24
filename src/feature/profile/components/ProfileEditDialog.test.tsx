@@ -6,6 +6,12 @@ import type { UserProfile } from '@/lib/auth.service';
 
 const mocks = vi.hoisted(() => ({
   updateProfile: vi.fn(),
+  getUserSalt: vi.fn(),
+}));
+
+vi.mock('@/lib/password.util', () => ({
+  preparePasswordForLogin: async (password: string, salt: string) =>
+    `hashed:${password}:${salt}`,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -30,6 +36,7 @@ vi.mock('@/lib/auth.service', async (importOriginal) => {
     authApi: {
       ...original.authApi,
       updateProfile: mocks.updateProfile,
+      getUserSalt: mocks.getUserSalt,
     },
   };
 });
@@ -56,6 +63,7 @@ describe('ProfileEditDialog account identity', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.updateProfile.mockResolvedValue(user);
+    mocks.getUserSalt.mockResolvedValue({ salt: 'salt-1' });
   });
 
   it('loads and updates user_type independently of role', async () => {
@@ -89,5 +97,59 @@ describe('ProfileEditDialog account identity', () => {
     });
     expect(onSuccess).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+  });
+  it('asks for the current password before replacing a bound email', async () => {
+    render(
+      <ProfileEditDialog isOpen onClose={vi.fn()} onSuccess={vi.fn()} user={user} />
+    );
+
+    expect(screen.queryByLabelText('当前密码 *')).toBeNull();
+    fireEvent.change(screen.getByDisplayValue('alice@example.com'), {
+      target: { value: 'new@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+
+    expect(await screen.findByText('修改邮箱需要输入当前密码')).toBeTruthy();
+    expect(mocks.updateProfile).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('当前密码 *'), {
+      target: { value: 'secret-pass' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+
+    await waitFor(() => {
+      expect(mocks.updateProfile).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: 'new@example.com',
+          currentPassword: 'hashed:secret-pass:salt-1',
+        })
+      );
+    });
+    expect(mocks.getUserSalt).toHaveBeenCalledWith('alice');
+  });
+
+  it('binds a first email without asking for the password', async () => {
+    render(
+      <ProfileEditDialog
+        isOpen
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        user={{ ...user, email: null }}
+      />
+    );
+
+    fireEvent.change(screen.getByPlaceholderText('profile.editProfile.emailPlaceholder'), {
+      target: { value: 'first@example.com' },
+    });
+    expect(screen.queryByLabelText('当前密码 *')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+
+    await waitFor(() => {
+      expect(mocks.updateProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'first@example.com' })
+      );
+    });
+    expect(mocks.updateProfile.mock.calls[0]?.[0]).not.toHaveProperty('currentPassword');
+    expect(mocks.getUserSalt).not.toHaveBeenCalled();
   });
 });

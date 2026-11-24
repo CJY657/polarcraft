@@ -79,6 +79,8 @@ export interface UpdateProfileInput {
   email?: string;
   avatar_url?: string;
   user_type?: UserType;
+  /** Client-hashed current password; required when replacing a bound email */
+  currentPassword?: string;
 }
 
 export interface ChangePasswordInput {

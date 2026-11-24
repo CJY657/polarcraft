@@ -141,3 +141,78 @@ export function findUnitIdForExperiment(
 export function countExperiments(units: HierarchyUnit[]): number {
   return units.reduce((total, unit) => total + listUnitExperiments(unit).length, 0);
 }
+
+export type CurriculumItemStatus = "not_started" | "in_progress" | "completed";
+
+/** 按目录展示顺序拍平所有实验/应用条目 */
+export function flattenHierarchyExperiments(units: HierarchyUnit[]): ExperimentSummary[] {
+  return units.flatMap((unit) => listUnitExperiments(unit));
+}
+
+export interface AdjacentExperimentsResult {
+  previous: ExperimentSummary | null;
+  next: ExperimentSummary | null;
+  currentIndex: number;
+  total: number;
+}
+
+/** 计算当前条目在整个目录中的上一个与下一个条目（跨单元衔接） */
+export function findAdjacentExperiments(
+  units: HierarchyUnit[],
+  activeExperimentId: string | null,
+): AdjacentExperimentsResult {
+  const flat = flattenHierarchyExperiments(units);
+  const total = flat.length;
+  if (!activeExperimentId || total === 0) {
+    return { previous: null, next: null, currentIndex: -1, total };
+  }
+
+  const currentIndex = flat.findIndex((item) => item.id === activeExperimentId);
+  if (currentIndex === -1) {
+    return { previous: null, next: null, currentIndex: -1, total };
+  }
+
+  return {
+    previous: currentIndex > 0 ? flat[currentIndex - 1] : null,
+    next: currentIndex < total - 1 ? flat[currentIndex + 1] : null,
+    currentIndex,
+    total,
+  };
+}
+
+export interface UnitProgressSummary {
+  completed: number;
+  inProgress: number;
+  total: number;
+  percent: number;
+}
+
+/** 汇总单个单元内的完成进度（x / y 已完成） */
+export function summarizeUnitProgress(
+  unit: HierarchyUnit,
+  statuses: Record<string, CurriculumItemStatus>,
+): UnitProgressSummary {
+  const experiments = listUnitExperiments(unit);
+  const total = experiments.length;
+  if (total === 0) {
+    return { completed: 0, inProgress: 0, total: 0, percent: 0 };
+  }
+
+  let completed = 0;
+  let inProgress = 0;
+  for (const experiment of experiments) {
+    const status = statuses[experiment.id];
+    if (status === "completed") {
+      completed += 1;
+    } else if (status === "in_progress") {
+      inProgress += 1;
+    }
+  }
+
+  return {
+    completed,
+    inProgress,
+    total,
+    percent: Math.round((completed / total) * 100),
+  };
+}

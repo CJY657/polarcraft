@@ -286,12 +286,7 @@ export default function AdminUsersPage() {
       <PersistentHeader
         moduleName="用户管理"
         variant="glass"
-        className={cn(
-          'sticky top-0 z-40',
-          theme === 'dark'
-            ? 'border-b border-slate-800 bg-slate-950/80'
-            : 'border-b border-slate-200 bg-white/80'
-        )}
+        className="sticky top-0 z-40"
       />
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

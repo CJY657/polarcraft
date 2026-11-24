@@ -198,6 +198,11 @@ export const validateUpdateProfile = validate(
     .isEmail()
     .withMessage('邮箱格式不正确')
     .normalizeEmail(),
+  body('currentPassword')
+    .optional()
+    .isString()
+    .isLength({ max: 256 })
+    .withMessage('当前密码格式不正确'),
   body('avatar_url')
     .optional()
     .isURL()

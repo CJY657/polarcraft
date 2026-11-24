@@ -1,45 +1,25 @@
 /**
  * Footer Component - Clay-style cream surface (NOT dark).
- * Anchors every page with surface-soft #faf5e8 background and ink text.
+ * Anchors every page with surface-soft #faf5e8 background and ink text,
+ * using canonical module names and hosting secondary links (意见反馈 · 关于).
  */
 
-import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Github } from "lucide-react";
 
-import { useTheme } from "@/contexts/ThemeContext";
 import { PolariScopeLogo } from "@/components/icons";
-
-interface FooterLink {
-  label: string;
-  path: string;
-  external?: boolean;
-}
-
-const LEARN_LINKS: FooterLink[] = [
-  { label: "实验总览", path: "/experiments" },
-  { label: "历史时间线", path: "/chronicles" },
-  { label: "实验单元", path: "/units" },
-  { label: "交互模拟", path: "/demos" },
-];
-
-const EXPLORE_LINKS: FooterLink[] = [
-  { label: "成果展示", path: "/gallery" },
-  { label: "研究协作", path: "/lab/explore" },
-  { label: "平台说明", path: "/about" },
-];
-
-const RESOURCE_LINKS: FooterLink[] = [
-  { label: "GitHub", path: "https://github.com/CJY657/polarcraft", external: true },
-  { label: "首页", path: "/" },
-];
+import {
+  CANONICAL_MODULE_NAMES,
+  FOOTER_LINK_GROUPS,
+  type FooterLinkItem,
+} from "./navigation";
 
 function FooterLinkList({
   title,
   links,
 }: {
   title: string;
-  links: FooterLink[];
+  links: readonly FooterLinkItem[];
 }) {
   return (
     <div>
@@ -55,7 +35,11 @@ function FooterLinkList({
               className="inline-flex items-center gap-2 text-sm font-medium text-clay-ink transition-colors hover:text-clay-pink"
             >
               {link.label}
-              {link.label === "GitHub" ? <Github className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+              {link.label === "GitHub" ? (
+                <Github className="h-4 w-4" />
+              ) : (
+                <ArrowUpRight className="h-4 w-4" />
+              )}
             </a>
           ) : (
             <Link
@@ -73,9 +57,6 @@ function FooterLinkList({
 }
 
 export function Footer() {
-  const { theme } = useTheme();
-  const { t } = useTranslation();
-
   return (
     <footer
       className="relative mt-16 bg-clay-surface-soft px-4 py-12 text-clay-ink sm:mt-20 sm:px-6 sm:py-16 lg:mt-24 lg:px-8 lg:py-20"
@@ -84,9 +65,9 @@ export function Footer() {
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-10 pb-10 sm:gap-12 sm:pb-12 md:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_0.85fr_0.85fr_0.85fr]">
           <div className="space-y-6 md:col-span-2 lg:col-span-1">
-            <div className="flex items-center gap-3">
+            <Link to="/" className="inline-flex items-center gap-3">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-clay-surface-card">
-                <PolariScopeLogo size={32} theme={theme} animated={false} />
+                <PolariScopeLogo size={32} theme="light" animated={false} />
               </div>
               <div>
                 <p className="clay-caption">PolariScope</p>
@@ -94,31 +75,25 @@ export function Footer() {
                   偏振实验平台
                 </p>
               </div>
-            </div>
+            </Link>
 
             <p className="max-w-xl text-base leading-7 text-clay-body">
-              用实验内容、历史时间线、实验单元、交互模拟与项目协作，把偏振光学组织成更清晰的学习路径。
+              围绕经典实验、实验单元、历史时间线、计算模拟与虚拟课题组，把偏振光学组织成更清晰的研究型学习路径。
             </p>
 
             <div className="flex flex-wrap gap-3">
               <Link to="/experiments" className="clay-button-primary">
-                查看实验
+                {CANONICAL_MODULE_NAMES.experiments}
               </Link>
               <Link to="/lab/explore" className="clay-button-secondary">
-                浏览项目
+                {CANONICAL_MODULE_NAMES.lab}
               </Link>
             </div>
           </div>
 
-          <FooterLinkList title="学习" links={LEARN_LINKS} />
-          <FooterLinkList
-            title="探索"
-            links={EXPLORE_LINKS.map((link) => ({
-              ...link,
-              label: link.label === "平台说明" ? t("footer.about") : link.label,
-            }))}
-          />
-          <FooterLinkList title="链接" links={RESOURCE_LINKS} />
+          {FOOTER_LINK_GROUPS.map((group) => (
+            <FooterLinkList key={group.title} title={group.title} links={group.links} />
+          ))}
         </div>
 
         <div className="mt-10 flex flex-col gap-3 border-t border-clay-surface-strong pt-8 text-sm text-clay-muted md:flex-row md:items-center md:justify-between">

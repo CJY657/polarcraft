@@ -12,7 +12,7 @@ import CourseViewerPage from "./CourseViewerPage";
 const fetchCourse = vi.fn();
 const reset = vi.fn();
 const authState = vi.hoisted(() => ({
-  user: null as null | { role: "user" | "admin" },
+  user: null as null | { id?: string; role: "user" | "admin" },
 }));
 
 const { mockGetPublicUnits, mockGetPublicUnitCourses, mockCoursesByUnit } = vi.hoisted(() => ({
@@ -161,6 +161,10 @@ vi.mock("@/feature/course/CourseViewer", () => ({
         activeExperimentId: string | null;
         onSelectExperiment: (experimentId: string) => void;
         contentKind?: "experiment" | "application";
+        progress?: {
+          statuses: Record<string, string>;
+          onToggleComplete?: () => void;
+        };
       };
     }) => (
       <div>
@@ -172,6 +176,16 @@ vi.mock("@/feature/course/CourseViewer", () => ({
             <div data-testid="nav-active">{navigation.activeExperimentId}</div>
             <div data-testid="nav-units">{navigation.units.length}</div>
             <div data-testid="nav-kind">{navigation.contentKind || "experiment"}</div>
+            {navigation.progress ? (
+              <div data-testid="nav-progress">
+                {JSON.stringify(navigation.progress.statuses)}
+              </div>
+            ) : null}
+            {navigation.progress?.onToggleComplete ? (
+              <button onClick={() => navigation.progress?.onToggleComplete?.()}>
+                toggle-complete
+              </button>
+            ) : null}
             {navigation.units.flatMap((unit) =>
               unit.experiments.map((experiment) => (
                 <button
@@ -378,18 +392,38 @@ describe("CourseViewerPage", () => {
     renderPage("/experiments");
 
     expect(await screen.findByTestId("curriculum-empty")).toBeDefined();
-    expect(screen.getByText("暂时还没有可进入的实验内容。")).toBeDefined();
+    expect(screen.getByText("暂时还没有可进入的实验内容")).toBeDefined();
     expect(screen.getByTestId("location").textContent).toBe("/experiments");
   });
 
-  it("shows an application-specific empty state when no optical-device content exists", async () => {
+it("shows an application-specific empty state when no optical-device content exists", async () => {
     courseStoreState.course = null;
     mockGetPublicUnitCourses.mockResolvedValue([]);
 
     renderPage("/applications");
 
     expect(await screen.findByTestId("curriculum-empty")).toBeDefined();
-    expect(screen.getByText("暂时还没有可进入的前沿应用。")).toBeDefined();
+    expect(screen.getByText("暂时还没有可进入的前沿应用")).toBeDefined();
     expect(screen.getByTestId("location").textContent).toBe("/applications");
+  });
+
+  it("tracks visited and completed status per user in localStorage", async () => {
+    localStorage.clear();
+    authState.user = { id: "learner-1", role: "user" };
+
+    renderPage("/experiments/course1");
+
+    await waitFor(() => {
+      const statuses = JSON.parse(screen.getByTestId("nav-progress").textContent || "{}");
+      expect(statuses.course1).toBe("in_progress");
+      expect(statuses.course3).toBe("not_started");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "toggle-complete" }));
+
+    await waitFor(() => {
+      const statuses = JSON.parse(screen.getByTestId("nav-progress").textContent || "{}");
+      expect(statuses.course1).toBe("completed");
+    });
   });
 });

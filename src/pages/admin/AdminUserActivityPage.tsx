@@ -125,12 +125,7 @@ export default function AdminUserActivityPage() {
       <PersistentHeader
         moduleName="用户活动详情"
         variant="glass"
-        className={cn(
-          'sticky top-0 z-40',
-          isDark
-            ? 'border-b border-slate-800 bg-slate-950/80'
-            : 'border-b border-[#e5e5e5] bg-[#fffaf0]/90'
-        )}
+        className="sticky top-0 z-40"
       />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

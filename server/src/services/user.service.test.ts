@@ -11,7 +11,10 @@ const {
   getUserApplications,
   findById,
   updateProfile,
+  findByUsername,
+  verifyPassword,
   sendEmailVerification,
+  sendEmailChangedNotice,
 } = vi.hoisted(() => ({
   findByIdForAdmin: vi.fn(),
   findIdentitiesByIdsForAdmin: vi.fn(),
@@ -23,7 +26,10 @@ const {
   getUserApplications: vi.fn(),
   findById: vi.fn(),
   updateProfile: vi.fn(),
+  findByUsername: vi.fn(),
+  verifyPassword: vi.fn(),
   sendEmailVerification: vi.fn(),
+  sendEmailChangedNotice: vi.fn(),
 }));
 
 vi.mock('../models/user.model.js', () => ({
@@ -32,12 +38,20 @@ vi.mock('../models/user.model.js', () => ({
     findIdentitiesByIdsForAdmin,
     findById,
     updateProfile,
+    findByUsername,
+    verifyPassword,
   },
 }));
 
 vi.mock('./auth.service.js', () => ({
   AuthService: {
     sendEmailVerification,
+  },
+}));
+
+vi.mock('./email.service.js', () => ({
+  EmailService: {
+    sendEmailChangedNotice,
   },
 }));
 
@@ -698,13 +712,76 @@ describe('UserService.updateProfile email verification', () => {
     last_login_at: null,
   });
 
-  it('sends a verification link when the address changes', async () => {
+  it('sends a verification link to the new address and a notice to the old one', async () => {
     findById.mockResolvedValue(profile('old@example.com', true));
+    findByUsername.mockResolvedValue({ id: 'user-1', username: 'alice', password_hash: 'h' });
+    verifyPassword.mockResolvedValue(true);
     updateProfile.mockResolvedValue(profile('new@example.com'));
 
-    await UserService.updateProfile('user-1', { email: 'new@example.com' });
+    await UserService.updateProfile('user-1', {
+      email: 'new@example.com',
+      currentPassword: 'client-hash',
+    });
 
+    expect(verifyPassword).toHaveBeenCalledWith(
+      expect.objectContaining({ username: 'alice' }),
+      'client-hash'
+    );
+    expect(updateProfile).toHaveBeenCalledWith('user-1', { email: 'new@example.com' });
     expect(sendEmailVerification).toHaveBeenCalledWith('user-1', 'alice', 'new@example.com');
+    expect(sendEmailChangedNotice).toHaveBeenCalledWith(
+      'old@example.com',
+      'alice',
+      'new@example.com'
+    );
+  });
+
+  it('refuses to replace a bound address without the current password', async () => {
+    findById.mockResolvedValue(profile('old@example.com', true));
+
+    await expect(
+      UserService.updateProfile('user-1', { email: 'attacker@example.com' })
+    ).rejects.toMatchObject({ code: 'CURRENT_PASSWORD_REQUIRED', statusCode: 400 });
+
+    expect(updateProfile).not.toHaveBeenCalled();
+    expect(sendEmailVerification).not.toHaveBeenCalled();
+    expect(sendEmailChangedNotice).not.toHaveBeenCalled();
+  });
+
+  it('refuses to replace a bound address with a wrong password', async () => {
+    findById.mockResolvedValue(profile('old@example.com', true));
+    findByUsername.mockResolvedValue({ id: 'user-1', username: 'alice', password_hash: 'h' });
+    verifyPassword.mockResolvedValue(false);
+
+    await expect(
+      UserService.updateProfile('user-1', {
+        email: 'attacker@example.com',
+        currentPassword: 'wrong',
+      })
+    ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS', statusCode: 403 });
+
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('lets an account without an email bind one without a password', async () => {
+    findById.mockResolvedValue(profile(null));
+    updateProfile.mockResolvedValue(profile('first@example.com'));
+
+    await UserService.updateProfile('user-1', { email: 'first@example.com' });
+
+    expect(verifyPassword).not.toHaveBeenCalled();
+    expect(sendEmailVerification).toHaveBeenCalledWith('user-1', 'alice', 'first@example.com');
+    expect(sendEmailChangedNotice).not.toHaveBeenCalled();
+  });
+
+  it('does not ask for a password when other fields change', async () => {
+    findById.mockResolvedValue(profile('old@example.com', true));
+    updateProfile.mockResolvedValue(profile('old@example.com', true));
+
+    await UserService.updateProfile('user-1', { real_name: 'Alice Wang' });
+
+    expect(verifyPassword).not.toHaveBeenCalled();
+    expect(updateProfile).toHaveBeenCalledWith('user-1', { real_name: 'Alice Wang' });
   });
 
   it('does not resend when an unchanged address is resubmitted', async () => {

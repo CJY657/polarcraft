@@ -22,7 +22,6 @@ export function ExperimentCurriculumDrawer({
   onClose,
   title,
   closeLabel,
-  theme,
   children,
 }: ExperimentCurriculumDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -77,16 +76,14 @@ export function ExperimentCurriculumDrawer({
     return null;
   }
 
-  const isDark = theme === "dark";
-
   return (
-    <div className="fixed inset-0 z-[9998] lg:hidden">
+    <div className="exp-workspace fixed inset-0 z-[9998] lg:hidden">
       <button
         type="button"
         data-testid="curriculum-drawer-backdrop"
         aria-label={closeLabel}
         onClick={onClose}
-        className="absolute inset-0 h-full w-full cursor-default bg-slate-950/60 backdrop-blur-sm"
+        className="absolute inset-0 h-full w-full cursor-default bg-black/40"
       />
 
       <div
@@ -96,25 +93,15 @@ export function ExperimentCurriculumDrawer({
         aria-label={title}
         tabIndex={-1}
         data-testid="curriculum-drawer"
-        className={`persistent-scrollbar absolute inset-y-0 left-0 flex w-[88%] max-w-[360px] flex-col overflow-y-auto border-r shadow-2xl focus:outline-none ${
-          isDark ? "border-slate-700/70 bg-slate-900" : "border-slate-200 bg-white"
-        }`}
+        className="persistent-scrollbar absolute inset-y-0 left-0 flex w-[88%] max-w-[320px] flex-col overflow-y-auto border-r border-exp-line bg-exp-rail shadow-[0_8px_24px_rgba(0,0,0,0.12)] focus:outline-none"
       >
-        <div
-          className={`sticky top-0 z-10 flex items-center justify-between gap-3 border-b px-4 py-3 ${
-            isDark ? "border-slate-700/70 bg-slate-900" : "border-slate-200 bg-white"
-          }`}
-        >
-          <p className={`text-sm font-bold ${isDark ? "text-white" : "text-slate-900"}`}>{title}</p>
+        <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-exp-line bg-exp-rail px-4">
+          <p className="text-sm font-semibold text-exp-ink">{title}</p>
           <button
             type="button"
             onClick={onClose}
             data-testid="curriculum-drawer-close"
-            className={`rounded-xl p-2 transition-colors ${
-              isDark
-                ? "bg-slate-800 text-slate-200 hover:bg-slate-700"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-exp-muted transition-colors duration-150 ease-exp hover:bg-exp-ink/5 hover:text-exp-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exp-ink"
             aria-label={closeLabel}
           >
             <X className="h-4 w-4" />

@@ -1,15 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
-import {
-  ChevronDown,
-  ImagePlus,
-  Loader2,
-  LogIn,
-  MessageSquare,
-  Reply,
-  Send,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ChevronDown, ImagePlus, Loader2, LogIn, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -41,7 +31,6 @@ interface ExperimentDiscussionSectionProps {
   courseId: string;
   courseTitle: string;
   theme: "dark" | "light";
-  accentColor?: string;
   questionResource?: DiscussionResourceQuestion | null;
   questionSignal?: number;
   onResourceClick?: (resourceId: string) => void;
@@ -66,6 +55,12 @@ const IMAGE_ONLY_ATTACHMENT_TYPES: DraftAttachmentType[] = ["image"];
 
 const MAX_COMMENT_LENGTH = 2000;
 const MAX_COMMENT_IMAGES = 6;
+
+const FOCUS_RING_CLASS =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exp-ink";
+const TEXT_ACTION_CLASS = `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-exp-body transition-colors duration-150 ease-exp hover:bg-exp-ink/5 hover:text-exp-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent ${FOCUS_RING_CLASS}`;
+const PRIMARY_BUTTON_CLASS = `inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-exp-ink px-3 text-[13px] font-semibold text-exp-on-ink transition-opacity duration-150 ease-exp hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING_CLASS}`;
+const INLINE_ACTION_CLASS = `inline-flex items-center gap-1 rounded text-xs font-medium text-exp-muted transition-colors duration-150 ease-exp ${FOCUS_RING_CLASS}`;
 const ZH_COMMENT_TIME_FORMATTER = new Intl.DateTimeFormat("zh-CN", {
   year: "numeric",
   month: "short",
@@ -116,61 +111,40 @@ function DraftImagePreviewList({
   images,
   onRemove,
   onPreview,
-  theme,
 }: {
   images: DraftImage[];
   onRemove: (imageId: string) => void;
   onPreview: (image: DraftImage) => void;
-  theme: "dark" | "light";
 }) {
   if (images.length === 0) {
     return null;
   }
 
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
       {images.map((image) => (
         <div
           key={image.id}
-          className={cn(
-            "group relative overflow-hidden rounded-[1rem] border",
-            theme === "dark" ? "border-slate-700 bg-slate-900/80" : "border-slate-200 bg-white",
-          )}
+          className="relative overflow-hidden rounded-lg border border-exp-line bg-exp-raised"
         >
           <button
             type="button"
             onClick={() => onPreview(image)}
-            className="block h-28 w-full overflow-hidden bg-slate-100"
+            className={cn("block h-20 w-full", FOCUS_RING_CLASS)}
           >
-            <img
-              src={image.previewUrl}
-              alt={image.file.name}
-              className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-            />
+            <img src={image.previewUrl} alt={image.file.name} className="h-full w-full object-cover" />
           </button>
           <button
             type="button"
             onClick={() => onRemove(image.id)}
-            className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/68 text-white transition hover:bg-black/82"
+            className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white transition-colors duration-150 ease-exp hover:bg-black/85"
             aria-label="remove image"
           >
             <X className="h-4 w-4" />
           </button>
-          <div
-            className={cn(
-              "border-t px-2.5 py-2",
-              theme === "dark" ? "border-slate-700" : "border-slate-100",
-            )}
-          >
-            <p
-              className={cn(
-                "truncate text-xs",
-                theme === "dark" ? "text-slate-300" : "text-slate-500",
-              )}
-            >
-              {image.file.name}
-            </p>
-          </div>
+          <p className="truncate border-t border-exp-line px-2 py-1 text-xs text-exp-muted">
+            {image.file.name}
+          </p>
         </div>
       ))}
     </div>
@@ -181,36 +155,32 @@ function CommentImageGrid({
   imageUrls,
   username,
   onPreview,
-  theme,
 }: {
   imageUrls: string[];
   username: string;
   onPreview: (url: string, alt: string) => void;
-  theme: "dark" | "light";
 }) {
   if (imageUrls.length === 0) {
     return null;
   }
 
   return (
-    <div className="mt-3 grid max-w-[28rem] grid-cols-2 gap-2 sm:grid-cols-3">
+    <div className="mt-3 grid max-w-md grid-cols-2 gap-2 sm:grid-cols-3">
       {imageUrls.map((url, index) => (
         <button
           key={`${url}-${index}`}
           type="button"
           onClick={() => onPreview(url, `${username || "user"} image ${index + 1}`)}
           className={cn(
-            "group overflow-hidden rounded-[1rem] border transition hover:-translate-y-0.5",
-            theme === "dark"
-              ? "border-slate-700 bg-slate-900/80"
-              : "border-slate-200 bg-white shadow-[0_10px_26px_rgba(15,23,42,0.06)]",
+            "overflow-hidden rounded-lg border border-exp-line bg-exp-raised transition-colors duration-150 ease-exp hover:border-exp-line-strong",
+            FOCUS_RING_CLASS,
           )}
         >
           <img
             src={url}
             alt={`${username || "user"} image ${index + 1}`}
             loading="lazy"
-            className="h-28 w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+            className="h-24 w-full object-cover"
           />
         </button>
       ))}
@@ -221,7 +191,6 @@ function CommentImageGrid({
 export function ExperimentDiscussionSection({
   courseId,
   theme,
-  accentColor = "#C9A227",
   questionResource = null,
   questionSignal = 0,
   onResourceClick,
@@ -703,65 +672,27 @@ export function ExperimentDiscussionSection({
     return (
       <div
         key={comment.id}
-        className={cn(
-          "relative",
+        className={
           depth === 0
-            ? theme === "dark"
-              ? "rounded-[1.25rem] border border-slate-700 bg-slate-900/75 p-3.5 md:p-4"
-              : "rounded-[1.25rem] border border-slate-200 bg-white p-3.5 shadow-[0_12px_28px_rgba(15,23,42,0.05)] md:p-4"
-            : theme === "dark"
-              ? "ml-4 border-l border-slate-700 pl-3.5 sm:ml-6 sm:pl-4"
-              : "ml-4 border-l border-slate-200 pl-3.5 sm:ml-6 sm:pl-4",
-        )}
+            ? "border-t border-exp-line py-5 first:border-t-0 first:pt-0"
+            : "border-l border-exp-line pl-4"
+        }
       >
-        <div className="flex items-start gap-2.5">
-          <div
-            className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-              theme === "dark" ? "bg-slate-800 text-slate-100" : "bg-amber-50 text-slate-900",
-            )}
-            style={theme === "light" ? { border: `1px solid ${accentColor}` } : undefined}
-          >
+        <div className="flex items-start gap-3">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-exp-raised text-xs font-semibold text-exp-ink">
             {getUserIdentityInitial(comment)}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span
-                className={cn(
-                  "text-sm font-semibold",
-                  theme === "dark" ? "text-slate-100" : "text-slate-900",
-                )}
-              >
-                {displayUsername}
-              </span>
+            <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-sm font-semibold text-exp-ink">{displayUsername}</span>
               {comment.userId === user?.id && (
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                    theme === "dark" ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-600",
-                  )}
-                >
+                <span className="rounded bg-exp-raised px-1.5 text-[11px] leading-5 text-exp-muted">
                   {isZh ? "你" : "You"}
                 </span>
               )}
-              <span
-                className={cn(
-                  "text-xs",
-                  theme === "dark" ? "text-slate-400" : "text-slate-500",
-                )}
-              >
+              <span className="text-xs tabular-nums text-exp-muted">
                 {formatCommentTime(comment.createdAt, locale)}
               </span>
-              {comment.isDeleted && (
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] font-medium",
-                    theme === "dark" ? "bg-slate-800 text-slate-400" : "bg-slate-100 text-slate-500",
-                  )}
-                >
-                  {isZh ? "已删除" : "Deleted"}
-                </span>
-              )}
               {resourceLabel && !comment.isDeleted && (
                 <button
                   type="button"
@@ -771,37 +702,33 @@ export function ExperimentDiscussionSection({
                     }
                   }}
                   className={cn(
-                    "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-opacity",
+                    "inline-flex h-6 min-w-0 max-w-full items-center rounded-md bg-exp-raised px-2 text-xs text-exp-body transition-colors duration-150 ease-exp",
                     onResourceClick && comment.resourceId
-                      ? "cursor-pointer hover:opacity-80"
+                      ? "hover:bg-exp-ink/10 hover:text-exp-ink"
                       : "cursor-default",
-                    theme === "dark"
-                      ? "bg-cyan-500/15 text-cyan-300"
-                      : "bg-cyan-50 text-cyan-700",
+                    FOCUS_RING_CLASS,
                   )}
                   disabled={!onResourceClick || !comment.resourceId}
                 >
-                  {isZh ? "资源：" : "Resource:"} {resourceLabel}
+                  <span className="truncate">
+                    {isZh ? "资源：" : "Resource: "}
+                    {resourceLabel}
+                  </span>
                 </button>
               )}
             </div>
 
-            <div
-              className={cn(
-                "mt-1.5 text-sm leading-6",
-                theme === "dark" ? "text-slate-200" : "text-slate-700",
-              )}
-            >
+            <div className="text-sm leading-6 text-exp-body">
               {comment.isDeleted ? (
-                <span className={cn("italic", theme === "dark" ? "text-slate-400" : "text-slate-500")}>
+                <p className="text-exp-muted">
                   {isZh ? "这条留言已删除" : "This comment has been deleted"}
-                </span>
+                </p>
               ) : (
                 <>
                   {comment.content.trim() ? (
                     <p className="whitespace-pre-wrap break-words">{comment.content}</p>
                   ) : comment.imageUrls.length > 0 ? (
-                    <p className={cn(theme === "dark" ? "text-slate-400" : "text-slate-500")}>
+                    <p className="text-exp-muted">
                       {isZh ? `发送了 ${comment.imageUrls.length} 张图片` : `Posted ${comment.imageUrls.length} images`}
                     </p>
                   ) : null}
@@ -809,100 +736,83 @@ export function ExperimentDiscussionSection({
                     imageUrls={comment.imageUrls}
                     username={displayUsername}
                     onPreview={(url, alt) => setLightboxImage({ url, alt })}
-                    theme={theme}
                   />
                 </>
               )}
             </div>
 
-            <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs font-medium">
-              {canParticipate && !comment.isDeleted && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExpandedCommentIds((current) => ({
-                      ...current,
-                      ...expandCommentAncestors(comment.id, parentCommentLookup),
-                    }));
-                    setReplyTargetId((current) => (current === comment.id ? null : comment.id));
-                    setReplyError(null);
-                    setDeleteError(null);
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1 transition-opacity hover:opacity-80",
-                    theme === "dark" ? "text-cyan-300" : "text-cyan-700",
-                  )}
-                >
-                  <Reply className="h-3.5 w-3.5" />
-                  {isZh ? "回复" : "Reply"}
-                </button>
-              )}
+            {(canParticipate && !comment.isDeleted) || canDeleteComment(comment) || hasReplies ? (
+              <div className="mt-2 flex flex-wrap items-center gap-4">
+                {canParticipate && !comment.isDeleted && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExpandedCommentIds((current) => ({
+                        ...current,
+                        ...expandCommentAncestors(comment.id, parentCommentLookup),
+                      }));
+                      setReplyTargetId((current) => (current === comment.id ? null : comment.id));
+                      setReplyError(null);
+                      setDeleteError(null);
+                    }}
+                    aria-expanded={isReplying}
+                    className={cn(INLINE_ACTION_CLASS, "hover:text-exp-ink")}
+                  >
+                    {isZh ? "回复" : "Reply"}
+                  </button>
+                )}
 
-              {canDeleteComment(comment) && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteId(comment.id)}
-                  disabled={deletingCommentId === comment.id}
-                  className="inline-flex items-center gap-1 text-[#b33d3d] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {deletingCommentId === comment.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5" />
-                  )}
-                  {isZh ? "删除" : "Delete"}
-                </button>
-              )}
-
-              {hasReplies && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setExpandedCommentIds((current) => ({
-                      ...current,
-                      [comment.id]: !(current[comment.id] ?? depth > 0),
-                    }));
-                  }}
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition-colors",
-                    theme === "dark"
-                      ? "bg-slate-800 text-slate-200 hover:bg-slate-700"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200",
-                  )}
-                >
-                  {isRepliesExpanded
-                    ? isZh
-                      ? `收起 ${totalReplyCount} 条回复`
-                      : `Collapse ${totalReplyCount} replies`
-                    : isZh
-                      ? `展开 ${totalReplyCount} 条回复`
-                      : `Expand ${totalReplyCount} replies`}
-                  <ChevronDown
+                {canDeleteComment(comment) && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(comment.id)}
+                    disabled={deletingCommentId === comment.id}
                     className={cn(
-                      "h-3.5 w-3.5 transition-transform duration-200",
-                      isRepliesExpanded && "rotate-180",
+                      INLINE_ACTION_CLASS,
+                      "hover:text-exp-danger disabled:cursor-not-allowed disabled:opacity-50",
                     )}
-                  />
-                </button>
-              )}
-            </div>
+                  >
+                    {deletingCommentId === comment.id && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {isZh ? "删除" : "Delete"}
+                  </button>
+                )}
+
+                {hasReplies && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExpandedCommentIds((current) => ({
+                        ...current,
+                        [comment.id]: !(current[comment.id] ?? depth > 0),
+                      }));
+                    }}
+                    aria-expanded={isRepliesExpanded}
+                    className={cn(INLINE_ACTION_CLASS, "hover:text-exp-ink")}
+                  >
+                    {isRepliesExpanded
+                      ? isZh
+                        ? `收起 ${totalReplyCount} 条回复`
+                        : `Collapse ${totalReplyCount} replies`
+                      : isZh
+                        ? `展开 ${totalReplyCount} 条回复`
+                        : `Expand ${totalReplyCount} replies`}
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 transition-transform duration-150 ease-exp",
+                        isRepliesExpanded && "rotate-180",
+                      )}
+                    />
+                  </button>
+                )}
+              </div>
+            ) : null}
 
             {isReplying && canParticipate && (
-              <div
-                className={cn(
-                  "mt-3 rounded-[1rem] border p-2.5",
-                  theme === "dark"
-                    ? "border-slate-700 bg-slate-900/60"
-                    : "border-slate-200 bg-slate-50/80",
-                )}
-              >
-                {/* 可拖拽区域包裹回复输入框 */}
+              <>
                 <div
                   className={cn(
-                    "relative rounded-[0.9rem] transition",
-                    isDraggingReply[comment.id] && (theme === "dark" 
-                      ? "ring-2 ring-cyan-400/50 ring-offset-2 ring-offset-slate-900" 
-                      : "ring-2 ring-cyan-400/50 ring-offset-2 ring-offset-white"),
+                    "relative mt-3 rounded-xl border bg-exp-sheet transition-colors duration-150 ease-exp focus-within:border-exp-line-strong",
+                    isDraggingReply[comment.id] ? "border-exp-ink/40" : "border-exp-line",
                   )}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -931,421 +841,294 @@ export function ExperimentDiscussionSection({
                     onPaste={(e) => handleReplyPaste(comment.id, e)}
                     rows={2}
                     maxLength={MAX_COMMENT_LENGTH}
-                    placeholder={isZh ? "补充你的看法、建议或追问（支持拖拽或粘贴图片）" : "Add your follow-up (drag or paste images)"}
-                    className={cn(
-                      "w-full resize-y rounded-[0.9rem] border px-3 py-2 text-sm outline-none transition",
-                      theme === "dark"
-                        ? "border-slate-700 bg-slate-950/80 text-slate-100 placeholder:text-slate-500 focus:border-slate-500"
-                        : "border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:border-slate-400",
-                    )}
+                    placeholder={isZh ? `回复 ${displayUsername}` : `Reply to ${displayUsername}`}
+                    className="block w-full resize-y bg-transparent px-3 pb-2 pt-3 text-sm leading-6 text-exp-ink outline-none placeholder:text-exp-muted"
                   />
-                  {isDraggingReply[comment.id] && (
-                    <div
-                      className={cn(
-                        "absolute inset-0 flex items-center justify-center rounded-[0.9rem] pointer-events-none",
-                        theme === "dark" ? "bg-cyan-500/10" : "bg-cyan-50/80",
-                      )}
+
+                  {attachedReplyImages.length > 0 && (
+                    <div className="px-3 pb-3">
+                      <DraftImagePreviewList
+                        images={attachedReplyImages}
+                        onRemove={(imageId) => handleRemoveReplyImage(comment.id, imageId)}
+                        onPreview={(image) =>
+                          setLightboxImage({ url: image.previewUrl, alt: image.file.name })
+                        }
+                      />
+                    </div>
+                  )}
+
+                  <input
+                    ref={(node) => {
+                      replyFileInputRefs.current[comment.id] = node;
+                    }}
+                    type="file"
+                    accept="image/jpeg,image/png,image/gif,image/webp"
+                    multiple
+                    className="hidden"
+                    onChange={(event) => handleReplyImageSelection(comment.id, event)}
+                  />
+
+                  <div className="flex items-center justify-between gap-2 border-t border-exp-line p-2">
+                    <button
+                      type="button"
+                      onClick={() => replyFileInputRefs.current[comment.id]?.click()}
+                      disabled={
+                        attachedReplyImages.length >= MAX_COMMENT_IMAGES ||
+                        submittingReplyToId === comment.id
+                      }
+                      className={TEXT_ACTION_CLASS}
                     >
-                      <span className={cn(
-                        "text-sm font-medium",
-                        theme === "dark" ? "text-cyan-300" : "text-cyan-700",
-                      )}>
-                        {isZh ? "松开鼠标上传图片" : "Drop to upload images"}
-                      </span>
+                      <ImagePlus className="h-4 w-4" />
+                      {isZh ? "添加图片" : "Add image"}
+                      {attachedReplyImages.length > 0 && (
+                        <span className="font-mono text-xs tabular-nums text-exp-muted">
+                          {attachedReplyImages.length}/{MAX_COMMENT_IMAGES}
+                        </span>
+                      )}
+                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplyTargetId(null);
+                          setReplyError(null);
+                        }}
+                        className={TEXT_ACTION_CLASS}
+                      >
+                        {isZh ? "取消" : "Cancel"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleSubmitReply(comment.id)}
+                        disabled={submittingReplyToId === comment.id}
+                        className={PRIMARY_BUTTON_CLASS}
+                      >
+                        {submittingReplyToId === comment.id && (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        )}
+                        {isZh ? "发布" : "Post"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isDraggingReply[comment.id] && (
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-exp-sheet/90 text-sm text-exp-ink">
+                      {isZh ? "松开鼠标上传图片" : "Drop to upload images"}
                     </div>
                   )}
                 </div>
+                {replyError && <p className="mt-2 text-xs text-exp-danger">{replyError}</p>}
+              </>
+            )}
 
-                <input
-                  ref={(node) => {
-                    replyFileInputRefs.current[comment.id] = node;
-                  }}
-                  type="file"
-                  accept="image/jpeg,image/png,image/gif,image/webp"
-                  multiple
-                  className="hidden"
-                  onChange={(event) => handleReplyImageSelection(comment.id, event)}
-                />
-
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => replyFileInputRefs.current[comment.id]?.click()}
-                    disabled={
-                      attachedReplyImages.length >= MAX_COMMENT_IMAGES ||
-                      submittingReplyToId === comment.id
-                    }
-                    className={cn(
-                      "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60",
-                      theme === "dark"
-                        ? "bg-slate-800 text-slate-200 hover:bg-slate-700"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200",
-                    )}
-                  >
-                    <ImagePlus className="h-3.5 w-3.5" />
-                    {isZh ? "添加图片" : "Add image"}
-                  </button>
-                  <span className={cn("text-xs", theme === "dark" ? "text-slate-400" : "text-slate-500")}>
-                    {isZh
-                      ? `最多 ${MAX_COMMENT_IMAGES} 张图片`
-                      : `Up to ${MAX_COMMENT_IMAGES} images`}
-                  </span>
-                </div>
-
-                <DraftImagePreviewList
-                  images={attachedReplyImages}
-                  onRemove={(imageId) => handleRemoveReplyImage(comment.id, imageId)}
-                  onPreview={(image) =>
-                    setLightboxImage({ url: image.previewUrl, alt: image.file.name })
-                  }
-                  theme={theme}
-                />
-
-                {replyError && <p className="mt-2 text-xs text-[#b33d3d]">{replyError}</p>}
-
-                <div className="mt-2.5 flex flex-wrap justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReplyTargetId(null);
-                      setReplyError(null);
-                    }}
-                    className={cn(
-                      "rounded-full px-3 py-1.5 text-xs font-medium",
-                      theme === "dark"
-                        ? "bg-slate-800 text-slate-200 hover:bg-slate-700"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200",
-                    )}
-                  >
-                    {isZh ? "收起" : "Close"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleSubmitReply(comment.id)}
-                    disabled={submittingReplyToId === comment.id}
-                    className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
-                    style={{ backgroundColor: accentColor }}
-                  >
-                    {submittingReplyToId === comment.id ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Send className="h-3.5 w-3.5" />
-                    )}
-                    {isZh ? "发送回复" : "Send reply"}
-                  </button>
-                </div>
+            {hasReplies && isRepliesExpanded && (
+              <div className="mt-4 space-y-4">
+                {comment.replies.map((reply) => renderComment(reply, depth + 1))}
               </div>
             )}
           </div>
         </div>
-
-        {hasReplies && isRepliesExpanded && (
-          <div className="mt-3 space-y-2.5">
-            {comment.replies.map((reply) => renderComment(reply, depth + 1))}
-          </div>
-        )}
       </div>
     );
   }
 
   return (
     <>
-      <section className="px-2 pb-2 pt-2 xl:px-4">
+      <section>
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-base font-semibold text-exp-ink">{isZh ? "实验讨论" : "Discussion"}</h2>
+          <span className="text-xs text-exp-muted">
+            <span className="font-mono tabular-nums">{comments.length}</span>
+            {isZh ? " 条留言" : " comments"}
+          </span>
+        </div>
+        <p className="mt-1 text-sm text-exp-muted">
+          {isZh ? "围绕课件和资源直接讨论" : "Discuss the deck and resources in context"}
+        </p>
+
         <div
           className={cn(
-            "overflow-hidden rounded-[22px] border",
-            theme === "dark"
-              ? "border-slate-700/70 bg-slate-900/70"
-              : "border-slate-200 bg-white",
+            "relative mt-4 rounded-xl border bg-exp-sheet transition-colors duration-150 ease-exp focus-within:border-exp-line-strong",
+            isDraggingNewComment ? "border-exp-ink/40" : "border-exp-line",
           )}
+          onDragOver={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onDragEnter={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsDraggingNewComment(true);
+          }}
+          onDragLeave={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            // 只有当离开整个区域时才取消
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+              setIsDraggingNewComment(false);
+            }
+          }}
+          onDrop={handleNewCommentDrop}
         >
-          <div className="grid gap-0 lg:grid-cols-[0.92fr_1.18fr]">
-            <div
-              className={cn(
-                "border-b px-4 py-3 sm:px-5 sm:py-4 lg:border-b-0 lg:border-r",
-                theme === "dark"
-                  ? "border-slate-700/70 bg-slate-800/50"
-                  : "border-slate-200 bg-slate-50",
-              )}
-            >
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em]">
-                <span className="h-px w-8" style={{ backgroundColor: accentColor }} />
-                <span style={{ color: accentColor }}>{isZh ? "实验讨论" : "Discussion"}</span>
-              </div>
-              <h2
+          {questionTarget && (
+            <div className="flex h-10 items-center justify-between gap-2 border-b border-exp-line pl-4 pr-2 text-xs text-exp-muted">
+              <span className="truncate">
+                {isZh ? "正在对资源提问：" : "Asking about resource: "}
+                <span className="text-exp-ink">{questionTarget.title}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setQuestionTarget(null)}
                 className={cn(
-                  "mt-3 text-xl font-semibold leading-tight",
-                  theme === "dark" ? "text-white" : "text-slate-900",
+                  "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-exp-muted transition-colors duration-150 ease-exp hover:bg-exp-ink/5 hover:text-exp-ink",
+                  FOCUS_RING_CLASS,
                 )}
+                aria-label="clear resource target"
               >
-                {isZh ? "围绕课件和资源直接讨论" : "Discuss the deck and resources in context"}
-              </h2>
-
-              <div
-                className={cn(
-                  "mt-5 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold",
-                  theme === "dark" ? "bg-slate-800/80 text-slate-200" : "bg-slate-100 text-slate-700",
-                )}
-              >
-                <MessageSquare className="h-4 w-4" style={{ color: accentColor }} />
-                {isZh ? `${comments.length} 条讨论` : `${comments.length} comments`}
-              </div>
+                <X className="h-4 w-4" />
+              </button>
             </div>
+          )}
 
-            <div className="px-4 py-3 sm:px-5 sm:py-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p
-                    className={cn(
-                      "text-sm font-semibold",
-                      theme === "dark" ? "text-slate-100" : "text-slate-900",
-                    )}
-                  >
-                    {isZh ? "发一条留言" : "Start a comment"}
-                  </p>
-            
-                </div>
+          <textarea
+            value={newComment}
+            onChange={(event) => setNewComment(event.target.value)}
+            onPaste={handleNewCommentPaste}
+            rows={3}
+            maxLength={MAX_COMMENT_LENGTH}
+            disabled={!canParticipate || isSubmitting}
+            placeholder={
+              canParticipate
+                ? isZh
+                  ? "比如：干涉条纹为什么会随角度变化"
+                  : "For example: why do the interference fringes shift with angle"
+                : isZh
+                  ? "登录后参与讨论"
+                  : "Log in to join the discussion"
+            }
+            className={cn(
+              "block w-full resize-y bg-transparent px-4 pb-2 pt-3 text-sm leading-6 text-exp-ink outline-none placeholder:text-exp-muted",
+              !canParticipate && "cursor-not-allowed",
+            )}
+          />
 
-                {!canParticipate && (
-                  <button
-                    onClick={() => openDialog("login")}
-                    className={cn(
-                      "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition-colors",
-                      theme === "dark"
-                        ? "bg-slate-100 text-slate-900 hover:bg-white"
-                        : "bg-slate-900 text-white hover:bg-slate-800",
-                    )}
-                  >
-                    <LogIn className="h-3.5 w-3.5" />
-                    {isZh ? "登录后参与" : "Log in to join"}
-                  </button>
-                )}
-              </div>
-
-              {questionTarget && (
-                <div
-                  className={cn(
-                    "mt-3 flex items-center justify-between gap-3 rounded-[12px] border px-3 py-2 text-xs",
-                    theme === "dark"
-                      ? "border-cyan-500/30 bg-cyan-500/10 text-cyan-200"
-                      : "border-cyan-200 bg-cyan-50 text-cyan-700",
-                  )}
-                >
-                  <span className="truncate">
-                    {isZh ? "正在对资源提问：" : "Asking about resource:"} {questionTarget.title}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setQuestionTarget(null)}
-                    className={cn(
-                      "inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors",
-                      theme === "dark" ? "hover:bg-cyan-400/20" : "hover:bg-cyan-100",
-                    )}
-                    aria-label="clear resource target"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-
-              {/* 可拖拽区域包裹输入框 */}
-              <div
-                className={cn(
-                  "relative mt-4 rounded-[18px] transition",
-                  isDraggingNewComment && (theme === "dark" 
-                    ? "ring-2 ring-cyan-400/50 ring-offset-2 ring-offset-slate-900" 
-                    : "ring-2 ring-cyan-400/50 ring-offset-2 ring-offset-white"),
-                )}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                onDragEnter={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setIsDraggingNewComment(true);
-                }}
-                onDragLeave={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  // 只有当离开整个区域时才取消
-                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                    setIsDraggingNewComment(false);
-                  }
-                }}
-                onDrop={handleNewCommentDrop}
-              >
-                <textarea
-                  value={newComment}
-                  onChange={(event) => setNewComment(event.target.value)}
-                  onPaste={handleNewCommentPaste}
-                  rows={3}
-                  maxLength={MAX_COMMENT_LENGTH}
-                  disabled={!canParticipate || isSubmitting}
-                  placeholder={
-                    canParticipate
-                      ? isZh
-                        ? "例如：这个资源里的干涉纹路为什么会随角度变化？（支持拖拽或粘贴图片）"
-                        : "For example: why do the interference patterns change with angle? (Drag or paste images)"
-                      : isZh
-                        ? "登录后即可参与实验讨论"
-                        : "Log in to participate in the discussion"
-                  }
-                  className={cn(
-                    "w-full resize-y rounded-[18px] border px-4 py-3 text-sm outline-none transition",
-                    theme === "dark"
-                      ? "border-slate-700 bg-slate-950/70 text-slate-100 placeholder:text-slate-500 focus:border-slate-500"
-                      : "border-slate-200 bg-slate-50/70 text-slate-900 placeholder:text-slate-400 focus:border-slate-400",
-                    !canParticipate && "cursor-not-allowed opacity-75",
-                  )}
-                />
-                {isDraggingNewComment && (
-                  <div
-                    className={cn(
-                      "absolute inset-0 flex items-center justify-center rounded-[18px] pointer-events-none",
-                      theme === "dark" ? "bg-cyan-500/10" : "bg-cyan-50/80",
-                    )}
-                  >
-                    <span className={cn(
-                      "text-sm font-medium",
-                      theme === "dark" ? "text-cyan-300" : "text-cyan-700",
-                    )}>
-                      {isZh ? "松开鼠标上传图片" : "Drop to upload images"}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <input
-                ref={newCommentFileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/gif,image/webp"
-                multiple
-                className="hidden"
-                onChange={handleNewCommentImageSelection}
-              />
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => newCommentFileInputRef.current?.click()}
-                  disabled={
-                    !canParticipate ||
-                    isSubmitting ||
-                    newCommentImages.length >= MAX_COMMENT_IMAGES
-                  }
-                  className={cn(
-                    "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60",
-                    theme === "dark"
-                      ? "bg-slate-800 text-slate-200 hover:bg-slate-700"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200",
-                  )}
-                >
-                  <ImagePlus className="h-4 w-4" />
-                  {isZh ? "添加图片" : "Add image"}
-                </button>
-                <span className={cn("text-xs", theme === "dark" ? "text-slate-400" : "text-slate-500")}>
-                  {isZh
-                    ? `最多 ${MAX_COMMENT_IMAGES} 张图片，支持只发图片`
-                    : `Up to ${MAX_COMMENT_IMAGES} images, image-only comments supported`}
-                </span>
-              </div>
-
+          {newCommentImages.length > 0 && (
+            <div className="px-4 pb-3">
               <DraftImagePreviewList
                 images={newCommentImages}
                 onRemove={handleRemoveNewCommentImage}
                 onPreview={(image) => setLightboxImage({ url: image.previewUrl, alt: image.file.name })}
-                theme={theme}
               />
+            </div>
+          )}
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className={cn("text-xs", theme === "dark" ? "text-slate-400" : "text-slate-500")}>
-                    {isZh
-                      ? `最多 ${MAX_COMMENT_LENGTH} 字`
-                      : `Up to ${MAX_COMMENT_LENGTH} characters`}
-                  </p>
-                  {submitError && <p className="mt-1 text-xs text-red-500">{submitError}</p>}
-                </div>
+          <input
+            ref={newCommentFileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/gif,image/webp"
+            multiple
+            className="hidden"
+            onChange={handleNewCommentImageSelection}
+          />
 
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-exp-line p-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => newCommentFileInputRef.current?.click()}
+                disabled={
+                  !canParticipate ||
+                  isSubmitting ||
+                  newCommentImages.length >= MAX_COMMENT_IMAGES
+                }
+                className={TEXT_ACTION_CLASS}
+              >
+                <ImagePlus className="h-4 w-4" />
+                {isZh ? "添加图片" : "Add image"}
+                {newCommentImages.length > 0 && (
+                  <span className="font-mono text-xs tabular-nums text-exp-muted">
+                    {newCommentImages.length}/{MAX_COMMENT_IMAGES}
+                  </span>
+                )}
+              </button>
+              <span className="hidden truncate text-xs text-exp-muted sm:inline">
+                {isZh
+                  ? `可拖入或粘贴图片，最多 ${MAX_COMMENT_IMAGES} 张`
+                  : `Drag or paste up to ${MAX_COMMENT_IMAGES} images`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs tabular-nums text-exp-muted">
+                {newComment.length}/{MAX_COMMENT_LENGTH}
+              </span>
+              {canParticipate ? (
                 <button
                   type="button"
                   onClick={() => void handleSubmitComment()}
-                  disabled={!canParticipate || isSubmitting}
-                  className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-60 hover:opacity-90"
-                  style={{ backgroundColor: accentColor }}
+                  disabled={isSubmitting}
+                  className={PRIMARY_BUTTON_CLASS}
                 >
-                  {isSubmitting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                  {isZh ? "发布讨论" : "Post comment"}
+                  {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {isZh ? "发布" : "Post"}
                 </button>
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openDialog("login")}
+                  className={PRIMARY_BUTTON_CLASS}
+                >
+                  <LogIn className="h-4 w-4" />
+                  {isZh ? "登录后参与" : "Log in to join"}
+                </button>
+              )}
             </div>
           </div>
-        </div>
 
-        <div className="mt-5">
+          {isDraggingNewComment && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-exp-sheet/90 text-sm text-exp-ink">
+              {isZh ? "松开鼠标上传图片" : "Drop to upload images"}
+            </div>
+          )}
+        </div>
+        {submitError && <p className="mt-2 text-xs text-exp-danger">{submitError}</p>}
+
+        <div className="mt-8">
           {deleteError && (
-            <div className="mb-4 rounded-[1.2rem] bg-red-50 px-4 py-3 text-sm text-[#b33d3d]">
+            <div className="mb-4 rounded-lg border border-exp-danger/20 bg-exp-danger/5 px-4 py-3 text-sm text-exp-danger">
               {deleteError}
             </div>
           )}
 
           {isLoading ? (
-            <div
-              className={cn(
-                "flex items-center justify-center gap-3 rounded-[18px] border px-4 py-8 text-sm",
-                theme === "dark"
-                  ? "border-slate-700/70 bg-slate-900/60 text-slate-300"
-                  : "border-slate-200 bg-white text-slate-600",
-              )}
-            >
+            <div className="flex items-center justify-center gap-2 py-8 text-sm text-exp-muted">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {isZh ? "正在加载讨论内容" : "Loading discussion"}
+              {isZh ? "正在加载讨论" : "Loading discussion"}
             </div>
           ) : loadError ? (
-            <div className="rounded-[18px] border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-600">
-              <div>{loadError}</div>
+            <div className="rounded-lg border border-exp-danger/20 bg-exp-danger/5 px-4 py-3 text-sm text-exp-danger">
+              <p>{loadError}</p>
               <button
+                type="button"
                 onClick={() => void loadComments()}
-                className="mt-3 text-sm font-semibold text-red-700 underline underline-offset-4"
+                className={cn("mt-2 rounded text-sm font-medium underline underline-offset-4", FOCUS_RING_CLASS)}
               >
                 {isZh ? "重新加载" : "Retry"}
               </button>
             </div>
           ) : commentTree.length === 0 ? (
-            <div
-              className={cn(
-                "rounded-[18px] border px-6 py-8 text-center",
-                theme === "dark"
-                  ? "border-slate-700/70 bg-slate-900/60"
-                  : "border-slate-200 bg-white",
-              )}
-            >
-              <p
-                className={cn(
-                  "text-sm font-semibold",
-                  theme === "dark" ? "text-white" : "text-slate-900",
-                )}
-              >
-                {isZh ? "还没有人开场" : "No discussion yet"}
+            <div className="py-8 text-center">
+              <p className="text-sm font-semibold text-exp-ink">
+                {isZh ? "还没有留言" : "No comments yet"}
               </p>
-              <p
-                className={cn(
-                  "mx-auto mt-2 max-w-2xl text-sm leading-6",
-                  theme === "dark" ? "text-slate-400" : "text-slate-500",
-                )}
-              >
+              <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-exp-muted">
                 {isZh
-                  ? "先问一个具体问题，比如某页课件推导、某个资源中的异常现象，后面的讨论会更容易接住。"
-                  : "Start with a specific question about a slide or a resource observation so others can reply clearly."}
+                  ? "先问一个具体问题，比如某页课件的推导，或某个资源里的异常现象"
+                  : "Start with a specific question about a slide or something you noticed in a resource"}
               </p>
             </div>
           ) : (
-            <div className="space-y-4">{commentTree.map((comment) => renderComment(comment))}</div>
+            <div>{commentTree.map((comment) => renderComment(comment))}</div>
           )}
         </div>
       </section>
@@ -1354,7 +1137,7 @@ export function ExperimentDiscussionSection({
         open={confirmDeleteId !== null}
         theme={theme}
         title={isZh ? "删除这条留言？" : "Delete this comment?"}
-        description={isZh ? "删除后无法恢复。" : "This action cannot be undone."}
+        description={isZh ? "删除后无法恢复" : "This action cannot be undone"}
         confirmLabel={isZh ? "删除" : "Delete"}
         cancelLabel={isZh ? "取消" : "Cancel"}
         isPending={deletingCommentId !== null && deletingCommentId === confirmDeleteId}

@@ -98,7 +98,7 @@ export function MyProjectsPage() {
           moduleKey="labGroup"
           moduleNameKey="我的研究项目"
           variant="glass"
-          className="sticky top-0 z-40 bg-[var(--research-head)] text-[var(--paper-foreground)] backdrop-blur-xl [&_.bg-clay-surface-card]:bg-[var(--research-chip)] [&_.text-clay-ink]:text-[var(--paper-foreground)] [&_.text-clay-muted]:text-[var(--research-muted)]"
+          className="sticky top-0 z-40"
         />
 
         <main className="research-shell py-8">
@@ -151,7 +151,7 @@ export function MyProjectsPage() {
         moduleKey="labGroup"
         moduleNameKey="我的研究项目"
         variant="glass"
-        className="sticky top-0 z-40 bg-[var(--research-head)] text-[var(--paper-foreground)] backdrop-blur-xl [&_.bg-clay-surface-card]:bg-[var(--research-chip)] [&_.text-clay-ink]:text-[var(--paper-foreground)] [&_.text-clay-muted]:text-[var(--research-muted)]"
+        className="sticky top-0 z-40"
       />
 
       <main className="research-shell py-6 md:py-8">
@@ -333,7 +333,8 @@ export function MyProjectsPage() {
                   <ProjectCoverImage
                     src={project.thumbnail || project.cover_image}
                     alt={project.name_zh}
-                    className="mb-5 aspect-[16/9] w-full rounded-[1.25rem] object-cover"
+                    issueNumber={project.issue_number}
+                    className="mb-5 aspect-[16/9] w-full rounded-xl"
                   />
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">

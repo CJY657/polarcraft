@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { CircleCheck, CircleDot, FilePenLine } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/utils/classNames';
 import { ProjectLifecycleBadges } from '../../projectLifecycle';
 import { splitResearchItems } from '../../pages/researchProjectViewModel';
@@ -27,6 +27,14 @@ interface ProjectIssueDetailProps {
   onManageQuestions?: () => void;
   className?: string;
 }
+
+const ISSUE_STATE_DOT: Record<string, string> = {
+  open: 'var(--research-positive)',
+  closed: 'var(--research-muted)',
+  draft: 'var(--research-muted)',
+};
+
+const sheetLabelClass = 'mb-2 text-sm font-medium text-[var(--research-muted)]';
 
 function IssueList({
   items,
@@ -77,6 +85,57 @@ function IssueRoleList({
   return <IssueList items={fallbackItems} fallback={fallback} maxItems={maxItems} />;
 }
 
+function FoldToggle({
+  expanded,
+  onClick,
+  children,
+  className,
+}: {
+  expanded: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={expanded}
+      className={cn(
+        'inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-sm text-[var(--research-muted)] transition-colors duration-150 hover:bg-[var(--research-head)] hover:text-[var(--paper-foreground)]',
+        className
+      )}
+    >
+      {children}
+      <ChevronDown
+        className={cn('h-4 w-4 transition-transform duration-150', expanded && 'rotate-180')}
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
+function SheetTab({ sheetId, label, onFocus }: { sheetId: string; label: string; onFocus: (sheetId: string) => void }) {
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      onClick={() => onFocus(sheetId)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onFocus(sheetId);
+        }
+      }}
+      className="research-notebook-tab"
+      title={label}
+    >
+      {label}
+    </span>
+  );
+}
+
 export function ProjectIssueStateBadge({
   status,
   className,
@@ -85,20 +144,14 @@ export function ProjectIssueStateBadge({
   className?: string;
 }) {
   const state = getProjectIssueStateMeta(status);
-  const Icon = state.key === 'open' ? CircleDot : state.key === 'closed' ? CircleCheck : FilePenLine;
 
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold',
-        state.key === 'open' && 'research-tint-mint',
-        state.key === 'closed' && 'research-chip',
-        state.key === 'draft' && 'research-tint-ochre',
-        className
-      )}
-      data-issue-state={state.key}
-    >
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+    <span className={cn('research-status', className)} data-issue-state={state.key}>
+      <span
+        className="research-status-dot"
+        style={{ background: ISSUE_STATE_DOT[state.key] }}
+        aria-hidden="true"
+      />
       {state.label}
     </span>
   );
@@ -112,19 +165,22 @@ export function ProjectIssuePreview({
   const issue = buildProjectIssue(project);
 
   return (
-    <div className={cn('research-panel-soft rounded-2xl p-4', className)}>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        {issue.issueNumberLabel && <ResearchChip>{issue.issueNumberLabel}</ResearchChip>}
+    <div className={cn('research-panel-soft rounded-xl p-4', className)}>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        {issue.issueNumberLabel && <span className="research-tag">{issue.issueNumberLabel}</span>}
         {issue.state.key === 'open' && <ProjectIssueStateBadge status={project.status} />}
         <ProjectLifecycleBadges status={project.status} isDormant={project.is_dormant} />
-        <ResearchChip accent>{issue.difficultyLabel}</ResearchChip>
-        <ResearchChip>{issue.recruitmentState}</ResearchChip>
+        <span className="text-sm text-[var(--research-muted)]">
+          <span>{issue.difficultyLabel}</span>
+          <span aria-hidden="true"> · </span>
+          <span>{issue.recruitmentState}</span>
+        </span>
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {showCurrentGapAndFirstStep && (
-          <div className="research-tint-pink rounded-2xl border px-3 py-3">
-            <p className="mb-2 text-sm font-semibold text-[var(--paper-foreground)]">当前缺口</p>
+          <div>
+            <p className={sheetLabelClass}>当前缺口</p>
             <IssueRoleList
               options={issue.missingRoleOptions}
               fallbackItems={issue.missingRoleItems}
@@ -135,15 +191,12 @@ export function ProjectIssuePreview({
         )}
 
         <div>
-          <p className="mb-2 text-sm font-medium text-[var(--research-muted)]">适合角色</p>
+          <p className={sheetLabelClass}>适合角色</p>
           <IssueList items={issue.roleItems} fallback={issue.roles} maxItems={4} />
         </div>
 
         {showCurrentGapAndFirstStep && (
-          <div
-            className="rounded-2xl px-3 py-2"
-            style={{ background: 'color-mix(in srgb, var(--paper-link) 8%, transparent)' }}
-          >
+          <div className="border-t border-[var(--research-line)] pt-4">
             <p className="text-sm font-medium text-[var(--research-muted)]">第一步</p>
             <p className="mt-1 text-base leading-6 text-[var(--paper-foreground)]">
               {getProjectFirstStep(project)}
@@ -208,6 +261,12 @@ export function ProjectIssueDetail({
     });
   };
 
+  const renderSheetFold = (sheetId: string) => (
+    <FoldToggle expanded={!foldedSheets[sheetId]} onClick={() => toggleSheetFold(sheetId)}>
+      {foldedSheets[sheetId] ? '展开' : '收起'}
+    </FoldToggle>
+  );
+
   const appendixCells = [
     {
       step: '阶段成果',
@@ -225,6 +284,7 @@ export function ProjectIssueDetail({
   ];
 
   const extraQhCount = Math.max(pairCount - 2, 0);
+  const extraQhRange = extraQhCount === 1 ? 'Q3' : `Q3–Q${pairCount}`;
   const extraObjectiveCount = Math.max(issue.objectiveItems.length - 3, 0);
   const effectivePlanTab =
     activePlanTab === 'extended' && hasExtendedPlan
@@ -232,6 +292,14 @@ export function ProjectIssueDetail({
       : hasBasicPlan
         ? 'basic'
         : 'extended';
+
+  const bookmarkClass = (selected: boolean) =>
+    cn(
+      'h-8 rounded-md border px-2.5 text-sm font-medium tabular-nums transition-colors duration-150',
+      selected
+        ? 'border-[var(--research-edge)] bg-[var(--research-ink)] text-[var(--research-ink-fg)]'
+        : 'border-[var(--research-line)] bg-[var(--research-head)] text-[var(--paper-foreground)] hover:bg-[var(--research-surface)]'
+    );
 
   return (
     <div className={cn('research-notebook-stack', className)} aria-label="议题正文">
@@ -241,35 +309,15 @@ export function ProjectIssueDetail({
         className="research-notebook-sheet"
         data-folded={foldedSheets['notebook-sheet-progress'] ? 'true' : 'false'}
       >
-        <span
-          role="button"
-          tabIndex={0}
-          onClick={() => focusSheet('notebook-sheet-progress')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              focusSheet('notebook-sheet-progress');
-            }
-          }}
-          className="research-notebook-tab bg-[var(--clay-mint)] text-[#0a0a0a]"
-          title="进展"
-        >
-          进展
-        </span>
+        <SheetTab sheetId="notebook-sheet-progress" label="进展" onFocus={focusSheet} />
 
         <div className="research-notebook-head">
-          <h2 className="text-lg font-extrabold text-[var(--paper-foreground)]">
+          <h2 className="text-lg font-semibold text-[var(--paper-foreground)]">
             {issue.progress ? '最新进展与议题价值' : '议题价值'}
           </h2>
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => toggleSheetFold('notebook-sheet-progress')}
-              className="research-button rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--research-muted)]"
-            >
-              {foldedSheets['notebook-sheet-progress'] ? '展开 ▾' : '收起'}
-            </button>
+            {renderSheetFold('notebook-sheet-progress')}
           </div>
         </div>
 
@@ -277,29 +325,23 @@ export function ProjectIssueDetail({
           <div>
             {issue.progress ? (
               <>
-                <div className="research-tint-mint rounded-xl border px-4 py-3.5">
-                  <div className="mb-1 text-xs font-extrabold text-[var(--research-muted)]">
-                    最新进展
-                  </div>
-                  <p className="whitespace-pre-wrap text-base font-semibold leading-7 text-[var(--paper-foreground)]">
+                <div className="research-qh-box">
+                  <p className={sheetLabelClass}>最新进展</p>
+                  <p className="whitespace-pre-wrap text-base font-medium leading-7 text-[var(--paper-foreground)]">
                     {issue.progress}
                   </p>
                 </div>
-                <div className="mt-3.5 border-t border-[var(--research-line)] pt-3">
-                  <div className="mb-1 text-xs font-extrabold text-[var(--research-muted)]">
-                    议题价值
-                  </div>
+                <div className="mt-4 border-t border-[var(--research-line)] pt-4">
+                  <p className={sheetLabelClass}>议题价值</p>
                   <p className="whitespace-pre-wrap text-base leading-7 text-[var(--paper-foreground)]">
                     {issue.value}
                   </p>
                 </div>
               </>
             ) : (
-              <div className="research-tint-mint rounded-xl border px-4 py-3.5">
-                <p className="whitespace-pre-wrap text-base font-semibold leading-7 text-[var(--paper-foreground)]">
-                  {issue.value}
-                </p>
-              </div>
+              <p className="whitespace-pre-wrap text-base leading-7 text-[var(--paper-foreground)]">
+                {issue.value}
+              </p>
             )}
           </div>
         )}
@@ -312,45 +354,27 @@ export function ProjectIssueDetail({
           className="research-notebook-sheet"
           data-folded={foldedSheets['notebook-sheet-hypothesis'] ? 'true' : 'false'}
         >
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={() => focusSheet('notebook-sheet-hypothesis')}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                focusSheet('notebook-sheet-hypothesis');
-              }
-            }}
-            className="research-notebook-tab bg-[var(--clay-ochre)] text-[#0a0a0a]"
-            title="猜想"
-          >
-            猜想
-          </span>
+          <SheetTab sheetId="notebook-sheet-hypothesis" label="猜想" onFocus={focusSheet} />
 
           <div className="research-notebook-head">
-            <h2 className="text-lg font-extrabold text-[var(--paper-foreground)]">
+            <h2 className="text-lg font-semibold text-[var(--paper-foreground)]">
               核心科学问题与研究假设
             </h2>
 
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              {pairCount > 0 && <ResearchChip>{pairCount} 组</ResearchChip>}
+              {pairCount > 0 && (
+                <span className="px-1 text-sm tabular-nums text-[var(--research-muted)]">{pairCount} 组</span>
+              )}
               {canManageQuestions && onManageQuestions && (
                 <button
                   type="button"
                   onClick={onManageQuestions}
-                  className="research-button inline-flex items-center rounded-md px-3 py-1.5 text-sm font-semibold"
+                  className="research-button inline-flex h-8 items-center rounded-lg px-3 text-sm font-medium"
                 >
                   管理问题
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => toggleSheetFold('notebook-sheet-hypothesis')}
-                className="research-button rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--research-muted)]"
-              >
-                {foldedSheets['notebook-sheet-hypothesis'] ? '展开 ▾' : '收起'}
-              </button>
+              {renderSheetFold('notebook-sheet-hypothesis')}
             </div>
           </div>
 
@@ -359,16 +383,11 @@ export function ProjectIssueDetail({
               {pairCount > 0 ? (
                 <>
                   {pairCount > 2 && (
-                    <div className="mb-3.5 flex flex-wrap gap-1.5" role="group" aria-label="按问题编号筛选">
+                    <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="按问题编号筛选">
                       <button
                         type="button"
                         onClick={() => setSelectedQhIndex('all')}
-                        className={cn(
-                          'rounded-md border px-2.5 py-1 text-xs font-bold transition',
-                          selectedQhIndex === 'all'
-                            ? 'border-[var(--research-edge)] bg-[var(--paper-accent)] text-[var(--paper-bg)]'
-                            : 'border-[var(--research-line)] bg-[var(--research-head)] text-[var(--paper-foreground)]'
-                        )}
+                        className={bookmarkClass(selectedQhIndex === 'all')}
                       >
                         全部 ({pairCount})
                       </button>
@@ -377,12 +396,7 @@ export function ProjectIssueDetail({
                           key={`qh-bm-${idx}`}
                           type="button"
                           onClick={() => setSelectedQhIndex(idx)}
-                          className={cn(
-                            'rounded-md border px-2.5 py-1 text-xs font-bold transition',
-                            selectedQhIndex === idx
-                              ? 'border-[var(--research-edge)] bg-[var(--paper-accent)] text-[var(--paper-bg)]'
-                              : 'border-[var(--research-line)] bg-[var(--research-head)] text-[var(--paper-foreground)]'
-                          )}
+                          className={bookmarkClass(selectedQhIndex === idx)}
                         >
                           Q{idx + 1}
                         </button>
@@ -390,7 +404,7 @@ export function ProjectIssueDetail({
                     </div>
                   )}
 
-                  <div className="flex flex-col gap-3.5">
+                  <div className="flex flex-col gap-4">
                     {Array.from({ length: pairCount }).map((_, index) => {
                       const question = questions[index];
                       const hypothesis = hypotheses[index];
@@ -406,32 +420,24 @@ export function ProjectIssueDetail({
                           className="research-qh-matrix"
                         >
                           <div className="research-qh-box">
-                            <div className="mb-1.5 text-xs font-extrabold text-[var(--research-muted)]">
-                              Q{index + 1} · 研究问题
-                            </div>
+                            <p className={sheetLabelClass}>Q{index + 1} · 研究问题</p>
                             {question ? (
-                              <p className="whitespace-pre-wrap text-base font-bold leading-6 text-[var(--paper-foreground)]">
+                              <p className="whitespace-pre-wrap text-base font-medium leading-7 text-[var(--paper-foreground)]">
                                 {question}
                               </p>
                             ) : (
-                              <p className="text-sm italic text-[var(--research-muted)]">
-                                待补充研究问题
-                              </p>
+                              <p className="text-base text-[var(--research-muted)]">待补充研究问题</p>
                             )}
                           </div>
 
                           <div className="research-qh-box-hypothesis">
-                            <div className="mb-1.5 text-xs font-extrabold text-[var(--research-muted)]">
-                              📌 H{index + 1} · 对应假设
-                            </div>
+                            <p className={sheetLabelClass}>H{index + 1} · 对应假设</p>
                             {hypothesis ? (
-                              <p className="whitespace-pre-wrap text-base font-bold leading-6 text-[var(--paper-foreground)]">
+                              <p className="whitespace-pre-wrap text-base font-medium leading-7 text-[var(--paper-foreground)]">
                                 {hypothesis}
                               </p>
                             ) : (
-                              <p className="text-sm italic text-[var(--research-muted)]">
-                                待补充对应假设
-                              </p>
+                              <p className="text-base text-[var(--research-muted)]">待补充对应假设</p>
                             )}
                           </div>
                         </div>
@@ -443,21 +449,27 @@ export function ProjectIssueDetail({
                     <button
                       type="button"
                       onClick={() => setIsExtraQhOpen((open) => !open)}
+                      aria-expanded={isExtraQhOpen}
                       className="research-stacked-pocket"
                     >
-                      <span className="text-sm font-extrabold text-[var(--paper-foreground)]">
+                      <span className="text-base font-medium text-[var(--paper-foreground)]">
                         {isExtraQhOpen
                           ? `已展开全部 ${pairCount} 组`
-                          : `还有 ${extraQhCount} 组问题与假设（Q3 ~ Q${pairCount}）`}
+                          : `还有 ${extraQhCount} 组问题与假设（${extraQhRange}）`}
                       </span>
-                      <ResearchChip className="research-tint-ochre font-bold">
-                        {isExtraQhOpen ? '收起 ▴' : '展开全部 ▾'}
-                      </ResearchChip>
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-[var(--research-muted)]">
+                        {isExtraQhOpen ? '收起' : '展开全部'}
+                        <ChevronDown
+                          className={cn('h-4 w-4 transition-transform duration-150', isExtraQhOpen && 'rotate-180')}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
+                      </span>
                     </button>
                   )}
                 </>
               ) : (
-                <div className="rounded-xl border border-dashed border-[var(--research-line)] bg-[var(--research-head)] px-4 py-3.5 text-sm text-[var(--research-muted)]">
+                <div className="rounded-xl border border-dashed border-[var(--research-line)] bg-[var(--research-head)] px-4 py-4 text-base text-[var(--research-muted)]">
                   暂未添加研究问题与假设
                 </div>
               )}
@@ -472,47 +484,27 @@ export function ProjectIssueDetail({
         className="research-notebook-sheet"
         data-folded={foldedSheets['notebook-sheet-experiment'] ? 'true' : 'false'}
       >
-        <span
-          role="button"
-          tabIndex={0}
-          onClick={() => focusSheet('notebook-sheet-experiment')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              focusSheet('notebook-sheet-experiment');
-            }
-          }}
-          className="research-notebook-tab bg-[var(--clay-lavender)] text-[#0a0a0a]"
-          title="实验"
-        >
-          实验
-        </span>
+        <SheetTab sheetId="notebook-sheet-experiment" label="实验" onFocus={focusSheet} />
 
         <div className="research-notebook-head">
-          <h2 className="text-lg font-extrabold text-[var(--paper-foreground)]">
+          <h2 className="text-lg font-semibold text-[var(--paper-foreground)]">
             研究目标与实验路线
           </h2>
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => toggleSheetFold('notebook-sheet-experiment')}
-              className="research-button rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--research-muted)]"
-            >
-              {foldedSheets['notebook-sheet-experiment'] ? '展开 ▾' : '收起'}
-            </button>
+            {renderSheetFold('notebook-sheet-experiment')}
           </div>
         </div>
 
         {!foldedSheets['notebook-sheet-experiment'] && (
           <div
             className={cn(
-              'grid gap-5 items-start',
+              'grid items-start gap-6',
               (hasBasicPlan || hasExtendedPlan) && 'lg:grid-cols-2'
             )}
           >
             <div>
-              <h3 className="mb-3 text-xs font-extrabold text-[var(--research-muted)]">
+              <h3 className="mb-3 text-sm font-medium text-[var(--research-muted)]">
                 研究目标
               </h3>
               <ol className="flex flex-col gap-3">
@@ -522,15 +514,8 @@ export function ProjectIssueDetail({
                     hidden={index >= 3 && !isExtraObjectivesOpen}
                     className="flex items-start gap-3"
                   >
-                    <span
-                      className={cn(
-                        'research-step-dot mt-0.5',
-                        index === 0 && 'bg-[var(--clay-pink)] text-white shadow-[var(--research-lift)]'
-                      )}
-                    >
-                      {index + 1}
-                    </span>
-                    <p className="flex-1 pt-0.5 text-base font-medium leading-6 text-[var(--paper-foreground)]">
+                    <span className="research-step-dot">{index + 1}</span>
+                    <p className="flex-1 pt-0.5 text-base leading-6 text-[var(--paper-foreground)]">
                       {objective}
                     </p>
                   </li>
@@ -538,15 +523,15 @@ export function ProjectIssueDetail({
               </ol>
 
               {extraObjectiveCount > 0 && (
-                <button
-                  type="button"
+                <FoldToggle
+                  expanded={isExtraObjectivesOpen}
                   onClick={() => setIsExtraObjectivesOpen((open) => !open)}
-                  className="research-button mt-3 w-full rounded-md px-3 py-1.5 text-xs font-bold text-[var(--research-muted)]"
+                  className="-ml-2.5 mt-3"
                 >
                   {isExtraObjectivesOpen
-                    ? '收起其余目标 ▴'
-                    : `展开其余 ${extraObjectiveCount} 项研究目标 ▾`}
-                </button>
+                    ? '收起其余目标'
+                    : `展开其余 ${extraObjectiveCount} 项研究目标`}
+                </FoldToggle>
               )}
             </div>
 
@@ -580,12 +565,8 @@ export function ProjectIssueDetail({
                     hidden={hasExtendedPlan && effectivePlanTab !== 'basic'}
                     className="p-4"
                   >
-                    {!hasExtendedPlan && (
-                      <strong className="mb-1.5 block text-xs font-extrabold text-[var(--research-muted)]">
-                        基础实验
-                      </strong>
-                    )}
-                    <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--paper-foreground)]">
+                    {!hasExtendedPlan && <p className={sheetLabelClass}>基础实验</p>}
+                    <p className="whitespace-pre-wrap text-base leading-7 text-[var(--paper-foreground)]">
                       {basicPlan}
                     </p>
                   </div>
@@ -596,12 +577,8 @@ export function ProjectIssueDetail({
                     hidden={hasBasicPlan && effectivePlanTab !== 'extended'}
                     className="p-4"
                   >
-                    {!hasBasicPlan && (
-                      <strong className="mb-1.5 block text-xs font-extrabold text-[var(--research-muted)]">
-                        进阶探索
-                      </strong>
-                    )}
-                    <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--paper-foreground)]">
+                    {!hasBasicPlan && <p className={sheetLabelClass}>进阶探索</p>}
+                    <p className="whitespace-pre-wrap text-base leading-7 text-[var(--paper-foreground)]">
                       {extendedPlan}
                     </p>
                   </div>
@@ -618,38 +595,21 @@ export function ProjectIssueDetail({
         className="research-notebook-sheet"
         data-folded={foldedSheets['notebook-sheet-join'] ? 'true' : 'false'}
       >
-        <span
-          role="button"
-          tabIndex={0}
-          onClick={() => focusSheet('notebook-sheet-join')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              focusSheet('notebook-sheet-join');
-            }
-          }}
-          className="research-notebook-tab bg-[var(--clay-pink)] text-white"
-          title="入组"
-        >
-          入组
-        </span>
+        <SheetTab sheetId="notebook-sheet-join" label="入组" onFocus={focusSheet} />
 
         <div className="research-notebook-head">
-          <h2 className="text-lg font-extrabold text-[var(--paper-foreground)]">
+          <h2 className="text-lg font-semibold text-[var(--paper-foreground)]">
             加入指南与合作约定
           </h2>
 
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
             <ProjectLifecycleBadges status={project.status} isDormant={project.is_dormant} />
-            <ResearchChip accent>{issue.difficultyLabel}</ResearchChip>
-            <ResearchChip>{issue.recruitmentState}</ResearchChip>
-            <button
-              type="button"
-              onClick={() => toggleSheetFold('notebook-sheet-join')}
-              className="research-button rounded-md px-2.5 py-1 text-xs font-semibold text-[var(--research-muted)]"
-            >
-              {foldedSheets['notebook-sheet-join'] ? '展开 ▾' : '收起'}
-            </button>
+            <span className="text-sm text-[var(--research-muted)]">
+              <span>{issue.difficultyLabel}</span>
+          <span aria-hidden="true"> · </span>
+          <span>{issue.recruitmentState}</span>
+            </span>
+            {renderSheetFold('notebook-sheet-join')}
           </div>
         </div>
 
@@ -659,11 +619,9 @@ export function ProjectIssueDetail({
               className="grid gap-4 md:grid-cols-2"
               aria-label="议题协作信息"
             >
-              <div className="research-tint-pink flex flex-col justify-between gap-3 rounded-xl border border-dashed p-4">
+              <div className="research-qh-box flex flex-col gap-4">
                 <div>
-                  <h3 className="mb-2 text-xs font-extrabold text-[var(--paper-foreground)]">
-                    当前缺口
-                  </h3>
+                  <h3 className={sheetLabelClass}>当前缺口</h3>
                   <IssueRoleList
                     options={issue.missingRoleOptions}
                     fallbackItems={issue.missingRoleItems}
@@ -671,19 +629,15 @@ export function ProjectIssueDetail({
                   />
                 </div>
 
-                <div className="border-t border-dashed border-[var(--research-line)] pt-2.5">
-                  <h3 className="mb-1.5 text-xs font-extrabold text-[var(--research-muted)]">
-                    适合角色
-                  </h3>
+                <div className="border-t border-[var(--research-line)] pt-4">
+                  <h3 className={sheetLabelClass}>适合角色</h3>
                   <IssueList items={issue.roleItems} fallback={issue.roles} />
                 </div>
               </div>
 
-              <div className="research-qh-box-hypothesis">
-                <h3 className="mb-2 text-xs font-extrabold text-[var(--research-muted)]">
-                  📌 上手第一步
-                </h3>
-                <p className="whitespace-pre-wrap text-base font-bold leading-6 text-[var(--paper-foreground)]">
+              <div className="research-qh-box">
+                <h3 className={sheetLabelClass}>上手第一步</h3>
+                <p className="whitespace-pre-wrap text-base font-medium leading-7 text-[var(--paper-foreground)]">
                   {issue.beginnerSteps}
                 </p>
               </div>
@@ -697,9 +651,14 @@ export function ProjectIssueDetail({
                 className="research-appendix-trigger"
               >
                 <span>合作约定（阶段成果 · 评价标准 · 时间与要求）</span>
-                <ResearchChip className="px-2.5 py-0.5 text-xs font-bold">
-                  {isAppendixOpen ? '收起 ▴' : '展开 ▾'}
-                </ResearchChip>
+                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-normal text-[var(--research-muted)]">
+                  {isAppendixOpen ? '收起' : '展开'}
+                  <ChevronDown
+                    className={cn('h-4 w-4 transition-transform duration-150', isAppendixOpen && 'rotate-180')}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </span>
               </button>
 
               <div
@@ -710,14 +669,12 @@ export function ProjectIssueDetail({
                   <div className="research-appendix-grid">
                     {appendixCells.map((cell) => (
                       <div key={cell.step} className="research-contract-cell">
-                        <h4 className="mb-1.5 text-xs font-extrabold text-[var(--research-muted)]">
-                          {cell.step}
-                        </h4>
-                        <p className="whitespace-pre-wrap text-sm leading-6 text-[var(--paper-foreground)]">
+                        <h4 className={sheetLabelClass}>{cell.step}</h4>
+                        <p className="whitespace-pre-wrap text-base leading-7 text-[var(--paper-foreground)]">
                           {cell.text}
                         </p>
                         {cell.extraItems && cell.extraItems.length > 0 && (
-                          <ul className="mt-2.5 list-disc space-y-1.5 border-t border-[var(--research-line)] pt-2.5 pl-4 text-sm leading-6 text-[var(--paper-foreground)]">
+                          <ul className="mt-3 list-disc space-y-1 border-t border-[var(--research-line)] pt-3 pl-4 text-base leading-7 text-[var(--paper-foreground)]">
                             {cell.extraItems.map((item) => (
                               <li key={item}>{item}</li>
                             ))}
