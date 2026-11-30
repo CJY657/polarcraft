@@ -26,6 +26,22 @@ interface WebsiteUpdate {
 // 每次发布用户可见的新功能时，都必须在最前面添加通知，并使用新的 id（id 变化才会重新出现小圆点）。
 const WEBSITE_UPDATES: WebsiteUpdate[] = [
   {
+    id: '2026-12-01-profile-learning-records',
+    date: '2026年12月1日',
+    title: '个人中心改版，新增学习记录',
+    description:
+      '个人中心重新整理了个人资料、学习记录与申请记录：学习记录汇总已完成实验、最佳测验成绩、参与课题数量和阶段进展，编辑资料后会即时刷新，申请状态标识也更清楚。',
+    href: '/profile',
+  },
+  {
+    id: '2026-12-01-project-explore-filters',
+    date: '2026年12月1日',
+    title: '公开课题筛选与成员展示优化',
+    description:
+      '公开课题页新增“全部 / 招募中 / 待评审”状态筛选和一键清空筛选，卡片集中展示成员头像与更新时间，浏览和查找课题更直接。',
+    href: '/lab/explore',
+  },
+  {
     id: '2026-11-25-learning-progress-sync',
     date: '2026年11月25日',
     title: '学习进度支持跨设备同步',
