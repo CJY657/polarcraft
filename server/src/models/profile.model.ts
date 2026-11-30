@@ -42,6 +42,8 @@ const applicationsCollection = () => getCollection('research_project_application
 const usersCollection = () => getCollection('users');
 const projectMembersCollection = () => getCollection('research_project_members');
 const researchProjectsCollection = () => getCollection('research_projects');
+const evidenceCollection = () => getCollection('research_project_evidence');
+const projectCommentsCollection = () => getCollection('research_project_comments');
 
 const clean = (value?: string | null): string => (typeof value === 'string' ? value.trim() : '');
 
@@ -109,7 +111,7 @@ async function enrichPublicProjects(
   }
 
   const visibleProjectIds = projects.map((project) => project.id);
-  const [members, pendingApplications, coverMap] = await Promise.all([
+  const [members, pendingApplications, coverMap, evidenceRows, commentRows] = await Promise.all([
     normalizeDocuments<any>(
       await projectMembersCollection().find(buildActiveMembershipFilter({ project_id: { $in: visibleProjectIds } })).toArray()
     ),
@@ -122,6 +124,19 @@ async function enrichPublicProjects(
         )
       : Promise.resolve([] as { project_id: string }[]),
     getProjectCoverImageMap(visibleProjectIds),
+    normalizeDocuments<{ project_id: string }>(
+      await evidenceCollection()
+        .find({ project_id: { $in: visibleProjectIds } })
+        .project({ _id: 0, project_id: 1 })
+        .toArray()
+    ),
+    normalizeDocuments<{ project_id: string }>(
+      await projectCommentsCollection()
+        .find({ project_id: { $in: visibleProjectIds }, is_deleted: { $ne: true } })
+        .project({ _id: 0, project_id: 1 })
+        .sort({ created_at: 1 })
+        .toArray()
+    ),
   ]);
   const userMap = await getUserIdentityMap(members.map((member) => member.user_id));
 
@@ -129,11 +144,21 @@ async function enrichPublicProjects(
   const ownerStates = resolveProjectOwnerStates(projects, members);
   const membersByProject = new Map<string, any[]>();
   const pendingProjectIds = new Set(pendingApplications.map((application) => application.project_id));
+  const evidenceCountByProject = new Map<string, number>();
+  const discussionCountByProject = new Map<string, number>();
 
   for (const member of members) {
     const list = membersByProject.get(member.project_id) || [];
     list.push(member);
     membersByProject.set(member.project_id, list);
+  }
+
+  for (const row of evidenceRows) {
+    evidenceCountByProject.set(row.project_id, (evidenceCountByProject.get(row.project_id) ?? 0) + 1);
+  }
+
+  for (const row of commentRows) {
+    discussionCountByProject.set(row.project_id, (discussionCountByProject.get(row.project_id) ?? 0) + 1);
   }
 
   return projects.map((project) => {
@@ -165,6 +190,8 @@ async function enrichPublicProjects(
       is_recruiting: setting?.is_recruiting,
       max_members: setting?.max_members,
       member_count: projectMembers.length,
+      evidence_count: evidenceCountByProject.get(project.id) ?? 0,
+      discussion_count: discussionCountByProject.get(project.id) ?? 0,
       is_member: userId ? projectMembers.some((member) => member.user_id === userId) : false,
       has_pending_application: userId ? pendingProjectIds.has(project.id) : false,
       owner_username: ownerUser?.username || null,

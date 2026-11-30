@@ -91,6 +91,8 @@ const PUBLIC_CARD_FIELDS = [
   'is_recruiting',
   'max_members',
   'member_count',
+  'evidence_count',
+  'discussion_count',
   'is_member',
   'has_pending_application',
   'owner_username',

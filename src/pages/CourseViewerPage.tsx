@@ -109,7 +109,7 @@ export default function CourseViewerPage() {
   const userScopeId = (user as { id?: string } | null)?.id ?? null;
 
   useEffect(() => {
-    syncUserScope(userScopeId);
+    void syncUserScope(userScopeId);
   }, [syncUserScope, userScopeId]);
 
   useEffect(() => {

@@ -26,6 +26,14 @@ interface WebsiteUpdate {
 // 每次发布用户可见的新功能时，都必须在最前面添加通知，并使用新的 id（id 变化才会重新出现小圆点）。
 const WEBSITE_UPDATES: WebsiteUpdate[] = [
   {
+    id: '2026-11-25-learning-progress-sync',
+    date: '2026年11月25日',
+    title: '学习进度支持跨设备同步',
+    description:
+      '经典实验和前沿应用的访问记录与完成状态会保存到账号。换设备登录同一账号后，可从首页继续学习。',
+    href: '/',
+  },
+  {
     id: '2026-11-08-immersive-timeline-refresh',
     date: '2026年11月8日',
     title: '光学史沉浸式时间线更新',

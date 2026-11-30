@@ -6,14 +6,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { WebsiteUpdatesDropdown } from './WebsiteUpdatesDropdown';
 
 const LAST_SEEN_STORAGE_KEY = 'polariscope.websiteUpdates.lastSeenId';
-const NEWEST_ID = '2026-11-08-immersive-timeline-refresh';
+const NEWEST_ID = '2026-11-25-learning-progress-sync';
 
 const ENTRIES: Array<[string, string]> = [
+  ['学习进度支持跨设备同步', '/'],
   ['光学史沉浸式时间线更新', '/chronicles'],
   ['新建课题默认公开', '/lab/explore'],
   ['学习热度统计优化', '/pulse'],
   ['实验与应用阅读界面更新', '/experiments'],
-  ['虚拟课题组界面与阅读体验更新', '/lab/explore'],
 ];
 
 function LocationProbe() {
@@ -23,7 +23,7 @@ function LocationProbe() {
 
 function renderDropdown() {
   return render(
-    <MemoryRouter initialEntries={['/']}>
+    <MemoryRouter initialEntries={['/about']}>
       <WebsiteUpdatesDropdown />
       <Routes>
         <Route path="*" element={<LocationProbe />} />

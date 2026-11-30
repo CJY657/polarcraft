@@ -8,6 +8,7 @@ import { normalizeDocument, normalizeDocuments, normalizeImageUrls, pickDefined 
 import { generateId } from '../utils/crypto.util.js';
 import { logger } from '../utils/logger.js';
 import { ExperimentCategoryModel } from './experiment-category.model.js';
+import { LearningProgressModel } from './learning-progress.model.js';
 import type {
   CourseRow,
   MainSlideRow,
@@ -94,6 +95,7 @@ export class CourseModel {
     await courseMediaCollection().deleteMany({ course_id: { $in: courseIds } });
     await courseHyperlinksCollection().deleteMany({ course_id: { $in: courseIds } });
     await courseDiscussionCommentsCollection().deleteMany({ course_id: { $in: courseIds } });
+    await LearningProgressModel.removeCourses(courseIds);
 
     const result = await coursesCollection().deleteMany({ id: { $in: courseIds } });
 

@@ -330,7 +330,16 @@ describe('TopicViewService.listMyProjects', () => {
 });
 
 describe('TopicViewService.listPublicProjects', () => {
-  it('lists only public topics as cards without references', async () => {
+  it('lists only public topics as cards without references and includes card counts', async () => {
+    await getCollection('research_project_evidence').insertMany([
+      { id: 'ev-1', project_id: world.showcase, created_at: new Date() },
+      { id: 'ev-2', project_id: world.showcase, created_at: new Date() },
+    ]);
+    await getCollection('research_project_comments').insertMany([
+      { id: 'cm-1', project_id: world.showcase, is_deleted: false, created_at: new Date() },
+      { id: 'cm-2', project_id: world.showcase, is_deleted: true, created_at: new Date() },
+    ]);
+
     const cards = await TopicViewService.listPublicProjects({}, anonymous);
 
     expect(cards.map((card) => card.id).sort()).toEqual([world.open, world.showcase].sort());
@@ -343,7 +352,13 @@ describe('TopicViewService.listPublicProjects', () => {
     expect(cards.find((card) => card.id === world.showcase)).toMatchObject({
       owner_username: 'owner',
       member_count: 2,
+      evidence_count: 2,
+      discussion_count: 1,
       is_member: false,
+    });
+    expect(cards.find((card) => card.id === world.open)).toMatchObject({
+      evidence_count: 0,
+      discussion_count: 0,
     });
   });
 });

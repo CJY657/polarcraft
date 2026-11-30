@@ -15,9 +15,21 @@ const authState = vi.hoisted(() => ({
   user: null as null | { id?: string; role: "user" | "admin" },
 }));
 
-const { mockGetPublicUnits, mockGetPublicUnitCourses, mockCoursesByUnit } = vi.hoisted(() => ({
+import { useLearningProgressStore } from "@/stores/learningProgressStore";
+
+const {
+  mockGetPublicUnits,
+  mockGetPublicUnitCourses,
+  mockGetProgress,
+  mockRecordVisitApi,
+  mockUpdateItemStatusApi,
+  mockCoursesByUnit,
+} = vi.hoisted(() => ({
   mockGetPublicUnits: vi.fn(),
   mockGetPublicUnitCourses: vi.fn(),
+  mockGetProgress: vi.fn(),
+  mockRecordVisitApi: vi.fn(),
+  mockUpdateItemStatusApi: vi.fn(),
   mockCoursesByUnit: {
     unit1: [
       {
@@ -131,6 +143,14 @@ vi.mock("@/lib/unit.service", () => ({
   },
 }));
 
+vi.mock("@/lib/learning-progress.service", () => ({
+  learningProgressApi: {
+    getProgress: mockGetProgress,
+    recordVisit: mockRecordVisitApi,
+    updateItemStatus: mockUpdateItemStatusApi,
+  },
+}));
+
 vi.mock("@/components/shared", () => ({
   PersistentHeader: ({
     moduleName,
@@ -231,6 +251,48 @@ describe("CourseViewerPage", () => {
     courseStoreState.course = { ...defaultCourse };
     courseStoreState.error = null;
     courseStoreState.isLoading = false;
+    useLearningProgressStore.getState().resetScopeForTests(null);
+    mockGetProgress.mockReset();
+    mockRecordVisitApi.mockReset();
+    mockUpdateItemStatusApi.mockReset();
+    mockGetProgress.mockResolvedValue({
+      version: 1,
+      items: {},
+      lastVisitedExperimentId: null,
+      lastVisitedContentId: null,
+      updatedAt: null,
+    });
+    mockRecordVisitApi.mockImplementation(async (input: { experimentId: string; contentKind?: string }) => ({
+      version: 1,
+      items: {
+        [input.experimentId]: {
+          experimentId: input.experimentId,
+          contentKind: input.contentKind === "application" ? "application" : "experiment",
+          status: "in_progress",
+          visitedAt: "2026-11-24T12:00:00.000Z",
+        },
+      },
+      lastVisitedExperimentId: input.contentKind === "application" ? null : input.experimentId,
+      lastVisitedContentId: input.experimentId,
+      updatedAt: "2026-11-24T12:00:00.000Z",
+    }));
+    mockUpdateItemStatusApi.mockImplementation(
+      async (experimentId: string, payload: { status: "in_progress" | "completed"; contentKind?: string }) => ({
+        version: 1,
+        items: {
+          [experimentId]: {
+            experimentId,
+            contentKind: payload.contentKind === "application" ? "application" : "experiment",
+            status: payload.status,
+            visitedAt: "2026-11-24T12:05:00.000Z",
+            ...(payload.status === "completed" ? { completedAt: "2026-11-24T12:05:00.000Z" } : {}),
+          },
+        },
+        lastVisitedExperimentId: payload.contentKind === "application" ? null : experimentId,
+        lastVisitedContentId: experimentId,
+        updatedAt: "2026-11-24T12:05:00.000Z",
+      }),
+    );
     mockGetPublicUnits.mockReset();
     mockGetPublicUnitCourses.mockReset();
     mockGetPublicUnits.mockResolvedValue([
@@ -407,8 +469,7 @@ it("shows an application-specific empty state when no optical-device content exi
     expect(screen.getByTestId("location").textContent).toBe("/applications");
   });
 
-  it("tracks visited and completed status per user in localStorage", async () => {
-    localStorage.clear();
+  it("syncs and persists visited and completed status per user via MongoDB API", async () => {
     authState.user = { id: "learner-1", role: "user" };
 
     renderPage("/experiments/course1");
@@ -418,6 +479,14 @@ it("shows an application-specific empty state when no optical-device content exi
       expect(statuses.course1).toBe("in_progress");
       expect(statuses.course3).toBe("not_started");
     });
+    expect(mockGetProgress).toHaveBeenCalledTimes(1);
+    expect(mockRecordVisitApi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        experimentId: "course1",
+        unitId: "unit1",
+        contentKind: "experiment",
+      }),
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "toggle-complete" }));
 
@@ -425,5 +494,13 @@ it("shows an application-specific empty state when no optical-device content exi
       const statuses = JSON.parse(screen.getByTestId("nav-progress").textContent || "{}");
       expect(statuses.course1).toBe("completed");
     });
+    expect(mockUpdateItemStatusApi).toHaveBeenCalledWith(
+      "course1",
+      expect.objectContaining({
+        status: "completed",
+        unitId: "unit1",
+        contentKind: "experiment",
+      }),
+    );
   });
 });

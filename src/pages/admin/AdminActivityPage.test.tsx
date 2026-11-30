@@ -21,7 +21,7 @@ vi.mock('@/components/shared/PersistentHeader', () => ({
   PersistentHeader: ({ moduleName }: { moduleName?: string }) => <div>{moduleName}</div>,
 }));
 
-import AdminActivityPage from './AdminActivityPage';
+import AdminActivityPage, { buildActivityReportCsv } from './AdminActivityPage';
 
 function toDateInput(date: Date): string {
   const year = date.getFullYear();
@@ -603,5 +603,138 @@ describe('AdminActivityPage', () => {
 
     expect(await screen.findByText('加载账号活动详情失败')).toBeDefined();
     expect(screen.getByRole('heading', { name: '用户活动' })).toBeDefined();
+  });
+
+  it('supports the 90-day period preset and manual refresh from the last-updated bar', async () => {
+    renderPage();
+
+    const metaBar = await screen.findByTestId('activity-meta-bar');
+    expect(within(metaBar).getByText(/数据更新时间：/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: '近 90 天' }));
+    await waitFor(() =>
+      expect(getActivity).toHaveBeenLastCalledWith({
+        ...presetRange(90),
+        userType: 'student',
+        limit: 10,
+      })
+    );
+    expect(screen.getByRole('button', { name: '近 90 天' }).getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+
+    const callsBeforeRefresh = getActivity.mock.calls.length;
+    fireEvent.click(await screen.findByRole('button', { name: '刷新数据' }));
+    await waitFor(() => expect(getActivity).toHaveBeenCalledTimes(callsBeforeRefresh + 1));
+  });
+
+  it('toggles between line trend and daily activity histogram without NaN coordinates', async () => {
+    getActivity.mockResolvedValue({
+      ...activity,
+      daily: [activity.daily[0]],
+    });
+
+    renderPage();
+
+    const chartGroup = await screen.findByRole('group', { name: '趋势图视图' });
+    const lineBtn = within(chartGroup).getByRole('button', { name: '折线图' });
+    const histogramBtn = within(chartGroup).getByRole('button', { name: '柱状图' });
+    expect(lineBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByTestId('daily-histogram-bars')).toBeNull();
+
+    fireEvent.click(histogramBtn);
+    expect(histogramBtn.getAttribute('aria-pressed')).toBe('true');
+    const bars = screen.getByTestId('daily-histogram-bars');
+    expect(bars.querySelectorAll('rect').length).toBe(3);
+    const chart = screen.getByRole('img', { name: '每日活动趋势' });
+    expect(chart.outerHTML).not.toContain('NaN');
+  });
+
+  it('renders leaderboard inline progress bars, role column, and member search filter', async () => {
+    getActivity.mockResolvedValue({
+      ...activity,
+      top_users: [
+        ...activity.top_users,
+        {
+          user_id: 'learner-2',
+          username: 'rain-account',
+          display_name: '王小雨',
+          user_type: 'student' as const,
+          events: 8,
+          pageviews: 3,
+          learning_actions: 5,
+          last_activity: '2026-07-09T09:00:00.000Z',
+        },
+      ],
+    });
+
+    renderPage();
+
+    const rankingPanel = (
+      await screen.findByRole('heading', { name: '活跃学生排行' })
+    ).closest('section')!;
+    expect(within(rankingPanel).getByRole('columnheader', { name: '身份' })).toBeDefined();
+    expect(within(rankingPanel).getByRole('columnheader', { name: '最近活动' })).toBeDefined();
+    expect(within(rankingPanel).getByText('#1')).toBeDefined();
+    expect(within(rankingPanel).getByText('#2')).toBeDefined();
+
+    const eventBars = within(rankingPanel).getAllByTestId('leaderboard-events-bar');
+    expect((eventBars[0] as HTMLElement).style.width).toBe('100%');
+    expect((eventBars[1] as HTMLElement).style.width).toBe('25%');
+
+    const filterInput = within(rankingPanel).getByLabelText('筛选排行成员');
+    fireEvent.change(filterInput, { target: { value: '王小雨' } });
+    expect(within(rankingPanel).queryByText('林晓光')).toBeNull();
+    expect(within(rankingPanel).getByText('王小雨')).toBeDefined();
+    expect(within(rankingPanel).getByText('#2')).toBeDefined();
+  });
+
+  it('builds a UTF-8 BOM CSV with formula-injection protection and triggers download', async () => {
+    const csv = buildActivityReportCsv({
+      ...activity,
+      top_users: [
+        activity.top_users[0],
+        {
+          user_id: 'formula-user',
+          username: '=HYPERLINK("http://evil")',
+          display_name: '+危险名称,含逗号',
+          user_type: 'teacher',
+          events: 10,
+          pageviews: 4,
+          learning_actions: 6,
+          last_activity: null,
+        },
+      ],
+    });
+
+    expect(csv.startsWith('\uFEFF排名,姓名,账号,身份,有效活动,页面访问,学习行为,最近活动')).toBe(true);
+    expect(csv).toContain('1,林晓光,learner-account,学生,32,12,20');
+    expect(csv).toContain('2,"\'+危险名称,含逗号","\'=HYPERLINK(""http://evil"")",教师,10,4,6,暂无记录');
+
+    const createObjectUrlSpy = vi.fn(() => 'blob:activity-csv');
+    const revokeObjectUrlSpy = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      value: createObjectUrlSpy,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      value: revokeObjectUrlSpy,
+      configurable: true,
+      writable: true,
+    });
+    const anchorClickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+
+    renderPage();
+    const exportBtn = await screen.findByRole('button', { name: '导出 CSV' });
+    fireEvent.click(exportBtn);
+
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:activity-csv');
+
+    anchorClickSpy.mockRestore();
   });
 });

@@ -322,7 +322,7 @@ export function HomePage() {
   const syncUserScope = useLearningProgressStore((state) => state.syncUserScope);
 
   useEffect(() => {
-    syncUserScope(user?.id ?? null);
+    void syncUserScope(user?.id ?? null);
   }, [syncUserScope, user?.id]);
 
   const hierarchy = useExperimentHierarchy({

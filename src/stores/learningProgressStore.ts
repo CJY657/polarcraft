@@ -1,41 +1,25 @@
 /**
  * Learning Progress Store
- * 实验与前沿应用学习进度状态管理（浏览器 localStorage，按账号隔离）
+ * 实验与前沿应用学习进度状态管理（通过后端接口持久化到 MongoDB，按账号隔离）
  */
 
 import { create } from "zustand";
-import { getStorageItem, setStorageItem } from "@/lib/storage";
+import {
+  learningProgressApi,
+  type ExperimentProgressEntry,
+  type LearningContentKind,
+  type LearningProgressSnapshot,
+  type RecordLearningProgressInput,
+} from "@/lib/learning-progress.service";
 
-export type LearningContentKind = "experiment" | "application";
+export type {
+  ExperimentProgressEntry,
+  LearningContentKind,
+  LearningProgressSnapshot,
+  RecordLearningProgressInput,
+};
+
 export type ExperimentProgressStatus = "not_started" | "in_progress" | "completed";
-
-export interface ExperimentProgressEntry {
-  experimentId: string;
-  unitId?: string;
-  titleZh?: string;
-  titleEn?: string;
-  contentKind: LearningContentKind;
-  status: "in_progress" | "completed";
-  visitedAt: string;
-  completedAt?: string;
-}
-
-export interface LearningProgressSnapshot {
-  version: 1;
-  items: Record<string, ExperimentProgressEntry>;
-  lastVisitedExperimentId: string | null;
-  lastVisitedContentId: string | null;
-}
-
-export interface RecordLearningProgressInput {
-  experimentId: string;
-  unitId?: string;
-  titleZh?: string;
-  titleEn?: string;
-  contentKind?: LearningContentKind;
-}
-
-const STORAGE_KEY_PREFIX = "polariscope.learning_progress.v1";
 
 function createEmptySnapshot(): LearningProgressSnapshot {
   return {
@@ -43,65 +27,50 @@ function createEmptySnapshot(): LearningProgressSnapshot {
     items: {},
     lastVisitedExperimentId: null,
     lastVisitedContentId: null,
+    updatedAt: null,
   };
 }
 
-export function getLearningProgressStorageKey(userId: string | null | undefined): string {
-  const normalized = userId?.trim();
-  return `${STORAGE_KEY_PREFIX}:${normalized || "guest"}`;
-}
-
-export function readLearningProgressSnapshot(
-  userId: string | null | undefined,
-): LearningProgressSnapshot {
-  const raw = getStorageItem(getLearningProgressStorageKey(userId));
-  if (!raw) {
+export function normalizeLearningProgressSnapshot(raw: unknown): LearningProgressSnapshot {
+  if (!raw || typeof raw !== "object") {
     return createEmptySnapshot();
   }
 
-  try {
-    const parsed = JSON.parse(raw) as Partial<LearningProgressSnapshot> | null;
-    if (!parsed || typeof parsed !== "object" || typeof parsed.items !== "object" || !parsed.items) {
-      return createEmptySnapshot();
-    }
+  const parsed = raw as Partial<LearningProgressSnapshot>;
+  if (!parsed.items || typeof parsed.items !== "object" || Array.isArray(parsed.items)) {
+    return createEmptySnapshot();
+  }
 
-    const items: Record<string, ExperimentProgressEntry> = {};
-    for (const [key, entry] of Object.entries(parsed.items)) {
-      if (!entry || typeof entry !== "object" || typeof entry.experimentId !== "string") {
-        continue;
-      }
-      const status = entry.status === "completed" ? "completed" : "in_progress";
-      const contentKind = entry.contentKind === "application" ? "application" : "experiment";
-      items[key] = {
-        experimentId: entry.experimentId,
-        unitId: typeof entry.unitId === "string" ? entry.unitId : undefined,
-        titleZh: typeof entry.titleZh === "string" ? entry.titleZh : undefined,
-        titleEn: typeof entry.titleEn === "string" ? entry.titleEn : undefined,
-        contentKind,
-        status,
-        visitedAt: typeof entry.visitedAt === "string" ? entry.visitedAt : new Date(0).toISOString(),
-        completedAt: typeof entry.completedAt === "string" ? entry.completedAt : undefined,
-      };
+  const items: Record<string, ExperimentProgressEntry> = {};
+  for (const [key, entry] of Object.entries(parsed.items)) {
+    if (!entry || typeof entry !== "object" || typeof entry.experimentId !== "string") {
+      continue;
     }
-
-    return {
-      version: 1,
-      items,
-      lastVisitedExperimentId:
-        typeof parsed.lastVisitedExperimentId === "string" ? parsed.lastVisitedExperimentId : null,
-      lastVisitedContentId:
-        typeof parsed.lastVisitedContentId === "string" ? parsed.lastVisitedContentId : null,
+    const status = entry.status === "completed" ? "completed" : "in_progress";
+    const contentKind: LearningContentKind =
+      entry.contentKind === "application" ? "application" : "experiment";
+    items[key] = {
+      experimentId: entry.experimentId,
+      unitId: typeof entry.unitId === "string" ? entry.unitId : undefined,
+      titleZh: typeof entry.titleZh === "string" ? entry.titleZh : undefined,
+      titleEn: typeof entry.titleEn === "string" ? entry.titleEn : undefined,
+      contentKind,
+      status,
+      visitedAt:
+        typeof entry.visitedAt === "string" ? entry.visitedAt : new Date(0).toISOString(),
+      completedAt: typeof entry.completedAt === "string" ? entry.completedAt : undefined,
     };
-  } catch {
-    return createEmptySnapshot();
   }
-}
 
-function writeLearningProgressSnapshot(
-  userId: string | null | undefined,
-  snapshot: LearningProgressSnapshot,
-): void {
-  setStorageItem(getLearningProgressStorageKey(userId), JSON.stringify(snapshot));
+  return {
+    version: 1,
+    items,
+    lastVisitedExperimentId:
+      typeof parsed.lastVisitedExperimentId === "string" ? parsed.lastVisitedExperimentId : null,
+    lastVisitedContentId:
+      typeof parsed.lastVisitedContentId === "string" ? parsed.lastVisitedContentId : null,
+    updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : null,
+  };
 }
 
 export function resolveExperimentStatus(
@@ -116,32 +85,160 @@ interface LearningProgressState {
   items: Record<string, ExperimentProgressEntry>;
   lastVisitedExperimentId: string | null;
   lastVisitedContentId: string | null;
-  syncUserScope: (userId: string | null | undefined) => void;
+  isLoading: boolean;
+  isHydrated: boolean;
+  error: string | null;
+  syncUserScope: (userId: string | null | undefined) => Promise<void>;
   recordVisit: (input: RecordLearningProgressInput) => void;
   toggleCompleted: (input: RecordLearningProgressInput) => ExperimentProgressStatus;
   resetScopeForTests: (userId?: string | null) => void;
 }
 
-const initialSnapshot = readLearningProgressSnapshot(null);
+let activeScopeEpoch = 0;
+let latestMutationSeq = 0;
+let mutationQueue: Promise<void> = Promise.resolve();
+const explicitStatusOverrides = new Set<string>();
+
+function mergeRemoteSnapshotWithLocalMutations(
+  remote: LearningProgressSnapshot,
+  localState: Pick<
+    LearningProgressState,
+    "items" | "lastVisitedExperimentId" | "lastVisitedContentId"
+  >,
+): Pick<
+  LearningProgressState,
+  "items" | "lastVisitedExperimentId" | "lastVisitedContentId"
+> {
+  const mergedItems: Record<string, ExperimentProgressEntry> = {
+    ...remote.items,
+  };
+
+  for (const [key, localEntry] of Object.entries(localState.items)) {
+    const remoteEntry = remote.items[key];
+    if (
+      remoteEntry?.status === "completed" &&
+      !explicitStatusOverrides.has(key) &&
+      localEntry.status !== "completed"
+    ) {
+      mergedItems[key] = {
+        ...remoteEntry,
+        ...localEntry,
+        status: "completed",
+        completedAt: remoteEntry.completedAt,
+      };
+    } else {
+      mergedItems[key] = localEntry;
+    }
+  }
+
+  return {
+    items: mergedItems,
+    lastVisitedExperimentId:
+      localState.lastVisitedExperimentId ?? remote.lastVisitedExperimentId,
+    lastVisitedContentId:
+      localState.lastVisitedContentId ?? remote.lastVisitedContentId,
+  };
+}
 
 export const useLearningProgressStore = create<LearningProgressState>((set, get) => ({
   scopeUserId: null,
-  items: initialSnapshot.items,
-  lastVisitedExperimentId: initialSnapshot.lastVisitedExperimentId,
-  lastVisitedContentId: initialSnapshot.lastVisitedContentId,
+  items: {},
+  lastVisitedExperimentId: null,
+  lastVisitedContentId: null,
+  isLoading: false,
+  isHydrated: true,
+  error: null,
 
-  syncUserScope: (userId) => {
+  syncUserScope: async (userId) => {
     const normalizedUserId = userId?.trim() || null;
-    if (get().scopeUserId === normalizedUserId) {
+    const currentState = get();
+
+    if (!normalizedUserId) {
+      if (
+        currentState.scopeUserId !== null ||
+        Object.keys(currentState.items).length > 0 ||
+        currentState.lastVisitedExperimentId !== null ||
+        currentState.lastVisitedContentId !== null ||
+        currentState.isLoading
+      ) {
+        activeScopeEpoch += 1;
+        latestMutationSeq = 0;
+        explicitStatusOverrides.clear();
+        mutationQueue = Promise.resolve();
+        set({
+          scopeUserId: null,
+          items: {},
+          lastVisitedExperimentId: null,
+          lastVisitedContentId: null,
+          isLoading: false,
+          isHydrated: true,
+          error: null,
+        });
+      }
       return;
     }
-    const snapshot = readLearningProgressSnapshot(normalizedUserId);
-    set({
-      scopeUserId: normalizedUserId,
-      items: snapshot.items,
-      lastVisitedExperimentId: snapshot.lastVisitedExperimentId,
-      lastVisitedContentId: snapshot.lastVisitedContentId,
-    });
+
+    if (currentState.scopeUserId !== normalizedUserId) {
+      activeScopeEpoch += 1;
+      latestMutationSeq = 0;
+      explicitStatusOverrides.clear();
+      mutationQueue = Promise.resolve();
+      set({
+        scopeUserId: normalizedUserId,
+        items: {},
+        lastVisitedExperimentId: null,
+        lastVisitedContentId: null,
+        isLoading: true,
+        isHydrated: false,
+        error: null,
+      });
+    } else {
+      if (currentState.isLoading) {
+        return;
+      }
+      set({ isLoading: true, error: null });
+    }
+
+    const epochAtStart = activeScopeEpoch;
+    const seqAtStart = latestMutationSeq;
+
+    try {
+      const remote = normalizeLearningProgressSnapshot(
+        await learningProgressApi.getProgress(),
+      );
+
+      if (epochAtStart !== activeScopeEpoch || get().scopeUserId !== normalizedUserId) {
+        return;
+      }
+
+      if (latestMutationSeq === seqAtStart) {
+        set({
+          items: remote.items,
+          lastVisitedExperimentId: remote.lastVisitedExperimentId,
+          lastVisitedContentId: remote.lastVisitedContentId,
+          isLoading: false,
+          isHydrated: true,
+          error: null,
+        });
+        return;
+      }
+
+      const merged = mergeRemoteSnapshotWithLocalMutations(remote, get());
+      set({
+        ...merged,
+        isLoading: false,
+        isHydrated: true,
+        error: null,
+      });
+    } catch (error) {
+      if (epochAtStart !== activeScopeEpoch || get().scopeUserId !== normalizedUserId) {
+        return;
+      }
+      set({
+        isLoading: false,
+        error: error instanceof Error ? error.message : "获取学习进度失败",
+      });
+    }
   },
 
   recordVisit: (input) => {
@@ -167,8 +264,7 @@ export const useLearningProgressStore = create<LearningProgressState>((set, get)
       completedAt: existing?.completedAt,
     };
 
-    const nextSnapshot: LearningProgressSnapshot = {
-      version: 1,
+    set({
       items: {
         ...state.items,
         [experimentId]: nextEntry,
@@ -176,13 +272,49 @@ export const useLearningProgressStore = create<LearningProgressState>((set, get)
       lastVisitedExperimentId:
         contentKind === "experiment" ? experimentId : state.lastVisitedExperimentId,
       lastVisitedContentId: experimentId,
-    };
+      error: null,
+    });
 
-    writeLearningProgressSnapshot(state.scopeUserId, nextSnapshot);
-    set({
-      items: nextSnapshot.items,
-      lastVisitedExperimentId: nextSnapshot.lastVisitedExperimentId,
-      lastVisitedContentId: nextSnapshot.lastVisitedContentId,
+    const targetUserId = state.scopeUserId;
+    if (!targetUserId) {
+      return;
+    }
+
+    latestMutationSeq += 1;
+    const seq = latestMutationSeq;
+    const epoch = activeScopeEpoch;
+
+    mutationQueue = mutationQueue.then(async () => {
+      if (epoch !== activeScopeEpoch || get().scopeUserId !== targetUserId) {
+        return;
+      }
+      try {
+        const persisted = normalizeLearningProgressSnapshot(
+          await learningProgressApi.recordVisit({
+            experimentId,
+            unitId: input.unitId,
+            titleZh: input.titleZh,
+            titleEn: input.titleEn,
+            contentKind,
+          }),
+        );
+        if (epoch === activeScopeEpoch && seq === latestMutationSeq) {
+          set({
+            items: persisted.items,
+            lastVisitedExperimentId: persisted.lastVisitedExperimentId,
+            lastVisitedContentId: persisted.lastVisitedContentId,
+            isLoading: false,
+            isHydrated: true,
+            error: null,
+          });
+        }
+      } catch (error) {
+        if (epoch === activeScopeEpoch) {
+          set({
+            error: error instanceof Error ? error.message : "记录学习访问进度失败",
+          });
+        }
+      }
     });
   },
 
@@ -196,6 +328,11 @@ export const useLearningProgressStore = create<LearningProgressState>((set, get)
     const contentKind: LearningContentKind =
       input.contentKind === "application" ? "application" : "experiment";
     const state = get();
+    const previousSnapshot = {
+      items: state.items,
+      lastVisitedExperimentId: state.lastVisitedExperimentId,
+      lastVisitedContentId: state.lastVisitedContentId,
+    };
     const existing = state.items[experimentId];
     const nextStatus: "in_progress" | "completed" =
       existing?.status === "completed" ? "in_progress" : "completed";
@@ -211,8 +348,7 @@ export const useLearningProgressStore = create<LearningProgressState>((set, get)
       completedAt: nextStatus === "completed" ? now : undefined,
     };
 
-    const nextSnapshot: LearningProgressSnapshot = {
-      version: 1,
+    set({
       items: {
         ...state.items,
         [experimentId]: nextEntry,
@@ -220,13 +356,53 @@ export const useLearningProgressStore = create<LearningProgressState>((set, get)
       lastVisitedExperimentId:
         contentKind === "experiment" ? experimentId : state.lastVisitedExperimentId,
       lastVisitedContentId: experimentId,
-    };
+      error: null,
+    });
 
-    writeLearningProgressSnapshot(state.scopeUserId, nextSnapshot);
-    set({
-      items: nextSnapshot.items,
-      lastVisitedExperimentId: nextSnapshot.lastVisitedExperimentId,
-      lastVisitedContentId: nextSnapshot.lastVisitedContentId,
+    const targetUserId = state.scopeUserId;
+    if (!targetUserId) {
+      return nextStatus;
+    }
+
+    explicitStatusOverrides.add(experimentId);
+    latestMutationSeq += 1;
+    const seq = latestMutationSeq;
+    const epoch = activeScopeEpoch;
+
+    mutationQueue = mutationQueue.then(async () => {
+      if (epoch !== activeScopeEpoch || get().scopeUserId !== targetUserId) {
+        return;
+      }
+      try {
+        const persisted = normalizeLearningProgressSnapshot(
+          await learningProgressApi.updateItemStatus(experimentId, {
+            status: nextStatus,
+            unitId: input.unitId,
+            titleZh: input.titleZh,
+            titleEn: input.titleEn,
+            contentKind,
+          }),
+        );
+        if (epoch === activeScopeEpoch && seq === latestMutationSeq) {
+          set({
+            items: persisted.items,
+            lastVisitedExperimentId: persisted.lastVisitedExperimentId,
+            lastVisitedContentId: persisted.lastVisitedContentId,
+            isLoading: false,
+            isHydrated: true,
+            error: null,
+          });
+        }
+      } catch (error) {
+        if (epoch === activeScopeEpoch && seq === latestMutationSeq) {
+          set({
+            items: previousSnapshot.items,
+            lastVisitedExperimentId: previousSnapshot.lastVisitedExperimentId,
+            lastVisitedContentId: previousSnapshot.lastVisitedContentId,
+            error: error instanceof Error ? error.message : "更新学习完成状态失败",
+          });
+        }
+      }
     });
 
     return nextStatus;
@@ -234,13 +410,18 @@ export const useLearningProgressStore = create<LearningProgressState>((set, get)
 
   resetScopeForTests: (userId = null) => {
     const normalizedUserId = userId?.trim() || null;
-    const empty = createEmptySnapshot();
-    writeLearningProgressSnapshot(normalizedUserId, empty);
+    activeScopeEpoch += 1;
+    latestMutationSeq = 0;
+    explicitStatusOverrides.clear();
+    mutationQueue = Promise.resolve();
     set({
       scopeUserId: normalizedUserId,
-      items: empty.items,
+      items: {},
       lastVisitedExperimentId: null,
       lastVisitedContentId: null,
+      isLoading: false,
+      isHydrated: normalizedUserId === null,
+      error: null,
     });
   },
 }));

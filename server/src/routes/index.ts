@@ -18,6 +18,7 @@ import notificationRoutes from './notification.routes.js';
 import feedbackRoutes from './feedback.routes.js';
 import quizRoutes from './quiz.routes.js';
 import statsRoutes from './stats.routes.js';
+import learningProgressRoutes from './learning-progress.routes.js';
 import { setupResponseHelpers } from '../utils/response.util.js';
 import { csrfToken } from '../middleware/csrf.middleware.js';
 import { testConnection } from '../database/connection.js';
@@ -101,5 +102,6 @@ router.use('/notifications', notificationRoutes);
 router.use('/feedback', feedbackRoutes);
 router.use('/quiz', quizRoutes);
 router.use('/stats', statsRoutes);
+router.use('/learning-progress', learningProgressRoutes);
 
 export default router;

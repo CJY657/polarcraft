@@ -5,13 +5,23 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { User, Mail, Calendar, FileText, Edit, KeyRound, GraduationCap } from 'lucide-react';
+import {
+  User,
+  Mail,
+  Calendar,
+  FileText,
+  Edit,
+  KeyRound,
+  GraduationCap,
+  CheckCircle2,
+} from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatUserIdentity } from '@/lib/identity';
 import { cn } from '@/utils/classNames';
 import { PersistentHeader } from '@/components/shared/PersistentHeader';
 import { EducationTimeline } from '@/feature/profile/components/EducationTimeline';
+import { ProfileLearningSection } from '@/feature/profile/components/ProfileLearningSection';
 import { ProfileEditDialog } from '@/feature/profile/components/ProfileEditDialog';
 import { PasswordChangeDialog } from '@/feature/profile/components/PasswordChangeDialog';
 import { useProfileStore } from '@/stores/profileStore';
@@ -19,6 +29,7 @@ import { useProfileStore } from '@/stores/profileStore';
 export default function ProfilePage() {
   const { t } = useTranslation();
   const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const { user, refreshUser } = useAuth();
   const {
     educations,
@@ -34,9 +45,10 @@ export default function ProfilePage() {
     clearError,
   } = useProfileStore();
 
-  // Dialog states
+  // Dialog & feedback states
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const displayName = formatUserIdentity(user);
 
   useEffect(() => {
@@ -45,6 +57,7 @@ export default function ProfilePage() {
   }, [fetchEducations, fetchApplications]);
 
   const formatDate = (dateStr: string) => {
+    if (!dateStr) return '—';
     return new Date(dateStr).toLocaleDateString('zh-CN', {
       year: 'numeric',
       month: 'long',
@@ -54,18 +67,18 @@ export default function ProfilePage() {
 
   const getStatusBadge = (status: string) => {
     const styles: Record<string, string> = {
-      pending: theme === 'dark'
-        ? 'bg-yellow-900/50 text-yellow-400'
-        : 'bg-yellow-100 text-yellow-700',
-      approved: theme === 'dark'
-        ? 'bg-green-900/50 text-green-400'
-        : 'bg-green-100 text-green-700',
-      rejected: theme === 'dark'
-        ? 'bg-red-900/50 text-red-400'
+      pending: isDark
+        ? 'bg-amber-400/15 text-amber-200'
+        : 'bg-[#f5e7c4] text-[#6e4d0b]',
+      approved: isDark
+        ? 'bg-emerald-400/15 text-emerald-300'
+        : 'bg-[#e3f3ec] text-[#175943]',
+      rejected: isDark
+        ? 'bg-red-500/15 text-red-300'
         : 'bg-red-100 text-red-700',
-      withdrawn: theme === 'dark'
-        ? 'bg-gray-700 text-gray-400'
-        : 'bg-gray-100 text-gray-500',
+      withdrawn: isDark
+        ? 'bg-white/10 text-[var(--paper-muted)]'
+        : 'bg-[#ebe6d6] text-[#6a6a6a]',
     };
     return styles[status] || styles.pending;
   };
@@ -80,147 +93,171 @@ export default function ProfilePage() {
     return texts[status] || status;
   };
 
+  const handleProfileSaveSuccess = async () => {
+    await refreshUser();
+    setSaveNotice('个人资料已更新');
+  };
+
+  const panelClass = cn(
+    'rounded-2xl border p-6 mb-6',
+    isDark
+      ? 'border-[var(--paper-border)] bg-[var(--paper-surface)]'
+      : 'border-[#e5e0d0] bg-white',
+  );
+
+  const secondaryButtonClass = cn(
+    'inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors',
+    isDark
+      ? 'border-[var(--paper-border)] bg-[var(--paper-surface-strong)] text-[var(--paper-foreground)] hover:border-[var(--paper-accent)]'
+      : 'border-[#ded8c6] bg-[#faf5e8] text-[#0a0a0a] hover:bg-[#f0ebd8]',
+  );
+
   return (
-    <div className={cn(
-      "min-h-screen",
-      theme === "dark"
-        ? "bg-gradient-to-br from-[#0a0a1a] via-[#1a1a3a] to-[#0a0a2a]"
-        : "bg-gradient-to-br from-[#fff5eb] via-[#fef3e2] to-[#fff5eb]"
-    )}>
+    <div className="min-h-screen bg-[var(--paper-bg)] text-[var(--paper-foreground)]">
       <PersistentHeader
         moduleKey="profile"
         moduleNameKey={t('profile.title')}
         variant="glass"
       />
 
-      <main className="max-w-4xl mx-auto px-4 py-8">
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+        {/* Save Success Notice */}
+        {saveNotice && (
+          <div
+            role="status"
+            className={cn(
+              'mb-6 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm',
+              isDark
+                ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
+                : 'border-[#bddfd0] bg-[#ecf7f2] text-[#175943]',
+            )}
+          >
+            <span className="inline-flex items-center gap-2 font-medium">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {saveNotice}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSaveNotice(null)}
+              className="text-xs font-medium underline"
+            >
+              {t('common.close')}
+            </button>
+          </div>
+        )}
+
         {/* Error Alert */}
         {error && (
-          <div className={cn(
-            "mb-6 p-4 rounded-lg flex items-center justify-between",
-            theme === "dark" ? "bg-red-900/30 text-red-400" : "bg-red-50 text-red-600"
-          )}>
+          <div
+            role="alert"
+            className={cn(
+              'mb-6 flex items-center justify-between gap-3 rounded-xl border p-4 text-sm',
+              isDark
+                ? 'border-red-500/30 bg-red-500/10 text-red-300'
+                : 'border-red-200 bg-red-50 text-red-700',
+            )}
+          >
             <span>{error}</span>
-            <button onClick={clearError} className="text-sm underline">
+            <button type="button" onClick={clearError} className="text-sm underline">
               {t('common.close')}
             </button>
           </div>
         )}
 
         {/* User Info Card */}
-        <div className={cn(
-          "p-6 rounded-xl border mb-6",
-          theme === "dark"
-            ? "bg-gray-800/50 border-gray-700"
-            : "bg-white border-gray-200"
-        )}>
-          <div className="flex items-start gap-4">
-            {/* Avatar */}
-            <div className={cn(
-              "w-16 h-16 rounded-full flex items-center justify-center",
-              theme === "dark" ? "bg-gray-700" : "bg-gray-100"
-            )}>
-              {user?.avatar_url ? (
-                <img
-                  src={user.avatar_url}
-                  alt={displayName}
-                  className="w-full h-full rounded-full object-cover"
-                />
-              ) : (
-                <User className={cn(
-                  "w-8 h-8",
-                  theme === "dark" ? "text-gray-400" : "text-gray-500"
-                )} />
-              )}
-            </div>
-
-            {/* User Details */}
-            <div className="flex-1">
-              <h1 className={cn(
-                "text-2xl font-bold mb-2",
-                theme === "dark" ? "text-white" : "text-gray-900"
-              )}>
-                {displayName}
-              </h1>
-
-              <div className="space-y-1.5">
-                {user?.user_type && (
-                  <div className={cn(
-                    "flex items-center gap-2 text-sm",
-                    theme === "dark" ? "text-gray-400" : "text-gray-500"
-                  )}>
-                    <GraduationCap className="w-4 h-4" />
-                    <span>账号身份：{user.user_type === 'teacher' ? '教师' : '学生'}</span>
-                  </div>
+        <section className={panelClass}>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-4">
+              {/* Avatar */}
+              <div
+                className={cn(
+                  'flex h-16 w-16 shrink-0 items-center justify-center rounded-full border',
+                  isDark
+                    ? 'border-[var(--paper-border)] bg-[var(--paper-surface-strong)]'
+                    : 'border-[#e5e0d0] bg-[#faf5e8]',
                 )}
-
-                {user?.email && (
-                  <div className={cn(
-                    "flex items-center gap-2 text-sm",
-                    theme === "dark" ? "text-gray-400" : "text-gray-500"
-                  )}>
-                    <Mail className="w-4 h-4" />
-                    <span>{user.email}</span>
-                    {user.email_verified && (
-                      <span className={cn(
-                        "px-1.5 py-0.5 rounded text-xs",
-                        theme === "dark"
-                          ? "bg-green-900/50 text-green-400"
-                          : "bg-green-100 text-green-700"
-                      )}>
-                        {t('profile.verified')}
-                      </span>
-                    )}
-                  </div>
+              >
+                {user?.avatar_url ? (
+                  <img
+                    src={user.avatar_url}
+                    alt={displayName}
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                ) : (
+                  <User className="h-8 w-8 text-[var(--paper-muted)]" />
                 )}
+              </div>
 
-                <div className={cn(
-                  "flex items-center gap-2 text-sm",
-                  theme === "dark" ? "text-gray-400" : "text-gray-500"
-                )}>
-                  <Calendar className="w-4 h-4" />
-                  <span>{t('profile.joinedAt')} {formatDate(user?.created_at || '')}</span>
+              {/* User Details */}
+              <div className="min-w-0 flex-1">
+                <h1 className="text-2xl font-bold text-[var(--paper-foreground)]">
+                  {displayName}
+                </h1>
+
+                <div className="mt-2 space-y-1.5">
+                  {user?.user_type && (
+                    <div className="flex items-center gap-2 text-sm text-[var(--paper-muted)]">
+                      <GraduationCap className="h-4 w-4 shrink-0" />
+                      <span>账号身份：{user.user_type === 'teacher' ? '教师' : '学生'}</span>
+                    </div>
+                  )}
+
+                  {user?.email && (
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--paper-muted)]">
+                      <Mail className="h-4 w-4 shrink-0" />
+                      <span className="break-all">{user.email}</span>
+                      {user.email_verified && (
+                        <span
+                          className={cn(
+                            'rounded-full px-2 py-0.5 text-xs font-medium',
+                            isDark
+                              ? 'bg-emerald-400/15 text-emerald-300'
+                              : 'bg-[#e3f3ec] text-[#175943]',
+                          )}
+                        >
+                          {t('profile.verified')}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 text-sm text-[var(--paper-muted)]">
+                    <Calendar className="h-4 w-4 shrink-0" />
+                    <span>
+                      {t('profile.joinedAt')} {formatDate(user?.created_at || '')}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 sm:shrink-0">
               <button
+                type="button"
                 onClick={() => setIsEditDialogOpen(true)}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
-                  theme === "dark"
-                    ? "bg-gray-700 hover:bg-gray-600 text-gray-300"
-                    : "bg-gray-100 hover:bg-gray-200 text-gray-700"
-                )}
+                className={secondaryButtonClass}
               >
-                <Edit className="w-4 h-4" />
+                <Edit className="h-4 w-4" />
                 {t('profile.editProfile.button')}
               </button>
               <button
+                type="button"
                 onClick={() => setIsPasswordDialogOpen(true)}
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
-                  theme === "dark"
-                    ? "bg-gray-700 hover:bg-gray-600 text-gray-300"
-                    : "bg-gray-100 hover:bg-gray-200 text-gray-700"
-                )}
+                className={secondaryButtonClass}
               >
-                <KeyRound className="w-4 h-4" />
+                <KeyRound className="h-4 w-4" />
                 {t('profile.changePassword.button')}
               </button>
             </div>
           </div>
-        </div>
+        </section>
+
+        {/* Learning Record Section (12b) */}
+        <ProfileLearningSection user={user} />
 
         {/* Education Section */}
-        <div className={cn(
-          "p-6 rounded-xl border mb-6",
-          theme === "dark"
-            ? "bg-gray-800/50 border-gray-700"
-            : "bg-white border-gray-200"
-        )}>
+        <section className={panelClass}>
           <EducationTimeline
             educations={educations}
             onAdd={async (data) => {
@@ -232,28 +269,31 @@ export default function ProfilePage() {
             onDelete={deleteEducation}
             isLoading={isLoading}
           />
-        </div>
+        </section>
 
         {/* Applications Section */}
-        <div className={cn(
-          "p-6 rounded-xl border",
-          theme === "dark"
-            ? "bg-gray-800/50 border-gray-700"
-            : "bg-white border-gray-200"
-        )}>
-          <h3 className={cn(
-            "text-lg font-semibold mb-4",
-            theme === "dark" ? "text-white" : "text-gray-900"
-          )}>
+        <section
+          className={cn(
+            'rounded-2xl border p-6',
+            isDark
+              ? 'border-[var(--paper-border)] bg-[var(--paper-surface)]'
+              : 'border-[#e5e0d0] bg-white',
+          )}
+        >
+          <h2 className="mb-4 text-lg font-semibold text-[var(--paper-foreground)]">
             {t('profile.application.myApplications')}
-          </h3>
+          </h2>
 
           {applications.length === 0 ? (
-            <div className={cn(
-              "text-center py-6",
-              theme === "dark" ? "text-gray-400" : "text-gray-500"
-            )}>
-              <FileText className="w-10 h-10 mx-auto mb-2 opacity-50" />
+            <div
+              className={cn(
+                'rounded-xl border border-dashed py-8 text-center text-sm text-[var(--paper-muted)]',
+                isDark
+                  ? 'border-[var(--paper-border)] bg-[var(--paper-surface-strong)]'
+                  : 'border-[#ded8c6] bg-[#faf5e8]',
+              )}
+            >
+              <FileText className="mx-auto mb-2.5 h-10 w-10 opacity-55" />
               <p>{t('profile.application.noApplications')}</p>
             </div>
           ) : (
@@ -262,41 +302,39 @@ export default function ProfilePage() {
                 <div
                   key={app.id}
                   className={cn(
-                    "p-4 rounded-lg border",
-                    theme === "dark"
-                      ? "bg-gray-700/50 border-gray-600"
-                      : "bg-gray-50 border-gray-200"
+                    'rounded-xl border p-4',
+                    isDark
+                      ? 'border-[var(--paper-border)] bg-[var(--paper-surface-strong)]'
+                      : 'border-[#e5e0d0] bg-[#faf5e8]',
                   )}
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2.5">
-                        <span className={cn(
-                          "font-medium",
-                          theme === "dark" ? "text-white" : "text-gray-900"
-                        )}>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-medium text-[var(--paper-foreground)]">
                           {app.project_name || t('profile.application.unknownProject')}
                         </span>
-                        <span className={cn(
-                          "px-2 py-0.5 rounded-full text-xs font-medium",
-                          getStatusBadge(app.status)
-                        )}>
+                        <span
+                          className={cn(
+                            'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                            getStatusBadge(app.status),
+                          )}
+                        >
                           {getStatusText(app.status)}
                         </span>
                       </div>
 
-                      <div className={cn(
-                        "text-sm",
-                        theme === "dark" ? "text-gray-400" : "text-gray-500"
-                      )}>
+                      <div className="mt-1 text-sm text-[var(--paper-muted)]">
                         {t('profile.application.appliedAt')} {formatDate(app.created_at)}
                       </div>
 
                       {app.review_notes && (
-                        <div className={cn(
-                          "mt-2 text-sm p-2 rounded",
-                          theme === "dark" ? "bg-gray-600/50" : "bg-gray-100"
-                        )}>
+                        <div
+                          className={cn(
+                            'mt-2 rounded-lg p-2.5 text-sm',
+                            isDark ? 'bg-white/5' : 'bg-[#f0ebd8]',
+                          )}
+                        >
                           {t('profile.application.reviewNotes')}: {app.review_notes}
                         </div>
                       )}
@@ -304,13 +342,14 @@ export default function ProfilePage() {
 
                     {app.status === 'pending' && (
                       <button
+                        type="button"
                         onClick={() => withdrawApplication(app.id)}
                         disabled={isLoading}
                         className={cn(
-                          "px-3 py-1.5 rounded-lg text-sm transition-colors",
-                          theme === "dark"
-                            ? "bg-gray-600 hover:bg-gray-500 text-gray-300"
-                            : "bg-gray-200 hover:bg-gray-300 text-gray-700"
+                          'self-start rounded-xl border px-3.5 py-1.5 text-sm font-medium transition-colors disabled:opacity-60',
+                          isDark
+                            ? 'border-[var(--paper-border)] bg-[var(--paper-surface)] text-[var(--paper-foreground)] hover:border-red-400/50'
+                            : 'border-[#ded8c6] bg-white text-[#3a3a3a] hover:bg-[#f0ebd8]',
                         )}
                       >
                         {t('profile.application.withdraw')}
@@ -321,14 +360,14 @@ export default function ProfilePage() {
               ))}
             </div>
           )}
-        </div>
+        </section>
       </main>
 
       {/* Edit Profile Dialog */}
       <ProfileEditDialog
         isOpen={isEditDialogOpen}
         onClose={() => setIsEditDialogOpen(false)}
-        onSuccess={refreshUser}
+        onSuccess={handleProfileSaveSuccess}
         user={user}
       />
 

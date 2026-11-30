@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserProfile } from '@/lib/auth.service';
 import type { ExperimentUnitNode } from '@/feature/course/experimentHierarchy';
 import type { NotificationListResponse } from '@/lib/notification.service';
+import type { LearningProgressSnapshot } from '@/lib/learning-progress.service';
 import type { MyQuizAttemptsResult } from '@/lib/quiz.service';
 import { useLearningProgressStore } from '@/stores/learningProgressStore';
 import { HomePage } from './HomePage';
@@ -15,6 +16,7 @@ const mockUseOptionalAuth = vi.fn();
 const mockUseExperimentHierarchy = vi.fn();
 const mockGetMyAttempts = vi.fn<() => Promise<MyQuizAttemptsResult>>();
 const mockGetNotifications = vi.fn<() => Promise<NotificationListResponse>>();
+const mockGetLearningProgress = vi.fn<() => Promise<LearningProgressSnapshot>>();
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
@@ -69,6 +71,14 @@ vi.mock('@/lib/quiz.service', () => ({
 vi.mock('@/lib/notification.service', () => ({
   notificationApi: {
     getNotifications: () => mockGetNotifications(),
+  },
+}));
+
+vi.mock('@/lib/learning-progress.service', () => ({
+  learningProgressApi: {
+    getProgress: () => mockGetLearningProgress(),
+    recordVisit: vi.fn(),
+    updateItemStatus: vi.fn(),
   },
 }));
 
@@ -140,9 +150,16 @@ const MOCK_STUDENT: UserProfile = {
 
 describe('HomePage', () => {
   beforeEach(() => {
-    window.localStorage.clear();
     useLearningProgressStore.getState().resetScopeForTests(null);
-    useLearningProgressStore.getState().resetScopeForTests(MOCK_STUDENT.id);
+
+    mockGetLearningProgress.mockReset();
+    mockGetLearningProgress.mockResolvedValue({
+      version: 1,
+      items: {},
+      lastVisitedExperimentId: null,
+      lastVisitedContentId: null,
+      updatedAt: null,
+    });
 
     mockNavigate.mockReset();
     mockUseOptionalAuth.mockReset();
@@ -302,22 +319,31 @@ describe('HomePage', () => {
   });
 
   it('replaces the visitor hero with the continue-learning dashboard for logged-in users', async () => {
-    const store = useLearningProgressStore.getState();
-    store.syncUserScope(MOCK_STUDENT.id);
-    store.toggleCompleted({
-      experimentId: 'exp-calcite',
-      unitId: 'unit-1',
-      titleZh: '冰洲石双影之谜',
-      contentKind: 'experiment',
+    mockGetLearningProgress.mockResolvedValue({
+      version: 1,
+      items: {
+        'exp-calcite': {
+          experimentId: 'exp-calcite',
+          unitId: 'unit-1',
+          titleZh: '冰洲石双影之谜',
+          contentKind: 'experiment',
+          status: 'completed',
+          visitedAt: '2026-03-01T10:00:00.000Z',
+          completedAt: '2026-03-01T10:05:00.000Z',
+        },
+        'exp-malus': {
+          experimentId: 'exp-malus',
+          unitId: 'unit-1',
+          titleZh: '马吕斯定律定量测量',
+          contentKind: 'experiment',
+          status: 'in_progress',
+          visitedAt: '2026-03-02T10:00:00.000Z',
+        },
+      },
+      lastVisitedExperimentId: 'exp-malus',
+      lastVisitedContentId: 'exp-malus',
+      updatedAt: '2026-03-02T10:00:00.000Z',
     });
-    store.recordVisit({
-      experimentId: 'exp-malus',
-      unitId: 'unit-1',
-      titleZh: '马吕斯定律定量测量',
-      contentKind: 'experiment',
-    });
-    // Reset in-memory scope back to guest before render so HomePage must sync user scope itself
-    store.syncUserScope(null);
 
     mockUseOptionalAuth.mockReturnValue({
       user: MOCK_STUDENT,
@@ -424,13 +450,22 @@ describe('HomePage', () => {
   });
 
   it('suggests the next uncompleted experiment when the last visited experiment was completed', async () => {
-    const store = useLearningProgressStore.getState();
-    store.syncUserScope(MOCK_STUDENT.id);
-    store.toggleCompleted({
-      experimentId: 'exp-calcite',
-      unitId: 'unit-1',
-      titleZh: '冰洲石双影之谜',
-      contentKind: 'experiment',
+    mockGetLearningProgress.mockResolvedValue({
+      version: 1,
+      items: {
+        'exp-calcite': {
+          experimentId: 'exp-calcite',
+          unitId: 'unit-1',
+          titleZh: '冰洲石双影之谜',
+          contentKind: 'experiment',
+          status: 'completed',
+          visitedAt: '2026-03-01T10:00:00.000Z',
+          completedAt: '2026-03-01T10:05:00.000Z',
+        },
+      },
+      lastVisitedExperimentId: 'exp-calcite',
+      lastVisitedContentId: 'exp-calcite',
+      updatedAt: '2026-03-01T10:05:00.000Z',
     });
 
     mockUseOptionalAuth.mockReturnValue({
@@ -456,12 +491,20 @@ describe('HomePage', () => {
   });
 
   it('resumes a visited frontier application when no classic experiment has been started yet', async () => {
-    const store = useLearningProgressStore.getState();
-    store.syncUserScope(MOCK_STUDENT.id);
-    store.recordVisit({
-      experimentId: 'mueller-microscopy',
-      titleZh: '穆勒矩阵偏振显微术',
-      contentKind: 'application',
+    mockGetLearningProgress.mockResolvedValue({
+      version: 1,
+      items: {
+        'mueller-microscopy': {
+          experimentId: 'mueller-microscopy',
+          titleZh: '穆勒矩阵偏振显微术',
+          contentKind: 'application',
+          status: 'in_progress',
+          visitedAt: '2026-03-01T10:00:00.000Z',
+        },
+      },
+      lastVisitedExperimentId: null,
+      lastVisitedContentId: 'mueller-microscopy',
+      updatedAt: '2026-03-01T10:00:00.000Z',
     });
 
     mockUseOptionalAuth.mockReturnValue({

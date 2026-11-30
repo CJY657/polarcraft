@@ -6,10 +6,13 @@ import {
   BookOpenCheck,
   ChevronDown,
   ChevronRight,
+  Clock,
+  Download,
   Eye,
   LayoutGrid,
   MousePointerClick,
   RefreshCw,
+  Search,
   Users,
 } from 'lucide-react';
 
@@ -36,6 +39,7 @@ import {
 const RANGES: Array<{ days: number; label: string }> = [
   { days: 7, label: '近 7 天' },
   { days: 30, label: '近 30 天' },
+  { days: 90, label: '近 90 天' },
 ];
 
 const LIMIT_OPTIONS: AdminActivityLimit[] = [10, 50, 100, 'all'];
@@ -53,6 +57,66 @@ const USER_TYPE_COPY: Record<AdminActivityUserType, { noun: string }> = {
 };
 
 const CHART_COLORS = ['#ff4d8b', '#1a3a3a', '#b8a4ed', '#ffb084', '#e8b94a'];
+
+type DailyChartMode = 'line' | 'histogram';
+
+function formatUserTypeLabel(userType: UserType | null): string {
+  if (userType === 'student') return '学生';
+  if (userType === 'teacher') return '教师';
+  return '未分类';
+}
+
+function escapeCsvCell(value: string | number | null | undefined, guardFormula = false): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const safe = guardFormula && /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+export function buildActivityReportCsv(result: AdminActivityResponse): string {
+  const headers = [
+    '排名',
+    '姓名',
+    '账号',
+    '身份',
+    '有效活动',
+    '页面访问',
+    '学习行为',
+    '最近活动',
+    '统计开始日期',
+    '统计结束日期',
+  ];
+
+  const rows = result.top_users.map((user, index) => [
+    escapeCsvCell(index + 1),
+    escapeCsvCell(user.display_name, true),
+    escapeCsvCell(user.username, true),
+    escapeCsvCell(formatUserTypeLabel(user.user_type)),
+    escapeCsvCell(user.events),
+    escapeCsvCell(user.pageviews),
+    escapeCsvCell(user.learning_actions),
+    escapeCsvCell(user.last_activity ? formatShortDateTime(user.last_activity) : '暂无记录'),
+    escapeCsvCell(result.range.start),
+    escapeCsvCell(result.range.end),
+  ]);
+
+  return `\uFEFF${[headers.join(','), ...rows.map((row) => row.join(','))].join('\r\n')}`;
+}
+
+function downloadActivityCsv(result: AdminActivityResponse) {
+  const csvContent = buildActivityReportCsv(result);
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `learning-activity-${result.segment}-${result.range.start}-to-${result.range.end}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 export default function AdminActivityPage() {
   const { theme } = useTheme();
@@ -181,56 +245,24 @@ export default function AdminActivityPage() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <div
-              className={cn(
-                'inline-flex w-full gap-1 rounded-2xl border p-1 lg:w-auto',
-                isDark ? 'border-slate-700 bg-slate-900' : 'border-[#e5e5e5] bg-white'
-              )}
-              role="group"
-              aria-label="活动账号类型"
-            >
-              {USER_TYPE_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={userType === option.value}
-                  onClick={() => selectUserType(option.value)}
-                  className={cn(
-                    'h-11 flex-1 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors active:scale-[0.98] lg:flex-none',
-                    userType === option.value
-                      ? isDark
-                        ? 'bg-emerald-300 text-slate-950'
-                        : 'bg-[#0a0a0a] text-white'
-                      : isDark
-                        ? 'text-slate-300 hover:bg-slate-800'
-                        : 'text-[#6a6a6a] hover:bg-[#faf5e8]'
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-
-            <div
-              className={cn(
-                'inline-flex w-full gap-1 rounded-2xl border p-1 lg:w-auto',
-                isDark ? 'border-slate-700 bg-slate-900' : 'border-[#e5e5e5] bg-white'
-              )}
-              aria-label="统计时间范围"
-            >
-              {RANGES.map((preset) => {
-                const presetDates = lastDaysRange(preset.days);
-                const selected =
-                  range.start === presetDates.start && range.end === presetDates.end;
-                return (
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+              <div
+                className={cn(
+                  'inline-flex w-full gap-1 rounded-2xl border p-1 sm:w-auto',
+                  isDark ? 'border-slate-700 bg-slate-900' : 'border-[#e5e0d0] bg-white'
+                )}
+                role="group"
+                aria-label="活动账号类型"
+              >
+                {USER_TYPE_OPTIONS.map((option) => (
                   <button
-                    key={preset.days}
+                    key={option.value}
                     type="button"
-                    aria-pressed={selected}
-                    onClick={() => selectPresetRange(preset.days)}
+                    aria-pressed={userType === option.value}
+                    onClick={() => selectUserType(option.value)}
                     className={cn(
-                      'h-11 flex-1 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors active:scale-[0.98] lg:flex-none',
-                      selected
+                      'h-10 flex-1 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors active:scale-[0.98] sm:flex-none',
+                      userType === option.value
                         ? isDark
                           ? 'bg-emerald-300 text-slate-950'
                           : 'bg-[#0a0a0a] text-white'
@@ -239,15 +271,50 @@ export default function AdminActivityPage() {
                           : 'text-[#6a6a6a] hover:bg-[#faf5e8]'
                     )}
                   >
-                    {preset.label}
+                    {option.label}
                   </button>
-                );
-              })}
+                ))}
+              </div>
+
+              <div
+                className={cn(
+                  'inline-flex w-full gap-1 rounded-2xl border p-1 sm:w-auto',
+                  isDark ? 'border-slate-700 bg-slate-900' : 'border-[#e5e0d0] bg-white'
+                )}
+                role="group"
+                aria-label="统计时间范围"
+              >
+                {RANGES.map((preset) => {
+                  const presetDates = lastDaysRange(preset.days);
+                  const selected =
+                    range.start === presetDates.start && range.end === presetDates.end;
+                  return (
+                    <button
+                      key={preset.days}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => selectPresetRange(preset.days)}
+                      className={cn(
+                        'h-10 flex-1 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition-colors active:scale-[0.98] sm:flex-none',
+                        selected
+                          ? isDark
+                            ? 'bg-emerald-300 text-slate-950'
+                            : 'bg-[#0a0a0a] text-white'
+                          : isDark
+                            ? 'text-slate-300 hover:bg-slate-800'
+                            : 'text-[#6a6a6a] hover:bg-[#faf5e8]'
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div
               className={cn(
-                'flex flex-wrap items-center gap-2 text-sm',
+                'flex flex-wrap items-center gap-2 text-sm lg:justify-end',
                 isDark ? 'text-slate-300' : 'text-[#3a3a3a]'
               )}
             >
@@ -262,10 +329,10 @@ export default function AdminActivityPage() {
                   }
                   aria-label="开始日期"
                   className={cn(
-                    'h-11 rounded-xl border px-3',
+                    'h-10 rounded-xl border px-3',
                     isDark
                       ? 'border-slate-700 bg-slate-900 text-slate-100'
-                      : 'border-[#e5e5e5] bg-white text-[#0a0a0a]'
+                      : 'border-[#e5e0d0] bg-white text-[#0a0a0a]'
                   )}
                 />
               </label>
@@ -279,10 +346,10 @@ export default function AdminActivityPage() {
                 }
                 aria-label="结束日期"
                 className={cn(
-                  'h-11 rounded-xl border px-3',
+                  'h-10 rounded-xl border px-3',
                   isDark
                     ? 'border-slate-700 bg-slate-900 text-slate-100'
-                    : 'border-[#e5e5e5] bg-white text-[#0a0a0a]'
+                    : 'border-[#e5e0d0] bg-white text-[#0a0a0a]'
                 )}
               />
               <button
@@ -291,7 +358,7 @@ export default function AdminActivityPage() {
                 disabled={customRangeInvalid || customRangeUnchanged}
                 onClick={applyCustomRange}
                 className={cn(
-                  'h-11 rounded-xl px-4 font-semibold transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40',
+                  'h-10 rounded-xl px-4 font-semibold transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40',
                   isDark
                     ? 'bg-emerald-300 text-slate-950'
                     : 'bg-[#0a0a0a] text-white'
@@ -356,6 +423,8 @@ export default function AdminActivityPage() {
               userType={result.segment}
               limit={limit}
               onLimitChange={setLimit}
+              onRefresh={() => setRetryKey((current) => current + 1)}
+              onExportCsv={() => downloadActivityCsv(result)}
               onUserSelect={openUser}
             />
           ) : null}
@@ -382,6 +451,8 @@ function Dashboard({
   userType,
   limit,
   onLimitChange,
+  onRefresh,
+  onExportCsv,
   onUserSelect,
 }: {
   result: AdminActivityResponse;
@@ -389,11 +460,16 @@ function Dashboard({
   userType: AdminActivityUserType;
   limit: AdminActivityLimit;
   onLimitChange: (limit: AdminActivityLimit) => void;
+  onRefresh: () => void;
+  onExportCsv: () => void;
   onUserSelect: (userId: string) => void;
 }) {
+  const [chartMode, setChartMode] = useState<DailyChartMode>('line');
+  const [memberFilter, setMemberFilter] = useState('');
   const summary = result.summary!;
   const previous = result.previous_summary;
   const copy = USER_TYPE_COPY[userType];
+
   const metrics = [
     {
       label: `活跃${copy.noun}`,
@@ -429,8 +505,73 @@ function Dashboard({
     },
   ];
 
+  const formattedUpdatedAt = formatShortDateTime(result.generated_at);
+
   return (
     <>
+      <div
+        data-testid="activity-meta-bar"
+        className={cn(
+          'mb-5 flex flex-col gap-3 rounded-2xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between',
+          isDark ? 'border-slate-800 bg-slate-900/90' : 'border-[#e5e0d0] bg-[#faf5e8]'
+        )}
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 font-medium',
+              isDark ? 'text-slate-200' : 'text-[#0a0a0a]'
+            )}
+          >
+            <Clock className="h-4 w-4 text-[#1f7a5a]" aria-hidden="true" />
+            数据更新时间：{formattedUpdatedAt}
+          </span>
+          <span aria-hidden="true" className={isDark ? 'text-slate-600' : 'text-[#c9c2ad]'}>
+            ·
+          </span>
+          <span className={cn('tabular-nums', isDark ? 'text-slate-400' : 'text-[#6a6a6a]')}>
+            统计窗口 {result.range.start} 至 {result.range.end}
+          </span>
+          <span aria-hidden="true" className={isDark ? 'text-slate-600' : 'text-[#c9c2ad]'}>
+            ·
+          </span>
+          <span className={isDark ? 'text-slate-400' : 'text-[#6a6a6a]'}>
+            相同条件 20 分钟内直接复用
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onRefresh}
+            aria-label="刷新数据"
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors sm:text-sm',
+              isDark
+                ? 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+                : 'border-[#e5e0d0] bg-white text-[#0a0a0a] hover:bg-[#f5f0e0]'
+            )}
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            刷新
+          </button>
+          <button
+            type="button"
+            onClick={onExportCsv}
+            disabled={result.top_users.length === 0}
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm',
+              isDark
+                ? 'border-emerald-400/30 bg-emerald-300 text-slate-950 hover:bg-emerald-200'
+                : 'border-[#0a0a0a] bg-[#0a0a0a] text-white hover:bg-[#262626]'
+            )}
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            导出 CSV
+          </button>
+        </div>
+      </div>
+
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="活动概览">
         {metrics.map((metric) => {
           const Icon = metric.icon;
@@ -440,7 +581,7 @@ function Dashboard({
               key={metric.label}
               className={cn(
                 'relative overflow-hidden rounded-2xl border p-5',
-                isDark ? 'border-slate-800 bg-slate-900' : 'border-[#e5e5e5] bg-white'
+                isDark ? 'border-slate-800 bg-slate-900' : 'border-[#e5e0d0] bg-white'
               )}
             >
               <div className="absolute inset-x-0 top-0 h-1" style={{ background: metric.color }} />
@@ -450,36 +591,39 @@ function Dashboard({
                 </p>
                 <Icon className="h-5 w-5" style={{ color: metric.color }} aria-hidden="true" />
               </div>
-              <p
-                className={cn(
-                  'mt-4 text-3xl font-semibold tabular-nums',
-                  isDark ? 'text-slate-50' : 'text-[#0a0a0a]'
-                )}
-              >
-                {metric.value.toLocaleString('zh-CN')}
-              </p>
-              {delta ? (
+              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
                 <p
                   className={cn(
-                    'mt-1 text-sm font-medium',
-                    delta.direction === 'up'
-                      ? isDark
-                        ? 'text-emerald-300'
-                        : 'text-[#1f7a5a]'
-                      : delta.direction === 'down'
-                        ? isDark
-                          ? 'text-rose-300'
-                          : 'text-[#d23f63]'
-                        : isDark
-                          ? 'text-slate-400'
-                          : 'text-[#6a6a6a]'
+                    'text-3xl font-semibold tabular-nums',
+                    isDark ? 'text-slate-50' : 'text-[#0a0a0a]'
                   )}
                 >
-                  {delta.direction === 'up' ? '↑ ' : delta.direction === 'down' ? '↓ ' : ''}
-                  {delta.text}
+                  {metric.value.toLocaleString('zh-CN')}
                 </p>
-              ) : null}
-              <p className={cn('mt-2 text-xs leading-5', isDark ? 'text-slate-400' : 'text-[#6a6a6a]')}>
+                {delta ? (
+                  <span
+                    data-delta-direction={delta.direction}
+                    className={cn(
+                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums',
+                      delta.direction === 'up'
+                        ? isDark
+                          ? 'border-emerald-400/25 bg-emerald-500/10 text-emerald-300'
+                          : 'border-emerald-200 bg-emerald-50 text-[#1f7a5a]'
+                        : delta.direction === 'down'
+                          ? isDark
+                            ? 'border-rose-400/25 bg-rose-500/10 text-rose-300'
+                            : 'border-rose-200 bg-rose-50 text-[#d23f63]'
+                          : isDark
+                            ? 'border-slate-700 bg-slate-800 text-slate-300'
+                            : 'border-[#e5e0d0] bg-[#faf5e8] text-[#6a6a6a]'
+                    )}
+                  >
+                    {delta.direction === 'up' ? '↑ ' : delta.direction === 'down' ? '↓ ' : ''}
+                    {delta.text}
+                  </span>
+                ) : null}
+              </div>
+              <p className={cn('mt-3 text-xs leading-5', isDark ? 'text-slate-400' : 'text-[#6a6a6a]')}>
                 {metric.description}
               </p>
             </div>
@@ -492,8 +636,45 @@ function Dashboard({
           isDark={isDark}
           title="每日活动趋势"
           description={`每个日期分别显示当天的${copy.noun}去重人数、页面访问次数和学习行为次数。`}
+          action={
+            <div
+              role="group"
+              aria-label="趋势图视图"
+              className={cn(
+                'inline-flex rounded-xl border p-0.5 text-xs font-medium',
+                isDark ? 'border-slate-700 bg-slate-950' : 'border-[#e5e0d0] bg-[#faf5e8]'
+              )}
+            >
+              {[
+                { value: 'line' as const, label: '折线图' },
+                { value: 'histogram' as const, label: '柱状图' },
+              ].map((option) => {
+                const selected = chartMode === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setChartMode(option.value)}
+                    className={cn(
+                      'rounded-lg px-2.5 py-1 transition-colors',
+                      selected
+                        ? isDark
+                          ? 'bg-emerald-300 text-slate-950'
+                          : 'bg-[#0a0a0a] text-white'
+                        : isDark
+                          ? 'text-slate-400 hover:text-slate-200'
+                          : 'text-[#6a6a6a] hover:text-[#0a0a0a]'
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          }
         >
-          <DailyTrend daily={result.daily} isDark={isDark} noun={copy.noun} />
+          <DailyTrend daily={result.daily} isDark={isDark} noun={copy.noun} mode={chartMode} />
         </Panel>
         <Panel
           isDark={isDark}
@@ -532,50 +713,71 @@ function Dashboard({
           title={`活跃${copy.noun}排行`}
           description={`按纳入统计的有效活动次数排序；显示人数只影响排行行数。点击任意${copy.noun}查看完整活动分析。`}
           action={
-            <label
-              className={cn(
-                'inline-flex items-center gap-2 text-sm',
-                isDark ? 'text-slate-300' : 'text-[#6a6a6a]'
-              )}
-            >
-              显示人数
-              <select
-                value={String(limit)}
-                onChange={(event) =>
-                  onLimitChange(
-                    event.target.value === 'all'
-                      ? 'all'
-                      : (Number(event.target.value) as AdminActivityLimit)
-                  )
-                }
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search
+                  className={cn(
+                    'pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2',
+                    isDark ? 'text-slate-500' : 'text-[#6a6a6a]'
+                  )}
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={memberFilter}
+                  onChange={(event) => setMemberFilter(event.target.value)}
+                  placeholder={`筛选${copy.noun}...`}
+                  aria-label="筛选排行成员"
+                  className={cn(
+                    'h-10 w-36 rounded-xl border pl-8 pr-2.5 text-sm sm:w-44',
+                    isDark
+                      ? 'border-slate-700 bg-slate-900 text-slate-100 placeholder:text-slate-500'
+                      : 'border-[#e5e0d0] bg-white text-[#0a0a0a] placeholder:text-[#8a8a8a]'
+                  )}
+                />
+              </div>
+              <label
                 className={cn(
-                  'h-10 rounded-xl border px-2',
-                  isDark
-                    ? 'border-slate-700 bg-slate-900 text-slate-100'
-                    : 'border-[#e5e5e5] bg-white text-[#0a0a0a]'
+                  'inline-flex items-center gap-2 text-sm',
+                  isDark ? 'text-slate-300' : 'text-[#6a6a6a]'
                 )}
               >
-                {LIMIT_OPTIONS.map((option) => (
-                  <option key={String(option)} value={String(option)}>
-                    {option === 'all' ? '全部' : `前 ${option} 名`}
-                  </option>
-                ))}
-              </select>
-            </label>
+                显示人数
+                <select
+                  value={String(limit)}
+                  onChange={(event) =>
+                    onLimitChange(
+                      event.target.value === 'all'
+                        ? 'all'
+                        : (Number(event.target.value) as AdminActivityLimit)
+                    )
+                  }
+                  className={cn(
+                    'h-10 rounded-xl border px-2',
+                    isDark
+                      ? 'border-slate-700 bg-slate-900 text-slate-100'
+                      : 'border-[#e5e0d0] bg-white text-[#0a0a0a]'
+                  )}
+                >
+                  {LIMIT_OPTIONS.map((option) => (
+                    <option key={String(option)} value={String(option)}>
+                      {option === 'all' ? '全部' : `前 ${option} 名`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           }
         >
           <TopUsers
             users={result.top_users}
+            memberFilter={memberFilter}
             isDark={isDark}
             noun={copy.noun}
             onUserSelect={onUserSelect}
           />
         </Panel>
       </div>
-
-      <p className={cn('mt-4 text-right text-xs', isDark ? 'text-slate-500' : 'text-[#6a6a6a]')}>
-        数据更新时间：{formatShortDateTime(result.generated_at)} · 相同条件 20 分钟内直接复用
-      </p>
     </>
   );
 }
@@ -597,7 +799,7 @@ function Panel({
     <section
       className={cn(
         'rounded-3xl border p-5 sm:p-6',
-        isDark ? 'border-slate-800 bg-slate-900' : 'border-[#e5e5e5] bg-white'
+        isDark ? 'border-slate-800 bg-slate-900' : 'border-[#e5e0d0] bg-white'
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -622,10 +824,12 @@ function DailyTrend({
   daily,
   isDark,
   noun,
+  mode,
 }: {
   daily: AdminActivityResponse['daily'];
   isDark: boolean;
   noun: string;
+  mode: DailyChartMode;
 }) {
   if (daily.length === 0) {
     return <InlineEmpty isDark={isDark}>暂无每日趋势</InlineEmpty>;
@@ -647,8 +851,15 @@ function DailyTrend({
       ...daily.flatMap((day) => [day.active_users, day.pageviews, day.learning_actions])
     )
   );
-  const x = (index: number) =>
-    daily.length === 1 ? marginLeft + plotWidth / 2 : marginLeft + (index * plotWidth) / (daily.length - 1);
+  const x = (index: number) => {
+    if (mode === 'histogram') {
+      const slotWidth = plotWidth / daily.length;
+      return marginLeft + slotWidth * (index + 0.5);
+    }
+    return daily.length === 1
+      ? marginLeft + plotWidth / 2
+      : marginLeft + (index * plotWidth) / (daily.length - 1);
+  };
   const y = (value: number) => baseline - (value / axis.max) * plotHeight;
   const points = (key: 'active_users' | 'pageviews' | 'learning_actions') =>
     daily.map((day, index) => `${x(index)},${y(day[key])}`).join(' ');
@@ -666,15 +877,27 @@ function DailyTrend({
   const showDots = daily.length <= 14;
   const dataTableId = 'admin-activity-daily-data';
 
+  const slotWidth = plotWidth / daily.length;
+  const groupWidth = Math.min(42, Math.max(6, slotWidth * 0.72));
+  const barWidth = Math.max(2, (groupWidth - 2) / series.length);
+
   return (
     <div>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
         {series.map((item) => (
           <span key={item.key} className={cn('inline-flex items-center gap-2', isDark ? 'text-slate-300' : 'text-[#3a3a3a]')}>
-            <svg viewBox="0 0 20 6" className="h-1.5 w-5" aria-hidden="true">
-              <line x1="0" x2="20" y1="3" y2="3" stroke={outlineColor} strokeWidth="5" strokeDasharray={item.dash} />
-              <line x1="0" x2="20" y1="3" y2="3" stroke={item.color} strokeWidth="3" strokeDasharray={item.dash} />
-            </svg>
+            {mode === 'histogram' ? (
+              <span
+                className="h-2.5 w-2.5 rounded-sm"
+                style={{ background: item.color }}
+                aria-hidden="true"
+              />
+            ) : (
+              <svg viewBox="0 0 20 6" className="h-1.5 w-5" aria-hidden="true">
+                <line x1="0" x2="20" y1="3" y2="3" stroke={outlineColor} strokeWidth="5" strokeDasharray={item.dash} />
+                <line x1="0" x2="20" y1="3" y2="3" stroke={item.color} strokeWidth="3" strokeDasharray={item.dash} />
+              </svg>
+            )}
             {item.label}
           </span>
         ))}
@@ -720,7 +943,15 @@ function DailyTrend({
             <text
               x={x(index)}
               y={baseline + 22}
-              textAnchor={index === 0 ? 'start' : index === daily.length - 1 ? 'end' : 'middle'}
+              textAnchor={
+                mode === 'histogram'
+                  ? 'middle'
+                  : index === 0
+                    ? 'start'
+                    : index === daily.length - 1
+                      ? 'end'
+                      : 'middle'
+              }
               fill={tickColor}
               fontSize="13"
             >
@@ -728,23 +959,54 @@ function DailyTrend({
             </text>
           </g>
         ))}
-        {series.map((item) => (
-          <g key={item.key}>
-            <polyline points={points(item.key)} fill="none" stroke={outlineColor} strokeWidth="6" strokeDasharray={item.dash} strokeLinecap="round" strokeLinejoin="round" />
-            <polyline points={points(item.key)} fill="none" stroke={item.color} strokeWidth="3" strokeDasharray={item.dash} strokeLinecap="round" strokeLinejoin="round" />
-          </g>
-        ))}
-        {showDots &&
-          series.map((item) => (
-            <g key={`${item.key}-dots`}>
-              {daily.map((day, index) => (
+        {mode === 'histogram' ? (
+          <g data-testid="daily-histogram-bars">
+            {daily.map((day, dayIndex) => {
+              const centerX = x(dayIndex);
+              const startX = centerX - (barWidth * series.length + (series.length - 1)) / 2;
+              return (
                 <g key={day.date}>
-                  <circle cx={x(index)} cy={y(day[item.key])} r="5" fill={outlineColor} />
-                  <circle cx={x(index)} cy={y(day[item.key])} r="3" fill={item.color} />
+                  {series.map((item, seriesIndex) => {
+                    const val = day[item.key];
+                    const barTop = y(val);
+                    const barHeight = Math.max(0, baseline - barTop);
+                    return (
+                      <rect
+                        key={item.key}
+                        x={startX + seriesIndex * (barWidth + 1)}
+                        y={barTop}
+                        width={barWidth}
+                        height={barHeight}
+                        rx="2"
+                        fill={item.color}
+                      />
+                    );
+                  })}
+                </g>
+              );
+            })}
+          </g>
+        ) : (
+          <>
+            {series.map((item) => (
+              <g key={item.key}>
+                <polyline points={points(item.key)} fill="none" stroke={outlineColor} strokeWidth="6" strokeDasharray={item.dash} strokeLinecap="round" strokeLinejoin="round" />
+                <polyline points={points(item.key)} fill="none" stroke={item.color} strokeWidth="3" strokeDasharray={item.dash} strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            ))}
+            {showDots &&
+              series.map((item) => (
+                <g key={`${item.key}-dots`}>
+                  {daily.map((day, index) => (
+                    <g key={day.date}>
+                      <circle cx={x(index)} cy={y(day[item.key])} r="5" fill={outlineColor} />
+                      <circle cx={x(index)} cy={y(day[item.key])} r="3" fill={item.color} />
+                    </g>
+                  ))}
                 </g>
               ))}
-            </g>
-          ))}
+          </>
+        )}
       </svg>
       <p className={cn('mt-2 text-xs', isDark ? 'text-slate-500' : 'text-[#6a6a6a]')}>
         纵轴：当日数量（活跃{noun}按人计，页面访问与学习行为按次计）· 横轴：日期
@@ -835,7 +1097,7 @@ function ModuleBreakdown({
           key={entry.module}
           className={cn(
             'group rounded-2xl border',
-            isDark ? 'border-slate-800' : 'border-[#f0f0f0]'
+            isDark ? 'border-slate-800' : 'border-[#ebe6d6]'
           )}
         >
           <summary
@@ -956,11 +1218,13 @@ function ActivityMix({
 
 function TopUsers({
   users,
+  memberFilter,
   isDark,
   noun,
   onUserSelect,
 }: {
   users: AdminActivityResponse['top_users'];
+  memberFilter: string;
   isDark: boolean;
   noun: string;
   onUserSelect: (userId: string) => void;
@@ -969,57 +1233,129 @@ function TopUsers({
     return <InlineEmpty isDark={isDark}>暂无活跃{noun}</InlineEmpty>;
   }
 
+  const normalizedQuery = memberFilter.trim().toLowerCase();
+  const rankedUsers = users.map((user, index) => ({ user, rank: index + 1 }));
+  const filteredUsers = normalizedQuery
+    ? rankedUsers.filter(({ user }) => user.display_name.toLowerCase().includes(normalizedQuery))
+    : rankedUsers;
+
+  if (filteredUsers.length === 0) {
+    return <InlineEmpty isDark={isDark}>没有匹配的{noun}</InlineEmpty>;
+  }
+
+  const maxEvents = Math.max(1, ...users.map((user) => user.events));
+  const maxLearningActions = Math.max(1, ...users.map((user) => user.learning_actions));
+
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[420px] text-left text-sm">
+      <table className="w-full min-w-[520px] text-left text-sm">
         <thead className={isDark ? 'text-slate-400' : 'text-[#6a6a6a]'}>
           <tr>
-            <th className="pb-3 pr-4 font-medium">{noun}</th>
-            <th className="hidden pb-3 pr-4 text-right font-medium sm:table-cell">有效活动</th>
+            <th className="pb-3 pr-3 font-medium">{noun}</th>
+            <th className="pb-3 pr-3 font-medium">身份</th>
+            <th className="pb-3 pr-4 text-right font-medium">有效活动</th>
             <th className="hidden pb-3 pr-4 text-right font-medium md:table-cell">页面访问</th>
             <th className="pb-3 pr-4 text-right font-medium">学习行为</th>
             <th className="pb-3 text-right font-medium">最近活动</th>
           </tr>
         </thead>
         <tbody className={isDark ? 'text-slate-200' : 'text-[#1a1a1a]'}>
-          {users.map((user) => (
-            <tr
-              key={user.user_id}
-              tabIndex={0}
-              role="button"
-              aria-label={`查看 ${user.display_name} 的活动详情`}
-              onClick={() => onUserSelect(user.user_id)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  onUserSelect(user.user_id);
-                }
-              }}
-              className={cn(
-                'cursor-pointer border-t transition-colors',
-                isDark
-                  ? 'border-slate-800 hover:bg-slate-800'
-                  : 'border-[#f0f0f0] hover:bg-[#faf5e8]'
-              )}
-            >
-              <td className="py-3 pr-4 font-medium">
-                <span className="inline-flex flex-wrap items-center gap-1.5">
-                  {user.display_name}
+          {filteredUsers.map(({ user, rank }) => {
+            const eventsRatio = Math.min(100, Math.round((user.events / maxEvents) * 100));
+            const learningRatio = Math.min(
+              100,
+              Math.round((user.learning_actions / maxLearningActions) * 100)
+            );
+
+            return (
+              <tr
+                key={user.user_id}
+                tabIndex={0}
+                role="button"
+                aria-label={`查看 ${user.display_name} 的活动详情`}
+                onClick={() => onUserSelect(user.user_id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onUserSelect(user.user_id);
+                  }
+                }}
+                className={cn(
+                  'cursor-pointer border-t transition-colors',
+                  isDark
+                    ? 'border-slate-800 hover:bg-slate-800'
+                    : 'border-[#ebe6d6] hover:bg-[#faf5e8]'
+                )}
+              >
+                <td className="py-3 pr-3 font-medium">
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className={cn(
+                        'inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-semibold tabular-nums',
+                        rank <= 3
+                          ? isDark
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : 'bg-[#f5f0e0] text-[#0a0a0a]'
+                          : isDark
+                            ? 'text-slate-500'
+                            : 'text-[#6a6a6a]'
+                      )}
+                    >
+                      #{rank}
+                    </span>
+                    <span>{user.display_name}</span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className={cn('h-4 w-4', isDark ? 'text-slate-500' : 'text-[#a9a9a9]')}
+                    />
+                  </span>
+                </td>
+                <td className="py-3 pr-3">
                   <UserTypeBadge userType={user.user_type} isDark={isDark} />
-                  <ChevronRight
-                    aria-hidden="true"
-                    className={cn('h-4 w-4', isDark ? 'text-slate-500' : 'text-[#a9a9a9]')}
-                  />
-                </span>
-              </td>
-              <td className="hidden py-3 pr-4 text-right tabular-nums sm:table-cell">{user.events}</td>
-              <td className="hidden py-3 pr-4 text-right tabular-nums md:table-cell">{user.pageviews}</td>
-              <td className="py-3 pr-4 text-right tabular-nums">{user.learning_actions}</td>
-              <td className={cn('py-3 text-right text-xs', isDark ? 'text-slate-400' : 'text-[#6a6a6a]')}>
-                {user.last_activity ? formatShortDateTime(user.last_activity) : '暂无记录'}
-              </td>
-            </tr>
-          ))}
+                </td>
+                <td className="py-3 pr-4 text-right tabular-nums">
+                  <div className="ml-auto w-24">
+                    <div>{user.events}</div>
+                    <div
+                      className={cn(
+                        'mt-1 h-1.5 overflow-hidden rounded-full',
+                        isDark ? 'bg-slate-800' : 'bg-[#f5f0e0]'
+                      )}
+                    >
+                      <div
+                        data-testid="leaderboard-events-bar"
+                        className="h-full rounded-full bg-[#ff4d8b]"
+                        style={{ width: `${eventsRatio}%` }}
+                      />
+                    </div>
+                  </div>
+                </td>
+                <td className="hidden py-3 pr-4 text-right tabular-nums md:table-cell">
+                  {user.pageviews}
+                </td>
+                <td className="py-3 pr-4 text-right tabular-nums">
+                  <div className="ml-auto w-24">
+                    <div>{user.learning_actions}</div>
+                    <div
+                      className={cn(
+                        'mt-1 h-1.5 overflow-hidden rounded-full',
+                        isDark ? 'bg-slate-800' : 'bg-[#f5f0e0]'
+                      )}
+                    >
+                      <div
+                        data-testid="leaderboard-learning-bar"
+                        className="h-full rounded-full bg-[#e8b94a]"
+                        style={{ width: `${learningRatio}%` }}
+                      />
+                    </div>
+                  </div>
+                </td>
+                <td className={cn('py-3 text-right text-xs tabular-nums', isDark ? 'text-slate-400' : 'text-[#6a6a6a]')}>
+                  {user.last_activity ? formatShortDateTime(user.last_activity) : '暂无记录'}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -1033,7 +1369,7 @@ function UserTypeBadge({
   userType: UserType | null;
   isDark: boolean;
 }) {
-  const label = userType === 'student' ? '学生' : userType === 'teacher' ? '教师' : '未分类';
+  const label = formatUserTypeLabel(userType);
   const classes =
     userType === 'student'
       ? isDark
@@ -1045,10 +1381,10 @@ function UserTypeBadge({
           : 'border-cyan-200 bg-cyan-50 text-cyan-700'
         : isDark
           ? 'border-slate-700 bg-slate-800 text-slate-300'
-          : 'border-slate-200 bg-slate-100 text-slate-600';
+          : 'border-[#e5e0d0] bg-[#faf5e8] text-[#6a6a6a]';
 
   return (
-    <span className={cn('inline-flex rounded-full border px-2 py-0.5 text-xs font-medium', classes)}>
+    <span className={cn('inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium', classes)}>
       {label}
     </span>
   );
@@ -1079,7 +1415,7 @@ function StatePanel({
     <section
       className={cn(
         'flex min-h-72 flex-col items-center justify-center rounded-3xl border px-6 py-12 text-center',
-        isDark ? 'border-slate-800 bg-slate-900' : 'border-[#e5e5e5] bg-white'
+        isDark ? 'border-slate-800 bg-slate-900' : 'border-[#e5e0d0] bg-white'
       )}
     >
       <div className={cn('flex h-12 w-12 items-center justify-center rounded-2xl', isDark ? 'bg-slate-800 text-emerald-300' : 'bg-[#f5f0e0] text-[#1a3a3a]')}>
@@ -1098,7 +1434,7 @@ function StatePanel({
 
 function ActivitySkeleton({ isDark, noun }: { isDark: boolean; noun: string }) {
   const block = isDark ? 'bg-slate-800' : 'bg-[#f5f0e0]';
-  const panel = isDark ? 'border-slate-800 bg-slate-900' : 'border-[#e5e5e5] bg-white';
+  const panel = isDark ? 'border-slate-800 bg-slate-900' : 'border-[#e5e0d0] bg-white';
 
   return (
     <div role="status" aria-label={`正在加载${noun}活动`} className="animate-pulse">

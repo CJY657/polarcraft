@@ -194,6 +194,8 @@ export interface PublicProject {
   is_recruiting: boolean;
   max_members: number | null;
   member_count: number;
+  evidence_count?: number;
+  discussion_count?: number;
   is_member: boolean;
   has_pending_application?: boolean;
   owner_username: string | null;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PublicProject } from "@/lib/profile.service";
@@ -9,15 +9,14 @@ import { PublicProjectExplorePage } from "./PublicProjectExplorePage";
 const getPublicProjects = vi.fn();
 const openDialog = vi.fn();
 const mockUseAuth = vi.fn();
+const mockUseSystem = vi.fn();
 
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => mockUseAuth(),
 }));
 
 vi.mock("@/contexts/SystemContext", () => ({
-  useSystem: () => ({
-    isSystemHealthy: true,
-  }),
+  useSystem: () => mockUseSystem(),
 }));
 
 vi.mock("@/components/shared", () => ({
@@ -64,6 +63,7 @@ vi.mock("../components/shared/ProjectCoverImage", () => ({
 function createPublicProject(overrides: Partial<PublicProject>): PublicProject {
   return {
     id: overrides.id ?? "project-id",
+    issue_number: overrides.issue_number ?? 12,
     name_zh: overrides.name_zh ?? "默认课题",
     name_en: null,
     description_zh: "公开课题简介",
@@ -76,6 +76,8 @@ function createPublicProject(overrides: Partial<PublicProject>): PublicProject {
     is_recruiting: false,
     max_members: null,
     member_count: 1,
+    evidence_count: 0,
+    discussion_count: 0,
     is_member: false,
     has_pending_application: false,
     owner_username: "owner",
@@ -100,6 +102,9 @@ describe("PublicProjectExplorePage", () => {
     mockUseAuth.mockReturnValue({
       isAuthenticated: true,
       isLoading: false,
+    });
+    mockUseSystem.mockReturnValue({
+      isSystemHealthy: true,
     });
   });
 
@@ -148,7 +153,6 @@ describe("PublicProjectExplorePage", () => {
 
     await screen.findByTestId("project-card-project-1", {}, { timeout: 2000 });
     expect(screen.getByText("推荐更新课题")).toBeTruthy();
-    expect(screen.queryByText(/组长：/)).toBeNull();
     expect(screen.queryByText("观察记录员")).toBeNull();
     expect(screen.queryByText("当前缺口")).toBeNull();
     expect(screen.queryByText("缺数据整理 1 人")).toBeNull();
@@ -186,7 +190,119 @@ describe("PublicProjectExplorePage", () => {
     });
   });
 
-  it("opens the research group guide from the page header", async () => {
+  it("renders search, status chips, and sort in one toolbar and refetches by status chip", async () => {
+    getPublicProjects.mockResolvedValue([
+      createPublicProject({
+        id: "project-rich",
+        issue_number: 27,
+        name_zh: "方解石双折射成像",
+        is_recruiting: true,
+        max_members: 6,
+        member_count: 5,
+        evidence_count: 4,
+        discussion_count: 3,
+        owner_username: "linxg",
+        owner_real_name: "林晓光",
+        owner_show_real_name_publicly: true,
+        members: [
+          {
+            username: "linxg",
+            real_name: "林晓光",
+            show_real_name_publicly: true,
+            avatar_url: null,
+            role: "owner",
+          },
+          {
+            username: "chenyz",
+            real_name: "陈一舟",
+            show_real_name_publicly: true,
+            avatar_url: null,
+            role: "member",
+          },
+          {
+            username: "zhoum",
+            real_name: null,
+            show_real_name_publicly: false,
+            avatar_url: null,
+            role: "member",
+          },
+          {
+            username: "wangq",
+            real_name: null,
+            show_real_name_publicly: false,
+            avatar_url: null,
+            role: "member",
+          },
+        ],
+        last_activity_at: "2026-06-21T08:30:00.000Z",
+      }),
+    ]);
+
+    render(
+      <MemoryRouter>
+        <PublicProjectExplorePage />
+      </MemoryRouter>
+    );
+
+    const card = await screen.findByTestId("project-card-project-rich");
+    const toolbar = screen.getByTestId("explore-toolbar");
+    expect(within(toolbar).getByLabelText("搜索课题")).toBeTruthy();
+    expect(within(toolbar).getByLabelText("排序方式")).toBeTruthy();
+    const statusGroup = within(toolbar).getByRole("group", { name: "课题状态筛选" });
+    const allChip = within(statusGroup).getByRole("button", { name: "全部" });
+    const recruitingChip = within(statusGroup).getByRole("button", { name: "招募中" });
+    const reviewChip = within(statusGroup).getByRole("button", { name: "待评审" });
+    expect(allChip.getAttribute("aria-pressed")).toBe("true");
+    expect(recruitingChip.getAttribute("aria-pressed")).toBe("false");
+    expect(reviewChip.getAttribute("aria-pressed")).toBe("false");
+
+    // Card anatomy: cover, #27, 招募中 badge, 组长, stacked avatars (+1 overflow), counts, last update
+    expect(within(card).getByTestId("project-cover-方解石双折射成像")).toBeTruthy();
+    expect(within(card).getByText("#27")).toBeTruthy();
+    expect(within(card).getByTestId("recruiting-badge-project-rich").textContent).toContain("招募中");
+    expect(within(card).getByText("linxg（林晓光）")).toBeTruthy();
+    const avatarStack = within(card).getByTestId("project-avatars-project-rich");
+    expect(within(avatarStack).getByText("+1")).toBeTruthy();
+    expect(within(card).getByText("5/6 人")).toBeTruthy();
+    expect(within(card).getByText("证据 4")).toBeTruthy();
+    expect(within(card).getByText("讨论 3")).toBeTruthy();
+    expect(within(card).getByText("更新于 2026-06-21")).toBeTruthy();
+
+    // Switch status chip -> 招募中 -> 待评审 -> 全部
+    fireEvent.click(recruitingChip);
+    await waitFor(() => {
+      expect(getPublicProjects).toHaveBeenLastCalledWith({
+        recruiting: true,
+        search: undefined,
+        status: undefined,
+        limit: 24,
+      });
+    });
+    expect(recruitingChip.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(reviewChip);
+    await waitFor(() => {
+      expect(getPublicProjects).toHaveBeenLastCalledWith({
+        recruiting: undefined,
+        search: undefined,
+        status: "review_pending",
+        limit: 24,
+      });
+    });
+    expect(reviewChip.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(allChip);
+    await waitFor(() => {
+      expect(getPublicProjects).toHaveBeenLastCalledWith({
+        recruiting: undefined,
+        search: undefined,
+        status: undefined,
+        limit: 24,
+      });
+    });
+  });
+
+  it("keeps the research group guide text visible on mobile and opens the dialog", async () => {
     getPublicProjects.mockResolvedValue([]);
 
     render(
@@ -200,6 +316,9 @@ describe("PublicProjectExplorePage", () => {
     const guideButton = screen.getByRole("button", {
       name: "打开研究小组指南 Research Group Guide",
     });
+    const labelSpan = within(guideButton).getByText("研究小组指南");
+    expect(labelSpan.className).not.toContain("hidden");
+
     fireEvent.click(guideButton);
 
     expect(screen.getByRole("heading", { name: "研究小组指南" })).toBeTruthy();
@@ -210,6 +329,19 @@ describe("PublicProjectExplorePage", () => {
     expect(screen.getByRole("heading", { name: "组长职责与权限" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "课题组如何运作" })).toBeTruthy();
     expect(screen.getByText("至少收到 2 份同伴评审后，组长才能将课题推进至「已展示」")).toBeTruthy();
+  });
+
+  it("does not show the empty-results card alongside an error or unhealthy banner", async () => {
+    getPublicProjects.mockRejectedValueOnce(new Error("网络请求超时"));
+
+    render(
+      <MemoryRouter>
+        <PublicProjectExplorePage />
+      </MemoryRouter>
+    );
+
+    await screen.findByText("网络请求超时");
+    expect(screen.queryByRole("heading", { name: "没有找到合适的课题" })).toBeNull();
   });
 
   it("opens login for guest create and join actions", async () => {

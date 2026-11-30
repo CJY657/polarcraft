@@ -323,6 +323,13 @@ const COLLECTION_INDEXES: Array<{
       },
     ],
   },
+  {
+    name: 'user_learning_progress',
+    indexes: [
+      { key: { id: 1 }, unique: true, name: 'unique_id' },
+      { key: { user_id: 1 }, unique: true, name: 'unique_user_id' },
+    ],
+  },
 ];
 
 /**
