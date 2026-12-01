@@ -49,7 +49,7 @@ export function ProjectDeleteAction({
           setIsArmed(true);
         }}
         className={cn(
-          "research-button inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-base font-medium text-[var(--color-destructive)]",
+          "research-button inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium text-[var(--color-destructive)]",
           className
         )}
       >

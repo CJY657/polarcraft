@@ -1799,18 +1799,49 @@ export class ResearchModel {
     const comments = normalizeDocuments<any>(
       await projectCommentsCollection().find({ project_id: projectId }).sort({ created_at: 1 }).toArray()
     );
-    const userMap = await getUserIdentityMap(comments.map((comment) => comment.user_id));
+    if (comments.length === 0) {
+      return [];
+    }
 
-    return comments.map((comment) => ({
-      ...comment,
-      image_urls: normalizeImageUrls(comment.image_urls),
-      video_urls: normalizeVideoUrls(comment.video_urls),
-      username: userMap.get(comment.user_id)?.username || '',
-      nickname: userMap.get(comment.user_id)?.nickname ?? null,
-      real_name: userMap.get(comment.user_id)?.real_name ?? null,
-      show_real_name_publicly: userMap.get(comment.user_id)?.show_real_name_publicly ?? false,
-      avatar_url: userMap.get(comment.user_id)?.avatar_url || null,
-    }));
+    const [userMap, rawMembers, rawProject] = await Promise.all([
+      getUserIdentityMap(comments.map((comment) => comment.user_id)),
+      projectMembersCollection().find(buildActiveMembershipFilter({ project_id: projectId })).toArray(),
+      researchProjectsCollection().findOne(
+        { id: projectId },
+        { projection: { _id: 0, owner_user_id: 1 } }
+      ),
+    ]);
+
+    const members = normalizeDocuments<any>(rawMembers);
+    const project = normalizeDocument<{ owner_user_id?: string | null }>(rawProject);
+    const ownerUserId = resolveProjectOwnerStates(
+      [{ id: projectId, owner_user_id: project?.owner_user_id }],
+      members
+    ).get(projectId)?.ownerUserId ?? null;
+    const activeMemberIds = new Set(members.map((member) => member.user_id));
+
+    return comments.map((comment) => {
+      const identity = userMap.get(comment.user_id);
+      const memberRole: 'owner' | 'member' | null =
+        ownerUserId === comment.user_id
+          ? 'owner'
+          : activeMemberIds.has(comment.user_id)
+            ? 'member'
+            : null;
+
+      return {
+        ...comment,
+        image_urls: normalizeImageUrls(comment.image_urls),
+        video_urls: normalizeVideoUrls(comment.video_urls),
+        username: identity?.username || '',
+        nickname: identity?.nickname ?? null,
+        real_name: identity?.real_name ?? null,
+        show_real_name_publicly: identity?.show_real_name_publicly ?? false,
+        avatar_url: identity?.avatar_url || null,
+        user_type: identity?.user_type ?? null,
+        member_role: memberRole,
+      };
+    });
   }
 
   static async getDiscussedProjectQuestionIndexes(projectId: string): Promise<number[]> {

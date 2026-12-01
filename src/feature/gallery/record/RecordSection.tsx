@@ -1,6 +1,4 @@
-import { useTheme } from "@/contexts/ThemeContext";
 import { useTranslation } from "react-i18next";
-import { cn } from "@/utils/classNames";
 import { Calendar } from "lucide-react";
 import type { RecordEntry } from "@/data/gallery";
 
@@ -9,110 +7,74 @@ interface RecordSectionProps {
 }
 
 export function RecordSection({ entries }: RecordSectionProps) {
-  const { theme } = useTheme();
   const { t, i18n } = useTranslation();
 
   return (
-    <div
-      className={cn(
-        "rounded-2xl p-6",
-        theme === "dark" ? "bg-slate-800/50" : "bg-white"
-      )}
-    >
-      <h2
-        className={cn(
-          "text-xl font-bold mb-6",
-          theme === "dark" ? "text-white" : "text-gray-900"
-        )}
-      >
+    <section className="glass-panel rounded-2xl border border-[var(--glass-stroke)] p-6">
+      <h2 className="mb-6 text-xl font-bold text-[var(--paper-foreground)]">
         {t("works.record.title")}
       </h2>
 
       <div className="relative">
-        {/* 时间线 */}
-        <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-gradient-to-b from-purple-500 to-blue-500" />
+        {/* 时间线：单层发丝线，避免卡片套卡片 */}
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-4 top-0 w-px bg-[var(--paper-border)]"
+        />
 
         <div className="space-y-8">
           {entries.map((entry, index) => (
-            <div key={entry.id} className="relative pl-12">
-              {/* 时间点 */}
-              <div
-                className={cn(
-                  "absolute left-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold",
-                  "bg-purple-600 text-white"
-                )}
-              >
+            <article key={entry.id} className="relative pl-12">
+              <div className="absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--glass-stroke-strong)] bg-[var(--paper-bg)] text-sm font-semibold tabular-nums text-[var(--paper-foreground)]">
                 {index + 1}
               </div>
 
-              {/* 记录内容 */}
-              <div
-                className={cn(
-                  "rounded-xl p-5",
-                  theme === "dark" ? "bg-slate-700/50" : "bg-gray-50"
-                )}
-              >
-                {/* 日期 */}
-                <div className="flex items-center gap-2 text-sm mb-2">
-                  <Calendar className="w-4 h-4 text-purple-500" />
-                  <span
-                    className={cn(
-                      theme === "dark" ? "text-gray-400" : "text-gray-500"
-                    )}
-                  >
+              <div className="border-b border-[var(--paper-border)] pb-6 last:border-b-0 last:pb-0">
+                <div className="mb-2 flex items-center gap-2 text-sm">
+                  <Calendar
+                    className="h-4 w-4 text-[var(--glass-text-muted)]"
+                    aria-hidden="true"
+                  />
+                  <span className="tabular-nums text-[var(--glass-text-muted)]">
                     {entry.date}
                   </span>
                 </div>
 
-                {/* 标题 */}
-                <h3
-                  className={cn(
-                    "text-lg font-semibold mb-3",
-                    theme === "dark" ? "text-white" : "text-gray-900"
-                  )}
-                >
+                <h3 className="mb-3 text-lg font-semibold text-[var(--paper-foreground)]">
                   {entry.title[i18n.language] || entry.title["zh-CN"]}
                 </h3>
 
-                {/* 内容 */}
-                <p
-                  className={cn(
-                    "mb-4 leading-relaxed whitespace-pre-line",
-                    theme === "dark" ? "text-gray-300" : "text-gray-700"
-                  )}
-                >
+                <p className="mb-4 whitespace-pre-line leading-relaxed text-[var(--glass-text-muted)]">
                   {entry.content}
                 </p>
 
-                {/* 图片 */}
                 {entry.images && entry.images.length > 0 && (
-                  <div className="grid grid-cols-4 gap-3 mb-4">
+                  <div className="mb-1 grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {entry.images.map((img, idx) => (
-                      <div key={idx} className="group">
+                      <figure key={idx}>
                         <img
                           src={img.url}
-                          alt={img.caption?.[i18n.language] || img.caption?.["zh-CN"] || `Record ${idx + 1}`}
-                          className="rounded-lg object-contain w-full aspect-auto hover:scale-105 transition-transform cursor-pointer"
+                          alt={
+                            img.caption?.[i18n.language]
+                            || img.caption?.["zh-CN"]
+                            || `Record ${idx + 1}`
+                          }
+                          className="w-full cursor-pointer rounded-xl border border-[var(--glass-stroke)] object-contain transition-transform hover:scale-[1.02] motion-reduce:transition-none"
                         />
                         {img.caption && (
-                          <p
-                            className={cn(
-                              "text-xs mt-1.5 text-center",
-                              theme === "dark" ? "text-gray-400" : "text-gray-500"
-                            )}
-                          >
+                          <figcaption className="mt-1.5 text-center text-[12px] text-[var(--glass-text-muted)]">
                             {img.caption[i18n.language] || img.caption["zh-CN"]}
-                          </p>
+                          </figcaption>
                         )}
-                      </div>
+                      </figure>
                     ))}
                   </div>
                 )}
               </div>
-            </div>
+            </article>
           ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

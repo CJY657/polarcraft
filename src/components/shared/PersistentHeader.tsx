@@ -201,7 +201,7 @@ export function PersistentHeader({
             <div className="min-w-0">
               <p
                 className={cn(
-                  "truncate text-xs font-semibold uppercase tracking-[0.14em] leading-tight",
+                  "max-sm:hidden truncate text-[12px] font-semibold uppercase tracking-[0.14em] leading-tight",
                   isTransparent ? "text-white/75" : "text-[var(--paper-muted)]",
                 )}
               >

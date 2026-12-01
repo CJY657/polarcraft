@@ -8,7 +8,7 @@
 
 import { lazy, Suspense, useState, useEffect, useCallback } from "react";
 import { useParams, Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ChevronDown, Eye, Globe, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, Eye, Loader2 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { getExampleProjectById } from "@/data/researchExampleProjects";
@@ -35,7 +35,7 @@ import {
 } from "../components/project/ProjectIssues";
 import { formatProjectIssueNumber } from "../components/project/projectIssue";
 import TopicReferenceText from "../components/shared/TopicReferenceText";
-import TopicBacklinksSection from "../components/shared/TopicBacklinksSection";
+import { ProjectPropertiesPanel } from "../components/project/ProjectPropertiesPanel";
 import { ProjectEvidenceSection } from "../components/project/ProjectEvidenceSection";
 import { ProjectPeerReviewSection } from "../components/project/ProjectPeerReviewSection";
 import { ProjectTasksSection } from "../components/project/ProjectTasksSection";
@@ -51,10 +51,7 @@ import {
 } from "../components/project/ProjectDiscussionSection";
 import { useAuthDialogStore } from "@/stores/authDialogStore";
 import { ProjectLifecycleJourney } from "../projectLifecycle";
-import {
-  buildResearchProjectViewModel,
-  formatProjectDate,
-} from "./researchProjectViewModel";
+import { buildResearchProjectViewModel } from "./researchProjectViewModel";
 
 const ApplicationManagementDialog = lazy(() =>
   import("../components/project/ApplicationManagementDialog").then((module) => ({
@@ -471,7 +468,7 @@ export function ResearchProjectPage() {
           <p className="research-error rounded-lg px-4 py-3 text-lg">{error}</p>
           <Link
             to="/lab/projects"
-            className="research-button research-button-primary mt-6 inline-flex h-11 items-center rounded-lg px-5 text-base font-medium"
+            className="research-button research-button-primary mt-6 inline-flex h-[44px] items-center rounded-lg px-5 text-base font-medium"
           >
             返回课题列表
           </Link>
@@ -529,6 +526,9 @@ export function ResearchProjectPage() {
     canShowMeetingsSection,
     researchOutline,
     showMembersRail,
+    canShowActivityFeed,
+    ownerDisplayName,
+    maxMembers,
     projectTabs,
     currentTab,
     descriptionText,
@@ -575,7 +575,7 @@ export function ResearchProjectPage() {
         rightContent={
           <Link
             to={backHref}
-            className="research-button inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-base font-medium"
+            className="research-button inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-base font-medium"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
             返回
@@ -600,12 +600,6 @@ export function ResearchProjectPage() {
             <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
               {issueNumberLabel && <span className="research-tag">{issueNumberLabel}</span>}
               <ProjectIssueStateBadge status={displayProject.status} />
-              {displayProject.is_public && (
-                <span className="inline-flex items-center gap-1.5 text-sm text-[var(--research-muted)]">
-                  <Globe className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  公开课题
-                </span>
-              )}
             </div>
 
             <h1
@@ -637,7 +631,7 @@ export function ResearchProjectPage() {
                 type="button"
                 onClick={() => setIsDescriptionExpanded((expanded) => !expanded)}
                 aria-expanded={isDescriptionExpanded}
-                className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-[var(--paper-foreground)] underline decoration-[var(--research-line)] underline-offset-4 transition-colors duration-150 hover:decoration-[var(--paper-foreground)]"
+                className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-[var(--paper-foreground)] underline decoration-[var(--research-line)] underline-offset-4 transition-colors duration-150 hover:decoration-[var(--paper-foreground)]"
               >
                 {isDescriptionExpanded ? "收起简介" : "展开完整简介"}
                 <ChevronDown
@@ -647,46 +641,13 @@ export function ResearchProjectPage() {
               </button>
             )}
 
-            <TopicBacklinksSection
-              projectId={displayProject.id}
-              usePublicEndpoint={usePublicEndpoint}
-            />
-
-            {/* 内联元信息（替代原三张大指标卡） */}
-            <dl className="research-meta mt-6">
-              <div className="flex items-baseline gap-2">
-                <dt className="text-sm text-[var(--research-muted)]">成员</dt>
-                <dd className="text-base font-medium text-[var(--paper-foreground)]">
-                  <span className="tabular-nums">{displayProject.member_count}</span> 人
-                </dd>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <dt className="text-sm text-[var(--research-muted)]">创建时间</dt>
-                <dd className="text-base font-medium tabular-nums text-[var(--paper-foreground)]">
-                  {formatProjectDate(displayProject.created_at)}
-                </dd>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <dt className="text-sm text-[var(--research-muted)]">协作方式</dt>
-                <dd className="text-base font-medium text-[var(--paper-foreground)]">
-                  {isPublicGuestMode
-                    ? "公开浏览"
-                    : isReadOnlyMode
-                      ? "访客浏览"
-                      : displayIsRecruiting
-                        ? `开放招募${displayRequireApproval ? " · 需审批" : ""}`
-                        : "组内协作"}
-                </dd>
-              </div>
-            </dl>
-
             {/* 操作区：主 CTA 与管理操作分组 */}
             <div className="mt-6 flex flex-wrap items-center gap-2">
               {isReadOnlyMode ? (
                 <button
                   onClick={handleApplyAction}
                   disabled={applyButtonDisabled}
-                  className="research-button research-button-primary inline-flex h-11 w-full items-center justify-center rounded-lg px-5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  className="research-button research-button-primary inline-flex min-h-[44px] w-full items-center justify-center rounded-lg px-5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
                   {applyButtonLabel}
                 </button>
@@ -697,19 +658,19 @@ export function ResearchProjectPage() {
                       <>
                         <button
                           onClick={() => setIsCoverDialogOpen(true)}
-                          className="research-button inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium"
+                          className="research-button inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-sm font-medium"
                         >
                           管理封面
                         </button>
                         <button
                           onClick={() => openEditDialog()}
-                          className="research-button inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium"
+                          className="research-button inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-sm font-medium"
                         >
                           编辑信息
                         </button>
                         <button
                           onClick={() => setIsSettingsDialogOpen(true)}
-                          className="research-button inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium"
+                          className="research-button inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-sm font-medium"
                         >
                           协作设置
                         </button>
@@ -879,6 +840,8 @@ export function ResearchProjectPage() {
                   currentUserId={user?.id}
                   canModerate={isOwner || isAdmin}
                   canParticipate={canParticipateInDiscussion}
+                  members={project?.members}
+                  ownerUserId={project?.owner_user_id}
                   outline={researchOutline}
                   jumpRequest={discussionJumpRequest}
                   onCountChange={setDiscussionCount}
@@ -887,8 +850,26 @@ export function ResearchProjectPage() {
             )}
           </div>
 
-          {showMembersRail && (
-            <aside id="project-members" className="mt-6 flex flex-col gap-5 scroll-mt-36 lg:mt-0">
+          <aside id="project-members" className="mt-6 flex flex-col gap-5 scroll-mt-36 lg:mt-0">
+            <ProjectPropertiesPanel
+              projectId={displayProject.id}
+              status={displayProject.status}
+              isDormant={displayProject.is_dormant}
+              isPublic={displayProject.is_public}
+              isRecruiting={displayIsRecruiting}
+              requireApproval={displayRequireApproval}
+              difficulty={"challenge_difficulty" in displayProject ? displayProject.challenge_difficulty : null}
+              ownerDisplayName={ownerDisplayName}
+              memberCount={displayProject.member_count}
+              maxMembers={maxMembers}
+              createdAt={displayProject.created_at}
+              updatedAt={displayProject.updated_at}
+              lastActivityAt={"last_activity_at" in displayProject ? displayProject.last_activity_at : null}
+              usePublicEndpoint={usePublicEndpoint}
+              isExampleProject={isExampleProject}
+            />
+
+            {showMembersRail && (
               <ProjectMembersSection
                 members={displayMembers}
                 formerMembers={formerMembers}
@@ -921,12 +902,12 @@ export function ResearchProjectPage() {
                   handlePendingLeadershipTransfer("cancel", "取消组长转让失败");
                 }}
               />
+            )}
 
-              {canShowDiscussionSection && projectId && (
-                <ProjectActivityFeed projectId={projectId} limit={15} />
-              )}
-            </aside>
-          )}
+            {canShowActivityFeed && projectId && (
+              <ProjectActivityFeed projectId={projectId} limit={15} />
+            )}
+          </aside>
         </div>
 
         {canShowAgentPanel && projectId && (

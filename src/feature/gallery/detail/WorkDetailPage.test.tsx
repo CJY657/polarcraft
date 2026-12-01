@@ -12,10 +12,6 @@ import { WorkDetailPage } from "./WorkDetailPage";
 
 const mockGetPublicCourse = vi.hoisted(() => vi.fn());
 
-vi.mock("@/contexts/ThemeContext", () => ({
-  useTheme: () => ({ theme: "light" as const }),
-}));
-
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     i18n: { language: "zh-CN" },
@@ -106,7 +102,7 @@ describe("WorkDetailPage", () => {
 
     expect(screen.getByText("偏振海报")).toBeDefined();
     expect(screen.getByText("学生海报成果")).toBeDefined();
-    expect(screen.getByRole("button", { name: "媒体资源 (1)" })).toBeDefined();
+    expect(screen.getByRole("tab", { name: "媒体资源 (1)" })).toBeDefined();
     expect(mockGetPublicCourse).not.toHaveBeenCalled();
   });
 
@@ -116,7 +112,7 @@ describe("WorkDetailPage", () => {
     expect(await screen.findByText("偏振海报")).toBeDefined();
     expect(mockGetPublicCourse).toHaveBeenCalledWith("result-1");
     expect(screen.getByText("学生海报成果")).toBeDefined();
-    expect(screen.getByRole("button", { name: "媒体资源 (1)" })).toBeDefined();
+    expect(screen.getByRole("tab", { name: "媒体资源 (1)" })).toBeDefined();
   });
 
   it("opens the media image lightbox from the view image button", () => {
@@ -129,7 +125,7 @@ describe("WorkDetailPage", () => {
       },
     ]);
 
-    fireEvent.click(screen.getByRole("button", { name: "媒体资源 (1)" }));
+    fireEvent.click(screen.getByRole("tab", { name: "媒体资源 (1)" }));
     fireEvent.click(screen.getByRole("button", { name: "查看大图" }));
 
     expect(screen.getByTestId("discussion-lightbox-image").getAttribute("src")).toBe(

@@ -6,14 +6,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { WebsiteUpdatesDropdown } from './WebsiteUpdatesDropdown';
 
 const LAST_SEEN_STORAGE_KEY = 'polariscope.websiteUpdates.lastSeenId';
-const NEWEST_ID = '2026-12-01-profile-learning-records';
+const NEWEST_ID = '2026-12-01-topic-detail-and-gallery-refresh';
 
 const ENTRIES: Array<[string, string]> = [
+  ['课题议题详情与成果画廊升级', '/gallery'],
   ['个人中心改版，新增学习记录', '/profile'],
   ['公开课题筛选与成员展示优化', '/lab/explore'],
   ['学习进度支持跨设备同步', '/'],
   ['光学史沉浸式时间线更新', '/chronicles'],
-  ['新建课题默认公开', '/lab/explore'],
 ];
 
 function LocationProbe() {

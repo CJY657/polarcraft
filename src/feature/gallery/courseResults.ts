@@ -16,17 +16,42 @@ export const GALLERY_RESULT_TAGS: readonly GalleryResultTag[] = [
 
 export const GALLERY_RESULT_LABELS: Record<GalleryResultTag, LabelI18n> = {
   student_ppt: { 'zh-CN': '学生PPT', 'en-US': 'Student PPT' },
-  student_poster: { 'zh-CN': '学生海报', 'en-US': 'Student poster' },
-  student_project: { 'zh-CN': '学生项目', 'en-US': 'Student project' },
+  student_poster: { 'zh-CN': '学生海报', 'en-US': 'Student Poster' },
+  student_project: { 'zh-CN': '学生项目', 'en-US': 'Student Project' },
+};
+
+export interface WorkTypeMeta {
+  tag: GalleryResultTag;
+  label: string;
+  motifLabel: string;
+  tintVar: '--clay-ochre' | '--clay-coral' | '--clay-mint';
+}
+
+const WORK_TYPE_TINTS: Record<
+  GalleryResultTag,
+  { motifZh: string; motifEn: string; tintVar: WorkTypeMeta['tintVar'] }
+> = {
+  student_ppt: {
+    motifZh: '演示汇报',
+    motifEn: 'Slide Deck',
+    tintVar: '--clay-ochre',
+  },
+  student_poster: {
+    motifZh: '学术海报',
+    motifEn: 'Academic Poster',
+    tintVar: '--clay-coral',
+  },
+  student_project: {
+    motifZh: '课题项目',
+    motifEn: 'Research Project',
+    tintVar: '--clay-mint',
+  },
 };
 
 interface GalleryCourseWorkId {
   tag: GalleryResultTag;
   courseId: string;
 }
-
-const PLACEHOLDER_COVER =
-  'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22800%22 height=%22480%22 viewBox=%220 0 800 480%22%3E%3Crect width=%22800%22 height=%22480%22 fill=%22%23ece3d3%22/%3E%3Cpath d=%22M96 352h608v32H96zM128 112h544v184H128z%22 fill=%22%23d0bfa3%22/%3E%3Ccircle cx=%22640%22 cy=%22160%22 r=%2238%22 fill=%22%23264653%22/%3E%3Ctext x=%22400%22 y=%22258%22 fill=%22%23264653%22 font-family=%22Arial,sans-serif%22 font-size=%2238%22 font-weight=%22700%22 text-anchor=%22middle%22%3EGallery Result%3C/text%3E%3C/svg%3E';
 
 function isGalleryResultTag(tag?: string | null): tag is GalleryResultTag {
   return Boolean(tag && GALLERY_RESULT_TAGS.includes(tag as GalleryResultTag));
@@ -45,6 +70,28 @@ export function parseGalleryCourseWorkId(workId: string): GalleryCourseWorkId | 
   }
 
   return { tag, courseId };
+}
+
+export function isPlaceholderWorkCover(coverUrl?: string | null): boolean {
+  if (!coverUrl) {
+    return true;
+  }
+  const trimmed = coverUrl.trim();
+  return !trimmed || trimmed.startsWith('data:image/svg+xml');
+}
+
+export function getWorkTypeMeta(work: Pick<GalleryWork, 'id'>, isZh = true): WorkTypeMeta {
+  const parsed = parseGalleryCourseWorkId(work.id);
+  const tag: GalleryResultTag = parsed?.tag ?? 'student_project';
+  const label = GALLERY_RESULT_LABELS[tag][isZh ? 'zh-CN' : 'en-US'] || GALLERY_RESULT_LABELS[tag]['zh-CN'];
+  const tintConfig = WORK_TYPE_TINTS[tag];
+
+  return {
+    tag,
+    label,
+    motifLabel: isZh ? tintConfig.motifZh : tintConfig.motifEn,
+    tintVar: tintConfig.tintVar,
+  };
 }
 
 function getGalleryResultTagLabel(tag: GalleryResultTag, isZh: boolean): string {
@@ -84,9 +131,11 @@ export function mapCourseToGalleryWork(course: Course): GalleryWork {
   const mediaResources = course.media.map((media) =>
     mapCourseMediaToGalleryMedia(media, course.updatedAt || course.createdAt)
   );
-  const firstImage = course.media.find((media) => media.type === 'image')?.url;
-  const coverImage = course.coverImage || firstImage || PLACEHOLDER_COVER;
-  const gallery = [coverImage, ...course.media.filter((media) => media.type === 'image').map((media) => media.url)];
+  const imageUrls = course.media.filter((media) => media.type === 'image').map((media) => media.url);
+  const coverImage = course.coverImage || imageUrls[0] || '';
+  const gallery = [
+    ...new Set([course.coverImage, ...imageUrls].filter((url): url is string => Boolean(url && url.trim()))),
+  ];
   const titleZh = getLabel(course.title, true) || getGalleryResultTagLabel(tag, true);
   const titleEn = getLabel(course.title, false) || getGalleryResultTagLabel(tag, false);
   const descriptionZh = getLabel(course.description, true) || '学生成果展示';
@@ -105,7 +154,7 @@ export function mapCourseToGalleryWork(course: Course): GalleryWork {
       },
     ],
     coverImage,
-    gallery: [...new Set(gallery)],
+    gallery,
     mediaResources,
     createdAt: course.createdAt,
     updatedAt: course.updatedAt,

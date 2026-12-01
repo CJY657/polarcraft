@@ -34,11 +34,14 @@ interface TopicBacklinksSectionProps {
   projectId: string;
   /** Guests and non-members read through the public endpoint. */
   usePublicEndpoint?: boolean;
+  /** Render as standalone section or compact row inside ProjectPropertiesPanel. */
+  variant?: "section" | "property";
 }
 
 export default function TopicBacklinksSection({
   projectId,
   usePublicEndpoint = false,
+  variant = "section",
 }: TopicBacklinksSectionProps) {
   const [groups, setGroups] = useState<BacklinkGroup[]>([]);
   const [total, setTotal] = useState(0);
@@ -83,42 +86,55 @@ export default function TopicBacklinksSection({
     return null;
   }
 
-  return (
-    <section className="mt-6" aria-labelledby="topic-backlinks-heading">
-      <h2
-        id="topic-backlinks-heading"
-        className="text-sm font-medium text-[var(--research-muted)]"
-      >
-        被这些课题提及 · 引用自
-      </h2>
+  const isProperty = variant === "property";
 
-      <ul className="mt-3 flex list-none flex-col gap-2 p-0">
+  return (
+    <section
+      className={isProperty ? "border-t border-[var(--research-line)] px-5 py-3.5" : "mt-6"}
+      aria-labelledby="topic-backlinks-heading"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3
+          id="topic-backlinks-heading"
+          className="text-[13px] font-medium text-[var(--research-muted)]"
+        >
+          被提及 · 引用自
+        </h3>
+        <span className="text-[13px] tabular-nums text-[var(--research-muted)]">
+          {total}
+        </span>
+      </div>
+
+      <ul className="mt-2.5 flex list-none flex-col gap-2.5 p-0">
         {groups.map((group) => {
           const issueNumberLabel = formatProjectIssueNumber(group.issue_number);
 
           return (
-          <li key={group.project_id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base leading-7">
-            <Link
-              to={`/lab/projects/${group.project_id}`}
-              className="group inline-flex items-center gap-2 font-medium text-[var(--paper-foreground)]"
+            <li
+              key={group.project_id}
+              className="flex flex-col gap-1 text-[14px] leading-6"
             >
-              {issueNumberLabel && <span className="research-tag">{issueNumberLabel}</span>}
-              <span className="underline decoration-[var(--research-line)] underline-offset-4 transition-colors group-hover:decoration-[var(--paper-foreground)]">
-                {group.name_zh}
+              <Link
+                to={`/lab/projects/${group.project_id}`}
+                className="group inline-flex flex-wrap items-center gap-1.5 font-medium text-[var(--paper-foreground)]"
+              >
+                {issueNumberLabel && <span className="research-tag">{issueNumberLabel}</span>}
+                <span className="underline decoration-[var(--research-line)] underline-offset-4 transition-colors group-hover:decoration-[var(--paper-foreground)]">
+                  {group.name_zh}
+                </span>
+              </Link>
+              <span className="inline-flex flex-wrap gap-1.5">
+                {group.locations.map((location) => (
+                  <Link
+                    key={`${location.type}-${location.comment_id ?? ""}`}
+                    to={locationHref(group.project_id, location)}
+                    className="rounded-md border border-[var(--research-line)] px-2 py-0.5 text-[13px] text-[var(--research-muted)] transition-colors hover:border-[var(--research-edge)] hover:text-[var(--paper-foreground)]"
+                  >
+                    {LOCATION_LABELS[location.type]}
+                  </Link>
+                ))}
               </span>
-            </Link>
-            <span className="inline-flex flex-wrap gap-2">
-              {group.locations.map((location) => (
-                <Link
-                  key={`${location.type}-${location.comment_id ?? ""}`}
-                  to={locationHref(group.project_id, location)}
-                  className="rounded-md border border-[var(--research-line)] px-2 py-0.5 text-sm text-[var(--research-muted)] transition-colors hover:text-[var(--paper-foreground)]"
-                >
-                  {LOCATION_LABELS[location.type]}
-                </Link>
-              ))}
-            </span>
-          </li>
+            </li>
           );
         })}
       </ul>

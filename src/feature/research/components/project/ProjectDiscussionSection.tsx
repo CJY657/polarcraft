@@ -31,7 +31,11 @@ import {
 import { cn } from '@/utils/classNames';
 import { formatUserIdentity, getUserIdentityInitial } from '@/lib/identity';
 import { capturePostHogEvent } from '@/lib/posthog';
-import { researchApi, type ProjectDiscussionComment } from '@/lib/research.service';
+import {
+  researchApi,
+  type ProjectDiscussionComment,
+  type ProjectMember,
+} from '@/lib/research.service';
 
 export interface ProjectDiscussionOutline {
   topicSummary: string;
@@ -55,9 +59,65 @@ interface ProjectDiscussionSectionProps {
   canParticipate: boolean;
   canModerate?: boolean;
   currentUserId?: string;
+  members?: ProjectMember[];
+  ownerUserId?: string | null;
   outline?: ProjectDiscussionOutline;
   jumpRequest?: ProjectDiscussionJumpRequest | null;
   onCountChange?: (count: number) => void;
+}
+
+interface CommentRoleBadge {
+  key: 'owner' | 'member' | 'teacher';
+  label: '组长' | '成员' | '教师';
+  className: string;
+}
+
+function resolveCommentRoleBadges(
+  comment: ProjectDiscussionComment,
+  members?: ProjectMember[],
+  ownerUserId?: string | null
+): CommentRoleBadge[] {
+  const badges: CommentRoleBadge[] = [];
+  let memberRole: 'owner' | 'member' | null = null;
+
+  if (comment.member_role === 'owner' || comment.member_role === 'member') {
+    memberRole = comment.member_role;
+  } else if (comment.member_role === undefined) {
+    if (ownerUserId && comment.user_id === ownerUserId) {
+      memberRole = 'owner';
+    } else if (members && members.length > 0) {
+      const matched = members.find((member) => member.user_id === comment.user_id);
+      if (matched) {
+        memberRole = matched.role === 'owner' ? 'owner' : 'member';
+      }
+    }
+  }
+
+  if (memberRole === 'owner') {
+    badges.push({
+      key: 'owner',
+      label: '组长',
+      className:
+        'border-[var(--research-edge)] bg-[var(--research-head)] text-[var(--paper-foreground)]',
+    });
+  } else if (memberRole === 'member') {
+    badges.push({
+      key: 'member',
+      label: '成员',
+      className:
+        'border-[var(--research-line)] bg-[var(--research-surface)] text-[var(--research-muted)]',
+    });
+  }
+
+  if (comment.user_type === 'teacher') {
+    badges.push({
+      key: 'teacher',
+      label: '教师',
+      className: 'research-tint-mint',
+    });
+  }
+
+  return badges;
 }
 
 interface DiscussionTreeComment extends ProjectDiscussionComment {
@@ -224,6 +284,8 @@ export function ProjectDiscussionSection({
   canParticipate,
   canModerate = false,
   currentUserId,
+  members,
+  ownerUserId,
   jumpRequest,
   onCountChange,
 }: ProjectDiscussionSectionProps) {
@@ -727,6 +789,7 @@ export function ProjectDiscussionSection({
     const totalReplyCount = countReplies(comment);
     const isRepliesExpanded = expandedCommentIds[comment.id] ?? false;
     const displayUsername = formatUserIdentity(comment, '未命名用户');
+    const roleBadges = resolveCommentRoleBadges(comment, members, ownerUserId);
     const isEditingThis = editingCommentId === comment.id;
     const isEdited = !comment.is_deleted && comment.updated_at !== comment.created_at;
 
@@ -742,24 +805,36 @@ export function ProjectDiscussionSection({
         )}
       >
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-head)] text-xs font-medium text-[var(--paper-foreground)]">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--research-line)] bg-[var(--research-head)] text-[13px] font-medium text-[var(--paper-foreground)]">
             {getUserIdentityInitial(comment)}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <span className="text-sm font-semibold text-[var(--paper-foreground)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-[14px] font-semibold text-[var(--paper-foreground)]">
                 {displayUsername}
               </span>
-              <span className="text-xs text-[var(--research-muted)]">
+              {roleBadges.map((badge) => (
+                <span
+                  key={badge.key}
+                  data-testid={`comment-role-badge-${badge.key}`}
+                  className={cn(
+                    'inline-flex items-center rounded-md border px-2 py-0.5 text-[13px] font-medium leading-4',
+                    badge.className
+                  )}
+                >
+                  {badge.label}
+                </span>
+              ))}
+              <span className="text-[13px] tabular-nums text-[var(--research-muted)]">
                 {formatCommentTime(comment.created_at)}
               </span>
               {isEdited && (
-                <span className="text-xs text-[var(--research-muted)]">
+                <span className="text-[13px] text-[var(--research-muted)]">
                   已编辑
                 </span>
               )}
               {comment.is_deleted && (
-                <span className="text-xs text-[var(--research-muted)]">
+                <span className="text-[13px] text-[var(--research-muted)]">
                   已删除
                 </span>
               )}
@@ -785,7 +860,7 @@ export function ProjectDiscussionSection({
                     <p className="px-4 pb-2 text-sm text-[var(--color-destructive)]">{editError}</p>
                   )}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--research-line)] px-3 py-2">
-                    <span className="text-xs text-[var(--research-muted)]">
+                    <span className="text-[13px] text-[var(--research-muted)]">
                       {comment.image_urls.length > 0 || commentVideoUrls.length > 0
                         ? '已上传的图片和视频保持不变'
                         : ''}
@@ -795,7 +870,7 @@ export function ProjectDiscussionSection({
                         type="button"
                         onClick={cancelEditingComment}
                         disabled={savingEditCommentId === comment.id}
-                        className="research-button rounded-lg px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                        className="research-button inline-flex min-h-9 items-center rounded-lg px-3 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         取消
                       </button>
@@ -803,7 +878,7 @@ export function ProjectDiscussionSection({
                         type="button"
                         onClick={() => void handleSaveEditedComment(comment)}
                         disabled={savingEditCommentId === comment.id}
-                        className="research-button research-button-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-70"
+                        className="research-button research-button-primary inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-70"
                       >
                         {savingEditCommentId === comment.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -847,7 +922,7 @@ export function ProjectDiscussionSection({
               )}
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--research-muted)]">
+            <div className="mt-2 flex flex-wrap items-center gap-4 text-[13px] font-medium text-[var(--research-muted)]">
               {canParticipate && !comment.is_deleted && (
                 <button
                   type="button"
@@ -965,7 +1040,7 @@ export function ProjectDiscussionSection({
                         && attachedReplyCounts.video >= MAX_COMMENT_VIDEOS)
                       || submittingReplyToId === comment.id
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--research-muted)] hover:bg-[var(--research-chip)] hover:text-[var(--paper-foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-[var(--research-muted)] hover:bg-[var(--research-chip)] hover:text-[var(--paper-foreground)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <ImagePlus className="h-4 w-4" />
                     添加附件
@@ -978,7 +1053,7 @@ export function ProjectDiscussionSection({
                         setReplyTargetId(null);
                         setReplyError(null);
                       }}
-                      className="research-button rounded-lg px-3 py-1 text-xs font-medium"
+                      className="research-button inline-flex min-h-9 items-center rounded-lg px-3 text-[13px] font-medium"
                     >
                       收起
                     </button>
@@ -986,7 +1061,7 @@ export function ProjectDiscussionSection({
                       type="button"
                       onClick={() => void handleSubmitReply(comment.id)}
                       disabled={submittingReplyToId === comment.id}
-                      className="research-button research-button-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-70"
+                      className="research-button research-button-primary inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-70"
                     >
                       {submittingReplyToId === comment.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -1075,7 +1150,7 @@ export function ProjectDiscussionSection({
                   && newCommentAttachmentCounts.video >= MAX_COMMENT_VIDEOS
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--research-muted)] hover:bg-[var(--research-chip)] hover:text-[var(--paper-foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-3 text-[13px] font-medium text-[var(--research-muted)] hover:bg-[var(--research-chip)] hover:text-[var(--paper-foreground)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <ImagePlus className="h-4 w-4" />
               <Video className="h-4 w-4" />
@@ -1086,7 +1161,7 @@ export function ProjectDiscussionSection({
               type="button"
               onClick={() => void handleSubmitComment()}
               disabled={!canParticipate || isSubmitting}
-              className="research-button research-button-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-70"
+              className="research-button research-button-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isSubmitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

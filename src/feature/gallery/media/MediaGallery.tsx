@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { useTheme } from "@/contexts/ThemeContext";
 import { useTranslation } from "react-i18next";
-import { cn } from "@/utils/classNames";
 import { FileText, Image, Video, File, Download } from "lucide-react";
 import { DiscussionImageLightbox } from "@/components/discussion/DiscussionImageLightbox";
 import type { GalleryMedia, GalleryMediaType } from "@/data/gallery";
@@ -10,24 +8,58 @@ interface MediaGalleryProps {
   media: GalleryMedia[];
 }
 
-function getMediaTypeConfig(t: (key: string) => string): Record<
-  GalleryMediaType,
-  { icon: React.ReactNode; color: string; label: string }
-> {
+interface MediaTypeConfig {
+  icon: React.ReactNode;
+  tone: string;
+  label: string;
+}
+
+function getMediaTypeConfig(t: (key: string) => string): Record<GalleryMediaType, MediaTypeConfig> {
   return {
-    image: { icon: <Image className="w-5 h-5" />, color: "bg-green-500", label: t("works.media.types.image") },
-    video: { icon: <Video className="w-5 h-5" />, color: "bg-blue-500", label: t("works.media.types.video") },
-    pdf: { icon: <FileText className="w-5 h-5" />, color: "bg-red-500", label: t("works.media.types.pdf") },
-    pptx: { icon: <FileText className="w-5 h-5" />, color: "bg-orange-500", label: t("works.media.types.pptx") },
-    docx: { icon: <FileText className="w-5 h-5" />, color: "bg-blue-600", label: t("works.media.types.docx") },
-    markdown: { icon: <FileText className="w-5 h-5" />, color: "bg-gray-600", label: t("works.media.types.markdown") },
-    matlab: { icon: <File className="w-5 h-5" />, color: "bg-yellow-600", label: t("works.media.types.matlab") },
-    other: { icon: <File className="w-5 h-5" />, color: "bg-gray-500", label: t("works.media.types.other") },
+    image: {
+      icon: <Image className="h-5 w-5" />,
+      tone: "bg-[var(--clay-mint)] text-[var(--clay-ink)]",
+      label: t("works.media.types.image"),
+    },
+    video: {
+      icon: <Video className="h-5 w-5" />,
+      tone: "bg-[var(--clay-lavender)] text-[var(--clay-ink)]",
+      label: t("works.media.types.video"),
+    },
+    pdf: {
+      icon: <FileText className="h-5 w-5" />,
+      tone: "bg-[var(--clay-coral)] text-[var(--clay-ink)]",
+      label: t("works.media.types.pdf"),
+    },
+    pptx: {
+      icon: <FileText className="h-5 w-5" />,
+      tone: "bg-[var(--clay-ochre)] text-[var(--clay-ink)]",
+      label: t("works.media.types.pptx"),
+    },
+    docx: {
+      icon: <FileText className="h-5 w-5" />,
+      tone: "bg-[var(--clay-peach)] text-[var(--clay-ink)]",
+      label: t("works.media.types.docx"),
+    },
+    markdown: {
+      icon: <FileText className="h-5 w-5" />,
+      tone: "bg-[var(--clay-surface-strong)] text-[var(--clay-ink)]",
+      label: t("works.media.types.markdown"),
+    },
+    matlab: {
+      icon: <File className="h-5 w-5" />,
+      tone: "bg-[var(--clay-ochre)] text-[var(--clay-ink)]",
+      label: t("works.media.types.matlab"),
+    },
+    other: {
+      icon: <File className="h-5 w-5" />,
+      tone: "bg-[var(--glass-chip)] text-[var(--paper-foreground)]",
+      label: t("works.media.types.other"),
+    },
   };
 }
 
 export function MediaGallery({ media }: MediaGalleryProps) {
-  const { theme } = useTheme();
   const { t, i18n } = useTranslation();
   const [lightboxImage, setLightboxImage] = useState<{ url: string; alt: string } | null>(null);
   const mediaTypeConfig = getMediaTypeConfig(t);
@@ -71,22 +103,12 @@ export function MediaGallery({ media }: MediaGalleryProps) {
   };
 
   return (
-    <div
-      className={cn(
-        "rounded-2xl p-6",
-        theme === "dark" ? "bg-slate-800/50" : "bg-white"
-      )}
-    >
-      <h2
-        className={cn(
-          "text-xl font-bold mb-6",
-          theme === "dark" ? "text-white" : "text-gray-900"
-        )}
-      >
+    <section className="glass-panel rounded-2xl border border-[var(--glass-stroke)] p-6">
+      <h2 className="mb-6 text-xl font-bold text-[var(--paper-foreground)]">
         {t("works.media.title")}
       </h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {media.map((mediaItem) => {
           const config = mediaTypeConfig[mediaItem.type];
           const title = mediaItem.title[i18n.language] || mediaItem.title["zh-CN"];
@@ -94,58 +116,39 @@ export function MediaGallery({ media }: MediaGalleryProps) {
             mediaItem.description?.[i18n.language] || mediaItem.description?.["zh-CN"];
 
           return (
-            <div
+            <article
               key={mediaItem.id}
-              className={cn(
-                "rounded-xl p-4 border-2 transition-all hover:shadow-lg",
-                theme === "dark"
-                  ? "bg-slate-700/30 border-slate-600 hover:border-slate-500"
-                  : "bg-gray-50 border-gray-200 hover:border-purple-200"
-              )}
+              className="rounded-xl border border-[var(--glass-stroke)] bg-[var(--glass-chip)] p-4 transition-colors hover:border-[var(--glass-stroke-strong)]"
             >
               {/* 媒体预览/图标 */}
               <div className="flex items-start gap-4">
-                {/* 类型图标 */}
                 <div
-                  className={cn(
-                    "w-12 h-12 rounded-lg flex items-center justify-center text-white flex-shrink-0",
-                    config.color
-                  )}
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${config.tone}`}
                 >
                   {config.icon}
                 </div>
 
-                {/* 信息 */}
-                <div className="flex-1 min-w-0">
-                  {/* 标题 */}
-                  <h3
-                    className={cn(
-                      "font-semibold mb-1 truncate",
-                      theme === "dark" ? "text-white" : "text-gray-900"
-                    )}
-                  >
+                <div className="min-w-0 flex-1">
+                  <h3 className="mb-1 truncate font-semibold text-[var(--paper-foreground)]" title={title}>
                     {title}
                   </h3>
 
-                  {/* 描述 */}
                   {description && (
-                    <p
-                      className={cn(
-                        "text-sm mb-2 line-clamp-2",
-                        theme === "dark" ? "text-gray-400" : "text-gray-600"
-                      )}
-                    >
+                    <p className="mb-2 line-clamp-2 text-sm text-[var(--glass-text-muted)]">
                       {description}
                     </p>
                   )}
 
-                  {/* 元数据 */}
-                  <div className="flex items-center gap-3 text-xs text-gray-500">
-                    <span className={cn("px-2 py-1 rounded-full", config.color + " text-white")}>
+                  <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--glass-text-muted)]">
+                    <span className={`rounded-full px-2 py-0.5 font-medium ${config.tone}`}>
                       {config.label}
                     </span>
-                    {mediaItem.duration && <span>{formatDuration(mediaItem.duration)}</span>}
-                    {mediaItem.fileSize && <span>{formatFileSize(mediaItem.fileSize)}</span>}
+                    {mediaItem.duration && (
+                      <span className="tabular-nums">{formatDuration(mediaItem.duration)}</span>
+                    )}
+                    {mediaItem.fileSize && (
+                      <span className="tabular-nums">{formatFileSize(mediaItem.fileSize)}</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -154,20 +157,16 @@ export function MediaGallery({ media }: MediaGalleryProps) {
               <div className="mt-4 flex gap-2">
                 {mediaItem.type === "image" ? (
                   <button
-                    className={cn(
-                      "flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors",
-                      "bg-purple-600 text-white hover:bg-purple-700"
-                    )}
+                    type="button"
+                    className="glass-button glass-button-primary inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl px-4 text-sm font-medium"
                     onClick={() => setLightboxImage({ url: mediaItem.url, alt: title })}
                   >
                     {t("works.media.viewImage")}
                   </button>
                 ) : mediaItem.type === "video" ? (
                   <button
-                    className={cn(
-                      "flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors",
-                      "bg-purple-600 text-white hover:bg-purple-700"
-                    )}
+                    type="button"
+                    className="glass-button glass-button-primary inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl px-4 text-sm font-medium"
                     onClick={() => {
                       /* TODO: 播放视频 */
                     }}
@@ -176,30 +175,23 @@ export function MediaGallery({ media }: MediaGalleryProps) {
                   </button>
                 ) : (
                   <button
-                    className={cn(
-                      "flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors",
-                      theme === "dark"
-                        ? "bg-slate-600 text-white hover:bg-slate-500"
-                        : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                    )}
+                    type="button"
+                    className="glass-button inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl px-4 text-sm font-medium"
                     onClick={() => window.open(mediaItem.url, "_blank")}
                   >
                     {t("works.media.openFile")}
                   </button>
                 )}
                 <button
-                  className={cn(
-                    "py-2 px-4 rounded-lg text-sm transition-colors flex items-center gap-1",
-                    theme === "dark"
-                      ? "bg-slate-600 text-white hover:bg-slate-500"
-                      : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                  )}
+                  type="button"
+                  aria-label={isZh ? "下载文件" : "Download file"}
+                  className="glass-button inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-xl"
                   onClick={() => handleDownload(mediaItem)}
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
@@ -217,7 +209,7 @@ export function MediaGallery({ media }: MediaGalleryProps) {
           zoomedHint: isZh ? "拖动查看细节，点击图片可还原" : "Drag to pan and click image to reset",
         }}
       />
-    </div>
+    </section>
   );
 }
 

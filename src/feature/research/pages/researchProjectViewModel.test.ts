@@ -313,6 +313,8 @@ describe("buildResearchProjectViewModel", () => {
       canShowTasksSection: false,
       canShowMeetingsSection: false,
       canShowDiscussionSection: false,
+      canShowActivityFeed: false,
+      ownerDisplayName: "组长",
       currentTab: "overview",
       usePublicEndpoint: true,
     });
@@ -320,5 +322,30 @@ describe("buildResearchProjectViewModel", () => {
       "overview",
       "evidence",
     ]);
+  });
+
+  it("enables activity feed for authenticated non-member viewers of a public project", () => {
+    const project = createProject();
+    const result = buildResearchProjectViewModel({
+      projectId: "project-1",
+      isExampleProject: false,
+      project,
+      publicProject: null,
+      settings: createSettings({ max_members: 5 }),
+      user: createUser({ id: "visitor-1", username: "访客同学" }),
+      isAuthenticated: true,
+      isAuthLoading: false,
+      isReadOnlyRoute: false,
+      activeTab: "overview",
+      hasPeerReviewContent: false,
+    });
+
+    expect(result).toMatchObject({
+      isReadOnlyMode: true,
+      canShowDiscussionSection: false,
+      canShowActivityFeed: true,
+      ownerDisplayName: "组长",
+      maxMembers: 5,
+    });
   });
 });

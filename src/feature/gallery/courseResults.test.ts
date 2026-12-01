@@ -4,7 +4,9 @@ import type { Course } from '@/lib/course.service';
 
 import {
   GALLERY_RESULTS_UNIT_ID,
+  getWorkTypeMeta,
   isGalleryResultCourse,
+  isPlaceholderWorkCover,
   mapCourseToGalleryWork,
   parseGalleryCourseWorkId,
 } from './courseResults';
@@ -39,11 +41,14 @@ describe('gallery course results', () => {
     expect(isGalleryResultCourse({ ...resultCourse, knowledgeTag: 'foundation' })).toBe(false);
   });
 
-  it('maps a result course to a gallery card with PDF media', () => {
+  it('maps a coverless PDF result course without injecting an English placeholder data URI', () => {
     const work = mapCourseToGalleryWork(resultCourse);
 
     expect(work.id).toBe('course:student_poster:result-1');
     expect(work.subtitle?.['zh-CN']).toBe('学生海报');
+    expect(work.coverImage).toBe('');
+    expect(work.gallery).toEqual([]);
+    expect(isPlaceholderWorkCover(work.coverImage)).toBe(true);
     expect(work.mediaResources).toEqual([
       expect.objectContaining({
         id: 'poster-pdf',
@@ -51,6 +56,24 @@ describe('gallery course results', () => {
         url: '/uploads/courses/gallery-results/pdf/poster.pdf',
       }),
     ]);
+  });
+
+  it('maps type metadata to warm Clay tint variables and Chinese labels', () => {
+    expect(getWorkTypeMeta({ id: 'course:student_ppt:1' })).toMatchObject({
+      tag: 'student_ppt',
+      label: '学生PPT',
+      tintVar: '--clay-ochre',
+    });
+    expect(getWorkTypeMeta({ id: 'course:student_poster:1' })).toMatchObject({
+      tag: 'student_poster',
+      label: '学生海报',
+      tintVar: '--clay-coral',
+    });
+    expect(getWorkTypeMeta({ id: 'bubble-polarization' })).toMatchObject({
+      tag: 'student_project',
+      label: '学生项目',
+      tintVar: '--clay-mint',
+    });
   });
 
   it('parses gallery course work IDs', () => {

@@ -427,7 +427,7 @@ html {
 
   .glass-input {
     border: 1px solid var(--glass-stroke-strong);
-    background: #ffffff;
+    background: var(--paper-bg);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   }
 
@@ -533,7 +533,7 @@ html {
     background: var(--research-surface);
     color: var(--paper-foreground);
     font-family: var(--font-mono);
-    font-size: 0.8125rem;
+    font-size: 12px;
     font-weight: 500;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -586,6 +586,7 @@ html {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+    min-height: 44px;
     padding: 0.5rem 0.875rem;
     border-radius: 0.5rem;
     color: var(--glass-text-muted);
@@ -608,7 +609,7 @@ html {
   .research-tab-count {
     color: inherit;
     font-family: var(--font-mono);
-    font-size: 0.8125rem;
+    font-size: 13px;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
     opacity: 0.72;
@@ -802,6 +803,9 @@ html {
   }
 
   .research-plan-tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     margin-bottom: -1px;
     border: 1px solid transparent;
     border-bottom: none;
@@ -912,7 +916,7 @@ html {
     background: var(--research-surface);
     color: var(--research-muted);
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: 12px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
@@ -1115,7 +1119,7 @@ html {
     }
   }
 
-  /* ===== Clay claymation system ===== */
+  /* ===== Clay warm-paper editorial system ===== */
   .clay-canvas {
     background-color: var(--clay-canvas);
     color: var(--clay-ink);
@@ -1158,7 +1162,7 @@ html {
 
   .clay-caption {
     font-family: var(--font-sans-ui);
-    font-size: 0.75rem;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -1289,24 +1293,6 @@ html {
     font-weight: 500;
     line-height: 1.4;
   }
-
-  .tech-card {
-    @apply bg-black/40 backdrop-blur-md border border-cyan-500/30 shadow-[0_0_15px_rgba(34,211,238,0.1)];
-  }
-
-  .tech-card:hover {
-    @apply border-cyan-400/50 shadow-[0_0_25px_rgba(34,211,238,0.2)];
-  }
-
-  .tech-text-glow {
-    text-shadow: 0 0 5px rgba(34, 211, 238, 0.5);
-  }
-
-  .tech-border-glow {
-    box-shadow:
-      0 0 10px rgba(34, 211, 238, 0.2),
-      inset 0 0 5px rgba(34, 211, 238, 0.1);
-  }
 }
 
 /* Base styles */
@@ -1323,7 +1309,7 @@ body {
   position: relative;
   color: var(--paper-foreground);
   font-family: var(--font-sans-ui);
-  background: var(--clay-canvas);
+  background: var(--paper-bg);
   line-height: 1.55;
 }
 

@@ -13,7 +13,6 @@ export type BadgeColor =
   | "cyan"
   | "pink";
 
-// Reusable badge component
 interface BadgeProps {
   children: React.ReactNode;
   color?: BadgeColor;
@@ -22,21 +21,21 @@ interface BadgeProps {
 }
 
 export function Badge({ children, color = "gray", size = "sm", className }: BadgeProps) {
-  const colors = {
-    gray: "border-[rgba(136,160,189,0.24)] bg-white/20 text-[var(--paper-foreground)]",
-    green: "border-emerald-300/30 bg-emerald-400/10 text-emerald-200 dark:text-emerald-300",
-    blue: "border-sky-300/30 bg-sky-400/10 text-sky-200 dark:text-sky-300",
-    yellow: "border-amber-300/30 bg-amber-400/10 text-amber-200 dark:text-amber-300",
-    orange: "border-orange-300/30 bg-orange-400/10 text-orange-200 dark:text-orange-300",
-    red: "border-red-300/30 bg-red-400/10 text-red-200 dark:text-red-300",
-    purple: "border-violet-300/30 bg-violet-400/10 text-violet-200 dark:text-violet-300",
-    cyan: "border-cyan-300/30 bg-cyan-400/10 text-cyan-200 dark:text-cyan-300",
-    pink: "border-pink-300/30 bg-pink-400/10 text-pink-200 dark:text-pink-300",
+  const colors: Record<BadgeColor, string> = {
+    gray: "border-[var(--glass-stroke)] bg-[var(--glass-chip)] text-[var(--paper-foreground)]",
+    green: "border-emerald-700/25 bg-emerald-600/12 text-emerald-900 dark:text-emerald-200",
+    blue: "border-[var(--glass-stroke-strong)] bg-[var(--paper-accent-soft)] text-[var(--paper-foreground)]",
+    yellow: "border-amber-700/25 bg-amber-500/14 text-amber-900 dark:text-amber-200",
+    orange: "border-orange-700/25 bg-orange-500/14 text-orange-900 dark:text-orange-200",
+    red: "border-red-700/25 bg-red-500/12 text-red-900 dark:text-red-200",
+    purple: "border-[var(--glass-stroke-strong)] bg-[var(--glass-chip)] text-[var(--paper-foreground)]",
+    cyan: "border-[var(--glass-stroke-strong)] bg-[var(--paper-accent-soft)] text-[var(--paper-foreground)]",
+    pink: "border-[var(--glass-stroke-strong)] bg-[var(--glass-chip)] text-[var(--paper-foreground)]",
   };
 
   const sizes = {
-    sm: "px-2 py-0.5 text-xs",
-    md: "px-2.5 py-1 text-sm",
+    sm: "px-2.5 py-0.5 text-[12px]",
+    md: "px-3 py-1 text-sm",
   };
 
   return (
@@ -53,45 +52,74 @@ export function Badge({ children, color = "gray", size = "sm", className }: Badg
   );
 }
 
-// Tabs component
-interface Tab {
+export interface TabItem {
   id: string;
   label: LabelI18n;
   icon?: React.ReactNode;
+  count?: number;
 }
 
 interface TabsProps {
-  tabs: Tab[];
+  tabs: TabItem[];
   activeTab: string;
   onChange: (id: string) => void;
+  ariaLabel?: string;
   className?: string;
 }
 
-export function Tabs({ tabs, activeTab, onChange, className }: TabsProps) {
+export function Tabs({
+  tabs,
+  activeTab,
+  onChange,
+  ariaLabel = "分类导航",
+  className,
+}: TabsProps) {
   const { i18n } = useTranslation();
 
   return (
     <div
+      role="tablist"
+      aria-label={ariaLabel}
       className={cn(
-        "glass-panel flex gap-1.5 overflow-x-auto rounded-[1.75rem] p-1.5",
+        "glass-panel flex gap-1.5 overflow-x-auto rounded-2xl p-1.5",
         className,
       )}
     >
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          onClick={() => onChange(tab.id)}
-          className={cn(
-            "flex items-center gap-2 whitespace-nowrap rounded-[1.1rem] border px-4 py-2.5 text-sm font-medium transition-all",
-            activeTab === tab.id
-              ? "glass-panel-strong border-[var(--glass-stroke-strong)] text-[var(--paper-foreground)] shadow-[var(--glass-neon)]"
-              : "border-transparent bg-transparent text-[var(--glass-text-muted)] hover:border-[var(--glass-stroke-strong)] hover:bg-[var(--paper-accent-soft)] hover:text-[var(--paper-foreground)]",
-          )}
-        >
-          {tab.icon}
-          {tab.label[i18n.language]}
-        </button>
-      ))}
+      {tabs.map((tab) => {
+        const isSelected = activeTab === tab.id;
+        const labelText = tab.label[i18n.language] || tab.label["zh-CN"];
+
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={isSelected}
+            onClick={() => onChange(tab.id)}
+            className={cn(
+              "inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-medium transition-colors",
+              isSelected
+                ? "glass-panel-strong border-[var(--glass-stroke-strong)] text-[var(--paper-foreground)] shadow-[var(--clay-shadow-soft)]"
+                : "border-transparent bg-transparent text-[var(--glass-text-muted)] hover:border-[var(--glass-stroke)] hover:bg-[var(--paper-accent-soft)] hover:text-[var(--paper-foreground)]",
+            )}
+          >
+            {tab.icon}
+            <span>{labelText}</span>
+            {typeof tab.count === "number" && (
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-[12px] font-medium tabular-nums",
+                  isSelected
+                    ? "bg-[var(--paper-accent-soft)] text-[var(--paper-foreground)]"
+                    : "bg-[var(--glass-chip)] text-[var(--glass-text-muted)]",
+                )}
+              >
+                {tab.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

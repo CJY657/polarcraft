@@ -161,6 +161,8 @@ export interface ProjectDiscussionComment {
   real_name?: string | null;
   show_real_name_publicly?: boolean;
   avatar_url: string | null;
+  user_type?: 'student' | 'teacher' | null;
+  member_role?: 'owner' | 'member' | null;
 }
 
 export type ProjectReviewVerdict = 'approve' | 'request_changes';

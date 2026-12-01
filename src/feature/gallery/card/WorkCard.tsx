@@ -1,8 +1,9 @@
-import { useTheme } from "@/contexts/ThemeContext";
-import { useTranslation } from "react-i18next";
-import { cn } from "@/utils/classNames";
-import { Eye, Heart, Users } from "lucide-react";
-import type { GalleryWork } from "@/data/gallery";
+import { useTranslation } from 'react-i18next';
+import { Eye, Heart, Users } from 'lucide-react';
+import { cn } from '@/utils/classNames';
+import type { GalleryWork } from '@/data/gallery';
+import { getWorkTypeMeta } from '../courseResults';
+import { WorkCover } from './WorkCover';
 
 interface WorkCardProps {
   work: GalleryWork;
@@ -10,97 +11,87 @@ interface WorkCardProps {
 }
 
 export function WorkCard({ work, onClick }: WorkCardProps) {
-  const { theme } = useTheme();
   const { i18n } = useTranslation();
-  const badgeLabel = work.subtitle?.[i18n.language] || work.subtitle?.["zh-CN"] || "Gallery Item";
+  const isZh = i18n.language.startsWith('zh');
+  const meta = getWorkTypeMeta(work, isZh);
+  const title = work.title[i18n.language] || work.title['zh-CN'];
+  const subtitle = work.subtitle?.[i18n.language] || work.subtitle?.['zh-CN'] || '';
+  const hasDistinctSubtitle = Boolean(subtitle && subtitle !== meta.label);
+  const description = work.description[i18n.language] || work.description['zh-CN'];
+  const authorText = work.authors
+    .map((author) => author.name[i18n.language] || author.name['zh-CN'])
+    .filter(Boolean)
+    .join('、');
 
   return (
-    <div
+    <article
+      role="link"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick();
+        }
+      }}
       className={cn(
-        "glass-panel-strong group cursor-pointer overflow-hidden rounded-[1.9rem] border transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_64px_-34px_rgba(14,42,74,0.3)]",
-        theme === "dark" ? "hover:border-sky-300/35" : "hover:border-sky-400/45"
+        'glass-panel group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[var(--glass-stroke)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--glass-stroke-strong)] hover:shadow-[var(--clay-shadow-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--paper-link)] motion-reduce:transition-none'
       )}
     >
-      {/* 封面图 */}
-      <div className="relative h-48 overflow-hidden">
-        <img
-          src={work.coverImage}
-          alt={work.title[i18n.language] || work.title["zh-CN"]}
-          className="absolute inset-0 block h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          onError={(e) => {
-            // 使用占位符如果图片加载失败
-            (e.target as HTMLImageElement).src =
-              "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23cbd5e1' width='400' height='300'/%3E%3Ctext fill='%2364748b' font-family='sans-serif' font-size='20' x='50%25' y='50%25' text-anchor='middle'%3E暂无封面%3C/text%3E%3C/svg%3E";
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[rgba(7,18,34,0.5)] via-transparent to-transparent opacity-80" />
-      </div>
+      {/* 16:10 比例封面：有图展示实拍封面，无图或失败展示专属暖色版式封面 */}
+      <WorkCover
+        work={work}
+        className="aspect-[16/10] w-full border-b border-[var(--paper-border)]"
+      />
 
-      {/* 内容 */}
-      <div className="p-5">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <span className="glass-chip rounded-full border px-3 py-1 text-[11px] font-medium text-[var(--glass-text-muted)]">
-            {badgeLabel}
+      {/* 卡片主体 */}
+      <div className="flex flex-1 flex-col p-5">
+        <div className="mb-2.5 flex flex-wrap items-center gap-2">
+          <span
+            data-testid="work-type-badge"
+            className="inline-flex items-center rounded-full border border-[var(--glass-stroke)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--paper-foreground)]"
+            style={{
+              background: `color-mix(in srgb, var(${meta.tintVar}) 18%, var(--paper-bg))`,
+            }}
+          >
+            {meta.label}
           </span>
-          <span className="text-xs font-medium text-[var(--paper-accent)]">
-            {work.views} views
-          </span>
+          {hasDistinctSubtitle && (
+            <span className="truncate text-[12px] text-[var(--glass-text-muted)]">
+              {subtitle}
+            </span>
+          )}
         </div>
 
-        {/* 标题 */}
-        <h3
-          className={cn(
-            "mb-2 line-clamp-2 text-lg font-bold text-[var(--paper-foreground)]"
-          )}
-        >
-          {work.title[i18n.language] || work.title["zh-CN"]}
+        <h3 className="mb-1.5 line-clamp-2 text-lg font-semibold leading-snug text-[var(--paper-foreground)]">
+          {title}
         </h3>
 
-        {/* 副标题/团队 */}
-        {work.subtitle && (
-          <p
-            className={cn(
-              "mb-2 text-xs text-[var(--glass-text-muted)]"
-            )}
-          >
-            {work.subtitle[i18n.language] || work.subtitle["zh-CN"]}
-          </p>
-        )}
-
-        {/* 描述 */}
-        <p
-          className={cn(
-            "mb-4 line-clamp-2 text-sm text-[var(--glass-text-muted)]"
-          )}
-        >
-          {work.description[i18n.language] || work.description["zh-CN"]}
+        <p className="mb-4 line-clamp-2 text-sm leading-6 text-[var(--glass-text-muted)]">
+          {description}
         </p>
 
-        {/* 作者 */}
-        <div className="flex items-center gap-2 mb-4">
-          <Users className="h-4 w-4 text-[var(--glass-text-muted)]" />
-          <span
-            className={cn(
-              "text-xs text-[var(--glass-text-muted)]"
-            )}
-          >
-            {work.authors.map((a) => a.name[i18n.language] || a.name["zh-CN"]).join(", ")}
-          </span>
-        </div>
-
-        {/* 统计 */}
-        <div className="flex items-center gap-4 text-xs">
-          <div className="glass-chip flex items-center gap-1 rounded-full border px-3 py-1 text-[var(--glass-text-muted)]">
-            <Eye className="w-3.5 h-3.5" />
-            <span>{work.views}</span>
+        {/* 底部栏：作者（≥12px–13px）与唯一一处统计（tabular-nums） */}
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-[var(--paper-border)] pt-3.5">
+          <div className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-[var(--paper-foreground)]">
+            <Users className="h-4 w-4 shrink-0 text-[var(--glass-text-muted)]" strokeWidth={1.6} aria-hidden="true" />
+            <span className="truncate" title={authorText}>
+              {authorText || '课程成果'}
+            </span>
           </div>
-          <div className="glass-chip flex items-center gap-1 rounded-full border px-3 py-1 text-[var(--glass-text-muted)]">
-            <Heart className="w-3.5 h-3.5" />
-            <span>{work.likes}</span>
+
+          <div className="flex shrink-0 items-center gap-3 text-[12px] tabular-nums text-[var(--glass-text-muted)]">
+            <span className="inline-flex items-center gap-1" aria-label={`${work.views} 次浏览`}>
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{work.views}</span>
+            </span>
+            <span className="inline-flex items-center gap-1" aria-label={`${work.likes} 次喜欢`}>
+              <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{work.likes}</span>
+            </span>
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }

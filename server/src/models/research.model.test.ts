@@ -1150,3 +1150,92 @@ describe('ResearchModel project evidence', () => {
     expect(meetingRatingsDeleteMany).toHaveBeenCalledWith({ project_id: 'project-1' });
   });
 });
+
+describe('ResearchModel.getProjectDiscussionComments', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('attaches user_type and member_role (owner/member/null) to comments', async () => {
+    projectCommentsFind.mockReturnValue({
+      sort: () => ({
+        toArray: async () => [
+          {
+            id: 'c-owner',
+            project_id: 'project-1',
+            user_id: 'owner-1',
+            parent_comment_id: null,
+            content: '组长发言',
+            image_urls: [],
+            video_urls: [],
+            created_at: new Date('2026-04-01T10:00:00Z'),
+            updated_at: new Date('2026-04-01T10:00:00Z'),
+          },
+          {
+            id: 'c-member',
+            project_id: 'project-1',
+            user_id: 'member-1',
+            parent_comment_id: null,
+            content: '成员发言',
+            image_urls: [],
+            video_urls: [],
+            created_at: new Date('2026-04-01T10:05:00Z'),
+            updated_at: new Date('2026-04-01T10:05:00Z'),
+          },
+          {
+            id: 'c-teacher',
+            project_id: 'project-1',
+            user_id: 'teacher-1',
+            parent_comment_id: null,
+            content: '教师点评',
+            image_urls: [],
+            video_urls: [],
+            created_at: new Date('2026-04-01T10:10:00Z'),
+            updated_at: new Date('2026-04-01T10:10:00Z'),
+          },
+        ],
+      }),
+    });
+
+    usersFind.mockReturnValue({
+      project: () => ({
+        toArray: async () => [
+          { id: 'owner-1', username: 'owner_u', user_type: 'student' },
+          { id: 'member-1', username: 'member_u', user_type: 'student' },
+          { id: 'teacher-1', username: 'teacher_u', user_type: 'teacher' },
+        ],
+      }),
+    });
+
+    membersFind.mockReturnValue({
+      toArray: async () => [
+        { id: 'm-1', project_id: 'project-1', user_id: 'owner-1', role: 'owner', active: true },
+        { id: 'm-2', project_id: 'project-1', user_id: 'member-1', role: 'member', active: true },
+      ],
+    });
+
+    projectsFindOne.mockResolvedValue({ owner_user_id: 'owner-1' });
+
+    const comments = await ResearchModel.getProjectDiscussionComments('project-1');
+
+    expect(comments).toHaveLength(3);
+    expect(comments[0]).toMatchObject({
+      id: 'c-owner',
+      username: 'owner_u',
+      user_type: 'student',
+      member_role: 'owner',
+    });
+    expect(comments[1]).toMatchObject({
+      id: 'c-member',
+      username: 'member_u',
+      user_type: 'student',
+      member_role: 'member',
+    });
+    expect(comments[2]).toMatchObject({
+      id: 'c-teacher',
+      username: 'teacher_u',
+      user_type: 'teacher',
+      member_role: null,
+    });
+  });
+});

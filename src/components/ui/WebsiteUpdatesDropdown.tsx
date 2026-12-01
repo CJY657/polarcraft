@@ -26,6 +26,14 @@ interface WebsiteUpdate {
 // 每次发布用户可见的新功能时，都必须在最前面添加通知，并使用新的 id（id 变化才会重新出现小圆点）。
 const WEBSITE_UPDATES: WebsiteUpdate[] = [
   {
+    id: '2026-12-01-topic-detail-and-gallery-refresh',
+    date: '2026年12月1日',
+    title: '课题议题详情与成果画廊升级',
+    description:
+      '课题详情页新增右侧“议题属性”面板、竖向动态时间线与讨论区组长/成员/教师身份标识；成果展示画廊新增“浏览全部 / 我的作品”切换、精选与分类展陈行，并为无封面作品提供暖色版式封面。',
+    href: '/gallery',
+  },
+  {
     id: '2026-12-01-profile-learning-records',
     date: '2026年12月1日',
     title: '个人中心改版，新增学习记录',

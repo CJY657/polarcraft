@@ -3,19 +3,17 @@
  * 作品网格 - 共享组件，用于展示作品卡片
  */
 
-import { useNavigate } from "react-router-dom";
-import { useTheme } from "@/contexts/ThemeContext";
-import { cn } from "@/utils/classNames";
-import { WorkCard } from "./card/WorkCard";
-import type { GalleryWork } from "@/data/gallery";
-import { ImageIcon } from "lucide-react";
+import { useNavigate } from 'react-router-dom';
+import { ImageIcon } from 'lucide-react';
+import { WorkCard } from './card/WorkCard';
+import type { GalleryWork } from '@/data/gallery';
 
 interface WorksGridProps {
   works: GalleryWork[];
   emptyMessage?: string;
   emptyHint?: string;
   showCta?: boolean;
-  from?: "gallery" | "lab";
+  from?: 'gallery' | 'lab';
   onWorkClick?: (work: GalleryWork) => void;
   cta?: {
     title: string;
@@ -30,11 +28,10 @@ export function WorksGrid({
   emptyMessage,
   emptyHint,
   showCta = false,
-  from = "gallery",
+  from = 'gallery',
   onWorkClick,
   cta,
 }: WorksGridProps) {
-  const { theme } = useTheme();
   const navigate = useNavigate();
 
   const handleCardClick = (work: GalleryWork) => {
@@ -43,40 +40,29 @@ export function WorksGrid({
       return;
     }
 
-    const workId = work.id;
-    navigate(`/gallery/work/${workId}`, { state: { from } });
+    navigate(`/gallery/work/${work.id}`, { state: { from } });
   };
 
   return (
     <>
       {works.length === 0 ? (
-        <div
-          className={cn(
-            "glass-panel text-center py-16 rounded-[2rem] border border-dashed",
-            theme === "dark" ? "border-slate-700/70" : "border-sky-200/70"
-          )}
-        >
+        <div className="rounded-2xl border border-dashed border-[var(--glass-stroke-strong)] bg-[var(--glass-chip)] px-6 py-14 text-center">
           <ImageIcon
-            className={cn(
-              "w-16 h-16 mx-auto mb-4",
-              theme === "dark" ? "text-gray-600" : "text-gray-300"
-            )}
+            className="mx-auto mb-3.5 h-12 w-12 text-[var(--glass-text-muted)]"
+            strokeWidth={1.5}
+            aria-hidden="true"
           />
-          <p
-            className={cn(
-              "mb-2 text-lg text-[var(--paper-foreground)]"
-            )}
-          >
-            {emptyMessage}
+          <p className="text-base font-medium text-[var(--paper-foreground)]">
+            {emptyMessage || '暂无作品展示'}
           </p>
           {emptyHint && (
-            <p className="text-sm text-[var(--glass-text-muted)]">
+            <p className="mt-1.5 text-sm text-[var(--glass-text-muted)]">
               {emptyHint}
             </p>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {works.map((work) => (
             <WorkCard
               key={work.id}
@@ -87,28 +73,18 @@ export function WorksGrid({
         </div>
       )}
 
-      {/* CTA Card */}
       {showCta && cta && works.length === 0 && (
-        <div
-          className={cn(
-            "glass-panel mt-8 rounded-[1.75rem] border p-6 text-center"
-          )}
-        >
-          <h3
-            className={cn(
-              "mb-2 text-lg font-semibold text-[var(--paper-foreground)]"
-            )}
-          >
+        <div className="glass-panel mt-6 rounded-2xl border border-[var(--glass-stroke)] p-6 text-center">
+          <h3 className="mb-1.5 text-lg font-semibold text-[var(--paper-foreground)]">
             {cta.title}
           </h3>
           <p className="mb-4 text-sm text-[var(--glass-text-muted)]">
             {cta.description}
           </p>
           <button
+            type="button"
             onClick={cta.onButtonClick}
-            className={cn(
-              "glass-button glass-button-primary rounded-full px-6 py-2 font-medium"
-            )}
+            className="glass-button glass-button-primary inline-flex min-h-[44px] items-center justify-center rounded-full px-6 text-sm font-medium"
           >
             {cta.buttonText}
           </button>

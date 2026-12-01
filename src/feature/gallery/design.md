@@ -1,11 +1,17 @@
-# Gallery Feature Design Guide
+# Gallery Feature Design Guide (`src/feature/gallery/`)
 
-- Follow the root `DESIGN.md` as the governing visual contract when it exists.
-- Keep the gallery on the warm Clay canvas so legacy static works and backend result cards feel like one collection.
-- Result cards use a 24px visual rhythm: compact media preview, clear category badge, and readable title/description.
-- Interactive controls must meet a 44px touch target.
-- Use icon-led tabs for all result categories.
-- Cover loading, empty, and error states explicitly.
-- Do not nest cards inside cards.
-- Do not use gradient text.
-- Keep static gallery content and backend-managed uploads visually integrated on `/gallery`.
+本模块遵循根目录 [`DESIGN.md`](../../../DESIGN.md) 的暖纸墨色（Clay Warm Paper & Ink）视觉规范，并参考 Mobbin 中 [Contra 作品精选画廊](https://mobbin.com/screens/6706fa98-108b-4103-b7ac-f156a50e7371) 的策展式浏览体验。
+
+## 视觉与布局规范
+
+- **统一暖色画布**：保持在 `--clay-canvas` / `--paper-bg` 画布上呈现，使静态历史作品与后台上传的课程成果（PPT、海报、项目、创意作品）自然融合为同一套馆藏。
+- **图标引导的分类切换**：顶部分类采用清晰的图标 + 中文标签页签，配合简洁的标题与作品数量提示。
+- **24px 网格与卡片结构**：
+  - 卡片使用 `1px` 细线描边（`--glass-stroke`）与统一圆角（`1rem`–`1.5rem`），悬停仅做轻量边框加深与微抬升，不使用刺眼的天蓝色发光描边。
+  - 媒体预览保持固定比例裁切；封面缺失或加载失败时，回退至契合作品类型的暖色版式封面，不使用冷灰 `#cbd5e1` 占位块。
+  - 每张卡片仅保留一处中文或图标化浏览/点赞统计（启用 `tabular-nums`），不重复渲染英文 `"{n} views"`。
+  - 作者行与辅助标签字号不低于 `12px`（`text-xs`）。
+- **交互与状态完整性**：
+  - 所有页签、筛选器与卡片操作控件满足 `44px × 44px` 最小触控目标。
+  - 显式且互斥地覆盖加载骨架态、友好中文错误重试态与空状态。
+- **禁止事项**：不嵌套卡中卡，不使用渐变文字，不混入霓虹发光样式。

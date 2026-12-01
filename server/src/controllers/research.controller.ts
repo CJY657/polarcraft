@@ -1303,6 +1303,10 @@ export class ResearchController {
       req.user!.sub,
       data as ResearchProjectEvidenceInput
     );
+    await ResearchModel.logActivity(projectId, req.user!.sub, 'evidence_created', 'project_evidence', evidenceId, {
+      title: data.title,
+      evidence_type: data.evidence_type,
+    });
     const evidence = await ResearchModel.getProjectEvidenceById(evidenceId);
     logger.info(`Project evidence created by user ${req.user!.username}: ${evidenceId}`);
     res.success(evidence, '证据已新增', 201);
@@ -1346,6 +1350,9 @@ export class ResearchController {
     }
 
     const evidence = await ResearchModel.getProjectEvidenceById(evidenceId);
+    await ResearchModel.logActivity(projectId, req.user!.sub, 'evidence_updated', 'project_evidence', evidenceId, {
+      title: evidence?.title ?? existing.title,
+    });
     if (data.attachments !== undefined || data.attachment_url !== undefined) {
       const nextUrls = new Set(getEvidenceAttachmentUrls(evidence));
       const removedUrls = getEvidenceAttachmentUrls(existing).filter((url) => !nextUrls.has(url));
@@ -1724,6 +1731,10 @@ export class ResearchController {
     const pendingApplication = await ProfileModel.getPendingApplication(id, userId);
     const resolvedMemberRoleLabel = pendingApplication?.desired_role ?? memberRoleLabel;
     await ResearchModel.addProjectMember(id, userId, 'member', resolvedMemberRoleLabel);
+    await ResearchModel.logActivity(id, userId, 'member_joined', 'project_member', userId, {
+      added_by: currentUserId,
+      desired_role: resolvedMemberRoleLabel ?? null,
+    });
     if (pendingApplication) {
       const applicationUpdated = await ProfileModel.updateApplicationStatus(
         pendingApplication.id,
@@ -2441,6 +2452,9 @@ export class ResearchController {
           throw new Error('申请状态更新失败');
         }
         await ResearchModel.addProjectMember(id, userId, 'member', application?.desired_role);
+        await ResearchModel.logActivity(id, userId, 'member_joined', 'project_member', userId, {
+          desired_role: application?.desired_role ?? null,
+        });
         await notifyApplicationResult({
           applicationId,
           projectId: id,
@@ -2521,6 +2535,17 @@ export class ResearchController {
         application.user_id,
         'member',
         application.desired_role
+      );
+      await ResearchModel.logActivity(
+        application.project_id,
+        application.user_id,
+        'member_joined',
+        'project_member',
+        application.user_id,
+        {
+          approved_by: reviewerId,
+          desired_role: application.desired_role ?? null,
+        }
       );
       logger.info(`User ${application.user_id} added to project ${application.project_id}`);
     } else {

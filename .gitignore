@@ -3,6 +3,7 @@ logs
 *.md
 !README.md
 !**/README.md
+!DESIGN.md
 !src/feature/gallery/design.md
 *.log
 npm-debug.log*

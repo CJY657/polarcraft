@@ -1875,6 +1875,130 @@ describe('ResearchController member management', () => {
     expect(res.error).toHaveBeenCalledWith('AI 顾问尚未配置', 'AI_ADVISOR_DISABLED', 503);
     expect(mockResearchAgentService.createChatCompletion).not.toHaveBeenCalled();
   });
+
+  it('logs activity when creating and updating project evidence', async () => {
+    mockProjectAccessService.getProjectAccess.mockResolvedValue({
+      project: { id: 'project-1' },
+      membership: { user_id: 'member-1', role: 'member' },
+      role: 'member',
+      isAdmin: false,
+      isMember: true,
+      canRead: true,
+      canWrite: true,
+      canManage: false,
+      canAccessDiscussion: true,
+      canModerate: false,
+    });
+    mockResearchModel.createProjectEvidence.mockResolvedValue('evidence-99');
+    mockResearchModel.getProjectEvidenceById.mockResolvedValue({
+      id: 'evidence-99',
+      project_id: 'project-1',
+      title: '干涉条纹照片',
+      evidence_type: 'image_observation',
+      attachments: [],
+      attachment_url: null,
+    });
+
+    const createRes = createResponse();
+    await invokeHandler(ResearchController.createProjectEvidence, {
+      params: { projectId: 'project-1' },
+      body: {
+        title: '干涉条纹照片',
+        evidence_type: 'image_observation',
+        description: '清晰同心环条纹',
+        attachment_url: '/uploads/courses/project-evidence-project-1/image/a.png',
+        attachment_original_name: 'a.png',
+        attachment_size: 128,
+        attachment_mime_type: 'image/png',
+        attachment_category: 'image',
+      },
+      user: { sub: 'member-1', username: 'member', role: 'user' },
+    }, createRes);
+
+    expect(mockResearchModel.logActivity).toHaveBeenCalledWith(
+      'project-1',
+      'member-1',
+      'evidence_created',
+      'project_evidence',
+      'evidence-99',
+      { title: '干涉条纹照片', evidence_type: 'image_observation' }
+    );
+
+    mockResearchModel.logActivity.mockClear();
+    mockResearchModel.updateProjectEvidence.mockResolvedValue(true);
+    mockResearchModel.getProjectEvidenceById
+      .mockResolvedValueOnce({
+        id: 'evidence-99',
+        project_id: 'project-1',
+        title: '干涉条纹照片',
+        attachments: [],
+        attachment_url: null,
+      })
+      .mockResolvedValueOnce({
+        id: 'evidence-99',
+        project_id: 'project-1',
+        title: '干涉条纹照片（修正版）',
+        attachments: [],
+        attachment_url: null,
+      });
+
+    const updateRes = createResponse();
+    await invokeHandler(ResearchController.updateProjectEvidence, {
+      params: { projectId: 'project-1', evidenceId: 'evidence-99' },
+      body: { title: '干涉条纹照片（修正版）' },
+      user: { sub: 'member-1', username: 'member', role: 'user' },
+    }, updateRes);
+
+    expect(mockResearchModel.logActivity).toHaveBeenCalledWith(
+      'project-1',
+      'member-1',
+      'evidence_updated',
+      'project_evidence',
+      'evidence-99',
+      { title: '干涉条纹照片（修正版）' }
+    );
+  });
+
+  it('logs member_joined activity when approving applications or restoring former members', async () => {
+    mockProfileModel.getApplicationById.mockResolvedValue({
+      id: 'application-2',
+      project_id: 'project-1',
+      user_id: 'candidate-2',
+      status: 'pending',
+      desired_role: '实验搭建',
+    });
+    mockProjectAccessService.getProjectAccess.mockResolvedValue({
+      project: { id: 'project-1', name_zh: '偏振课题' },
+      membership: { user_id: 'owner-1', role: 'owner' },
+      role: 'owner',
+      isAdmin: false,
+      isMember: true,
+      canRead: true,
+      canWrite: true,
+      canManage: true,
+      canAccessDiscussion: true,
+      canModerate: true,
+    });
+    mockResearchModel.getProjectMembership.mockResolvedValue(null);
+    mockProfileModel.updateApplicationStatus.mockResolvedValue(true);
+    mockResearchModel.addProjectMember.mockResolvedValue(true);
+
+    const approveRes = createResponse();
+    await invokeHandler(ResearchController.updateApplicationStatus, {
+      params: { id: 'application-2' },
+      body: { status: 'approved' },
+      user: { sub: 'owner-1', username: 'owner', role: 'user' },
+    }, approveRes);
+
+    expect(mockResearchModel.logActivity).toHaveBeenCalledWith(
+      'project-1',
+      'candidate-2',
+      'member_joined',
+      'project_member',
+      'candidate-2',
+      { approved_by: 'owner-1', desired_role: '实验搭建' }
+    );
+  });
 });
 
 describe('ResearchController Phase 0 project policy', () => {

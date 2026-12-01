@@ -18,6 +18,7 @@ export type UserIdentity = {
   real_name: string | null;
   show_real_name_publicly: boolean;
   avatar_url: string | null;
+  user_type: 'student' | 'teacher' | null;
 };
 
 /**
@@ -29,10 +30,19 @@ export async function getUserIdentityMap(userIds: string[]): Promise<Map<string,
     return new Map();
   }
 
-  const users = normalizeDocuments<UserIdentity & { id: string }>(
+  const users = normalizeDocuments<UserIdentity & { id: string; user_type?: unknown }>(
     await usersCollection()
       .find({ id: { $in: [...new Set(userIds)] } })
-      .project({ _id: 0, id: 1, username: 1, nickname: 1, real_name: 1, show_real_name_publicly: 1, avatar_url: 1 })
+      .project({
+        _id: 0,
+        id: 1,
+        username: 1,
+        nickname: 1,
+        real_name: 1,
+        show_real_name_publicly: 1,
+        avatar_url: 1,
+        user_type: 1,
+      })
       .toArray()
   );
 
@@ -45,6 +55,7 @@ export async function getUserIdentityMap(userIds: string[]): Promise<Map<string,
         real_name: user.show_real_name_publicly === true ? user.real_name ?? null : null,
         show_real_name_publicly: user.show_real_name_publicly === true,
         avatar_url: user.avatar_url ?? null,
+        user_type: user.user_type === 'student' || user.user_type === 'teacher' ? user.user_type : null,
       },
     ])
   );

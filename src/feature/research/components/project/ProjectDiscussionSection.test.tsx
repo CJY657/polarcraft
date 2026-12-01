@@ -580,4 +580,55 @@ describe('ProjectDiscussionSection', () => {
     expect(await screen.findByText('讨论串 0')).toBeTruthy();
     expect(screen.queryByText(/展开更早的讨论/)).toBeNull();
   });
+
+  it('renders owner, member, and teacher role badges next to comment authors', async () => {
+    mockGetProjectDiscussionComments.mockResolvedValue([
+      createComment({
+        id: 'comment-owner',
+        user_id: 'owner-1',
+        username: '林组长',
+        content: '组长开场说明',
+        member_role: 'owner',
+        user_type: 'student',
+      }),
+      createComment({
+        id: 'comment-member',
+        user_id: 'member-1',
+        username: '陈同学',
+        content: '成员补充数据',
+        member_role: 'member',
+        user_type: 'student',
+      }),
+      createComment({
+        id: 'comment-teacher',
+        user_id: 'teacher-1',
+        username: '张老师',
+        content: '教师学术建议',
+        member_role: null,
+        user_type: 'teacher',
+      }),
+    ]);
+
+    render(
+      <ProjectDiscussionSection
+        projectId="project-1"
+        canParticipate
+        currentUserId="owner-1"
+      />
+    );
+
+    await screen.findByText('组长开场说明');
+
+    const ownerComment = document.getElementById('discussion-comment-comment-owner')!;
+    expect(ownerComment.querySelector('[data-testid="comment-role-badge-owner"]')?.textContent).toBe('组长');
+    expect(ownerComment.querySelector('[data-testid="comment-role-badge-teacher"]')).toBeNull();
+
+    const memberComment = document.getElementById('discussion-comment-comment-member')!;
+    expect(memberComment.querySelector('[data-testid="comment-role-badge-member"]')?.textContent).toBe('成员');
+
+    const teacherComment = document.getElementById('discussion-comment-comment-teacher')!;
+    expect(teacherComment.querySelector('[data-testid="comment-role-badge-teacher"]')?.textContent).toBe('教师');
+    expect(teacherComment.querySelector('[data-testid="comment-role-badge-owner"]')).toBeNull();
+    expect(teacherComment.querySelector('[data-testid="comment-role-badge-member"]')).toBeNull();
+  });
 });

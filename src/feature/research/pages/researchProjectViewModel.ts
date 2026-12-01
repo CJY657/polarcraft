@@ -8,6 +8,7 @@
 
 import type { ExampleProject } from "@/data/researchExampleProjects";
 import type { UserProfile } from "@/lib/auth.service";
+import { formatUserIdentity } from "@/lib/identity";
 import type { ProjectMember, ProjectWithMembers } from "@/lib/research.service";
 import type {
   ProjectSettings,
@@ -44,9 +45,16 @@ export function getRoleLabel(role: string): string {
   return ROLE_LABELS[role] || role;
 }
 
-/** Format an ISO date string into a localized zh-CN long date. */
-export function formatProjectDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("zh-CN", {
+/** Format an ISO date string into a localized zh-CN long date, or "—" when invalid. */
+export function formatProjectDate(dateStr?: string | null): string {
+  if (!dateStr) {
+    return "—";
+  }
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) {
+    return "—";
+  }
+  return parsed.toLocaleDateString("zh-CN", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -309,6 +317,22 @@ export function buildResearchProjectViewModel({
   };
   const showResearchInfo = hasResearchOutline(researchOutline);
   const showMembersRail = !isExampleProject && displayMembers.length > 0;
+  const canShowActivityFeed = Boolean(!isExampleProject && projectId && project && isAuthenticated);
+  const maxMembers = settings?.max_members ?? publicProject?.max_members ?? null;
+  const ownerMember = displayMembers.find((member) => member.role === "owner") ?? null;
+  const ownerDisplayName = ownerMember
+    ? formatUserIdentity(ownerMember, "") || null
+    : publicProject && (publicProject.owner_username || publicProject.owner_nickname || publicProject.owner_real_name)
+      ? formatUserIdentity(
+          {
+            username: publicProject.owner_username ?? "",
+            nickname: publicProject.owner_nickname,
+            real_name: publicProject.owner_real_name,
+            show_real_name_publicly: publicProject.owner_show_real_name_publicly,
+          },
+          ""
+        ) || null
+      : null;
   const projectTabs = [
     { id: "overview", label: "课题全景与研究设计" },
     ...(canShowEvidenceSection || (canShowPeerReviewSection && hasPeerReviewContent)
@@ -362,6 +386,9 @@ export function buildResearchProjectViewModel({
     researchOutline,
     showResearchInfo,
     showMembersRail,
+    canShowActivityFeed,
+    ownerDisplayName,
+    maxMembers,
     projectTabs,
     currentTab,
     descriptionText,

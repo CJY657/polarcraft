@@ -500,7 +500,7 @@ export function ProjectIssueDetail({
           <div
             className={cn(
               'grid items-start gap-6',
-              (hasBasicPlan || hasExtendedPlan) && 'lg:grid-cols-2'
+              (hasBasicPlan || hasExtendedPlan) && 'xl:grid-cols-2'
             )}
           >
             <div>
@@ -616,7 +616,7 @@ export function ProjectIssueDetail({
         {!foldedSheets['notebook-sheet-join'] && (
           <div>
             <div
-              className="grid gap-4 md:grid-cols-2"
+              className="grid gap-4 md:max-lg:grid-cols-2 xl:grid-cols-2"
               aria-label="议题协作信息"
             >
               <div className="research-qh-box flex flex-col gap-4">
