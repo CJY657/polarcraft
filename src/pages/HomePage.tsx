@@ -6,6 +6,7 @@ import {
   Award,
   Bell,
   BookOpenText,
+  GitFork,
   Globe,
   Library,
   LockKeyhole,
@@ -56,7 +57,7 @@ interface QuickLink {
   path: string;
 }
 
-type ModulePalette = "pine" | "jungle" | "saffron" | "sand" | "terracotta";
+type ModulePalette = "teal" | "pine" | "jungle" | "saffron" | "sand" | "terracotta";
 
 interface ModuleConfig {
   id: string;
@@ -66,8 +67,13 @@ interface ModuleConfig {
   quickLinks: QuickLink[];
   workspaceLabel: string;
   variant: ModulePalette;
+  featured?: boolean;
   status?: "available" | "unavailable";
   statusLabel?: string;
+}
+
+function BasicCourseModuleIcon({ className, size = 20 }: { className?: string; size?: number }) {
+  return <GitFork className={className} size={size} aria-hidden="true" />;
 }
 
 const MODULE_CARD_STYLE: Record<
@@ -81,6 +87,14 @@ const MODULE_CARD_STYLE: Record<
     iconFg: string;
   }
 > = {
+  teal: {
+    card: "bg-[#1a3a3a]",
+    title: "text-white",
+    body: "text-white/90",
+    caption: "text-white/80",
+    iconBg: "bg-white/20",
+    iconFg: "text-white",
+  },
   pine: {
     card: "bg-[#264653]",
     title: "text-white",
@@ -151,6 +165,20 @@ function isTopicActivityNotification(notification: UserNotification): boolean {
 }
 
 const MODULES: ModuleConfig[] = [
+  {
+    id: "basic-course",
+    i18nNamespace: "home.modules.basicCourse",
+    path: "/basic-course",
+    IconComponent: BasicCourseModuleIcon,
+    quickLinks: [
+      { labelKey: "home.modules.basicCourse.link1", path: "/basic-course" },
+      { labelKey: "home.modules.basicCourse.link2", path: "/basic-course" },
+      { labelKey: "home.modules.basicCourse.link3", path: "/basic-course" },
+    ],
+    workspaceLabel: "Basic Course",
+    variant: "teal",
+    featured: true,
+  },
   {
     id: "courses",
     i18nNamespace: "home.modules.courses",
@@ -799,15 +827,15 @@ export function HomePage() {
           </section>
         )}
 
-        {/* ============ COMPACT 6-MODULE GRID ============ */}
+        {/* ============ COMPACT 7-MODULE GRID ============ */}
         <section data-testid="home-modules-showcase" className="space-y-3 sm:space-y-4">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold text-clay-muted">平台模块导航</h2>
-            <span className="text-xs text-clay-muted">共 6 个学习与协作空间</span>
+            <span className="text-xs text-clay-muted">共 7 个学习与协作空间</span>
           </div>
 
           <div
-            aria-label="PolariScope 平台的六个模块"
+            aria-label="PolariScope 平台的七个模块"
             className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
           >
             {MODULES.map((module) => {
@@ -828,6 +856,7 @@ export function HomePage() {
                   }}
                   className={cn(
                     "group relative flex flex-col rounded-2xl p-3.5 text-left transition-all duration-200 sm:rounded-[1.35rem] sm:p-5",
+                    module.featured && "col-span-2 lg:col-span-3",
                     variantStyle.card,
                     isUnavailable
                       ? "cursor-default opacity-90"

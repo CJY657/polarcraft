@@ -29,6 +29,7 @@ import UnitsPage from "@/pages/UnitsPage";
 // 懒加载所有页面组件以实现代码分割
 
 const HomePage = lazy(() => import("@/pages/HomePage"));
+const BasicCoursePage = lazy(() => import("@/pages/BasicCoursePage"));
 
 // 6 Core Modules - 六大核心模块（一级页面）
 // 每个模块都是独立的一级页面，不再是简单的导航枢纽
@@ -213,6 +214,7 @@ export function shouldHideGlobalFooter(pathname: string, search = "") {
     ?? (pathname === "/demos" ? new URLSearchParams(search).get("demo") : null);
   return Boolean(
     OPTICS_BOOK_CHAPTERS.has(demoId ?? "") ||
+      pathname === "/basic-course" ||
       pathname === "/chronicles" ||
       pathname === "/experiments" ||
       matchPath("/experiments/:experimentId", pathname) ||
@@ -243,6 +245,12 @@ function AppRouterContent() {
           <Route
             path="/"
             element={<HomePage />}
+          />
+
+          {/* 基础课模块 - 研究型学习图谱工作台 */}
+          <Route
+            path="/basic-course"
+            element={<BasicCoursePage />}
           />
 
           {/* 6 Core Modules - 六大核心模块（一级页面）首页六个模块直接链接到这些页面 */}

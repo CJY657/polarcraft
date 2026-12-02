@@ -15,6 +15,7 @@ describe('Footer', () => {
     );
 
     const expectedLinks: Array<[string, string]> = [
+      ['基础课', '/basic-course'],
       ['经典实验', '/experiments'],
       ['实验单元', '/units'],
       ['前沿应用', '/applications'],

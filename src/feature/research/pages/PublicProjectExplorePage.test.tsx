@@ -34,7 +34,20 @@ vi.mock("@/lib/profile.service", () => ({
 }));
 
 vi.mock("../components/project/CreateProjectWizard", () => ({
-  CreateProjectWizard: () => null,
+  CreateProjectWizard: ({
+    isOpen,
+    initialDraft,
+  }: {
+    isOpen: boolean;
+    initialDraft?: { name_zh?: string; research_questions_zh?: string } | null;
+  }) =>
+    isOpen ? (
+      <div
+        data-testid="create-project-wizard"
+        data-draft-title={initialDraft?.name_zh ?? ""}
+        data-draft-question={initialDraft?.research_questions_zh ?? ""}
+      />
+    ) : null,
 }));
 
 vi.mock("../components/project/ProjectApplicationForm", () => ({
@@ -378,5 +391,40 @@ describe("PublicProjectExplorePage", () => {
     expect(openDialog).toHaveBeenNthCalledWith(1, "login");
     expect(openDialog).toHaveBeenNthCalledWith(2, "login");
     expect(screen.queryByText("该课题组已停止招募，暂时不能申请加入。")).toBeNull();
+  });
+
+  it("opens CreateProjectWizard prefilled when navigated with a basic-course sproutProposal", async () => {
+    getPublicProjects.mockResolvedValue([]);
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/lab/explore",
+            state: {
+              sproutProposal: {
+                id: "SP-101",
+                parentStepId: "E08",
+                title: "双温池水浸对照测温",
+                triggerObservation: "水浸消散射后对比度提升",
+                researchQuestion: "余晖变化究竟来源于寿命还是起始亮度",
+                competingHypotheses: "单指数衰减 vs 亮阈值效应",
+                controlOpticalPath: "串联恒温水池同框采集",
+                lowCostGear: "532nm 激光笔 + 手机高速录像",
+                linkedConcepts: ["birefringence"],
+                proposer: "test_student",
+                createdAt: "2026-01-01",
+              },
+            },
+          },
+        ]}
+      >
+        <PublicProjectExplorePage />
+      </MemoryRouter>
+    );
+
+    const wizard = await screen.findByTestId("create-project-wizard");
+    expect(wizard.getAttribute("data-draft-title")).toBe("双温池水浸对照测温");
+    expect(wizard.getAttribute("data-draft-question")).toBe("余晖变化究竟来源于寿命还是起始亮度");
   });
 });

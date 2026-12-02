@@ -26,6 +26,22 @@ interface WebsiteUpdate {
 // 每次发布用户可见的新功能时，都必须在最前面添加通知，并使用新的 id（id 变化才会重新出现小圆点）。
 const WEBSITE_UPDATES: WebsiteUpdate[] = [
   {
+    id: '2026-12-02-basic-course-launch',
+    date: '2026年12月2日',
+    title: '基础课模块上线：研究型学习知识图谱',
+    description:
+      '新增“基础课”学习空间，可在实验学习树、概念知识图谱与关联图之间切换，按中学或本科深度查看冰洲石等六大实验主题；配套可拖动滑块的光路沙盘、定量计算器与卡壳问题锦囊，帮助从现象观察走向自主探究。',
+    href: '/basic-course',
+  },
+  {
+    id: '2026-12-02-sprout-to-virtual-lab',
+    date: '2026年12月2日',
+    title: '基础课新实验点子可一键带入虚拟课题组',
+    description:
+      '在基础课中记录触发观察、竞争假说与对照方案后，可点击“发往课题组”跳转到公开课题页；新建课题会自动预填课题名称、简介、研究问题、研究假设与基础方案，审核后即可发布招募协作者。',
+    href: '/lab/explore',
+  },
+  {
     id: '2026-12-01-topic-detail-and-gallery-refresh',
     date: '2026年12月1日',
     title: '课题议题详情与成果画廊升级',

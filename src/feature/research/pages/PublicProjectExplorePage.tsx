@@ -4,7 +4,7 @@
  */
 
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpenText,
   ChevronDown,
@@ -35,6 +35,9 @@ import { ProjectLifecycleBadges } from "../projectLifecycle";
 import { ProjectCoverImage } from "../components/shared/ProjectCoverImage";
 import { ResearchGroupGuideDialog } from "../components/project/ResearchGroupGuideDialog";
 import { useAuthDialogStore } from "@/stores/authDialogStore";
+
+import type { CustomSproutProposal } from "@/feature/basic-course/types";
+import type { CreateProjectDraft } from "../components/project/CreateProjectWizard";
 
 const CreateProjectWizard = lazy(() =>
   import("../components/project/CreateProjectWizard").then((module) => ({ default: module.CreateProjectWizard }))
@@ -194,9 +197,12 @@ function StackedMemberAvatars({
 }
 
 export function PublicProjectExplorePage() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { isSystemHealthy } = useSystem();
   const openDialog = useAuthDialogStore((state) => state.openDialog);
+  const [pendingDraft, setPendingDraft] = useState<CreateProjectDraft | null>(null);
 
   const [projects, setProjects] = useState<PublicProject[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -211,6 +217,39 @@ export function PublicProjectExplorePage() {
   const [isApplicationFormOpen, setIsApplicationFormOpen] = useState(false);
   const [isCreateWizardOpen, setIsCreateWizardOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+
+  useEffect(() => {
+    const routeState = location.state as { sproutProposal?: CustomSproutProposal } | null;
+    const proposal = routeState?.sproutProposal;
+    if (!proposal) return;
+
+    const descriptionParts = [
+      proposal.triggerObservation ? `触发观察：${proposal.triggerObservation}` : "",
+      proposal.lowCostGear ? `低成本器材建议：${proposal.lowCostGear}` : "",
+      proposal.parentStepId ? `源自基础课实验节点：${proposal.parentStepId}` : "",
+    ].filter(Boolean);
+
+    setPendingDraft({
+      name_zh: proposal.title,
+      description_zh: descriptionParts.join("\n\n"),
+      research_questions_zh: proposal.researchQuestion,
+      research_hypotheses_zh: proposal.competingHypotheses,
+      basic_plan_zh: proposal.controlOpticalPath,
+    });
+
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, location.state, navigate]);
+
+  useEffect(() => {
+    if (!pendingDraft || authLoading) return;
+    if (!isAuthenticated) {
+      openDialog("login");
+      return;
+    }
+    if (isSystemHealthy) {
+      setIsCreateWizardOpen(true);
+    }
+  }, [pendingDraft, authLoading, isAuthenticated, isSystemHealthy, openDialog]);
 
   const baseFilters = useMemo(
     () => ({
@@ -735,7 +774,11 @@ export function PublicProjectExplorePage() {
         {isCreateWizardOpen && (
           <CreateProjectWizard
             isOpen={isCreateWizardOpen}
-            onClose={() => setIsCreateWizardOpen(false)}
+            onClose={() => {
+              setIsCreateWizardOpen(false);
+              setPendingDraft(null);
+            }}
+            initialDraft={pendingDraft}
           />
         )}
 

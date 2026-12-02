@@ -6,6 +6,10 @@ import {
 } from "./App";
 
 describe("shouldHideGlobalFooter", () => {
+  it("hides the footer on the basic course workbench", () => {
+    expect(shouldHideGlobalFooter("/basic-course")).toBe(true);
+  });
+
   it("hides the footer on experiment detail pages", () => {
     expect(shouldHideGlobalFooter("/experiments/course1")).toBe(true);
   });

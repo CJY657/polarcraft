@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   Clock,
   Compass,
+  GitFork,
   Info,
   Layers,
   MessageSquareText,
@@ -38,6 +39,7 @@ export interface FooterLinkItem {
  * 全站模块统一标准名称（Canonical Module Names）
  */
 export const CANONICAL_MODULE_NAMES = {
+  basicCourse: "基础课",
   experiments: "经典实验",
   units: "实验单元",
   applications: "前沿应用",
@@ -138,6 +140,14 @@ export const PRIMARY_NAV_GROUPS: readonly NavGroup[] = [
 
 export const PRIMARY_DIRECT_LINKS: readonly NavLeafItem[] = [
   {
+    id: "basicCourse",
+    label: CANONICAL_MODULE_NAMES.basicCourse,
+    path: "/basic-course",
+    description: "知识图谱、光路沙盘与研究型基础课",
+    icon: GitFork,
+    matchPrefixes: ["/basic-course"],
+  },
+  {
     id: "quiz",
     label: CANONICAL_MODULE_NAMES.quiz,
     path: "/quiz",
@@ -173,6 +183,7 @@ export const FOOTER_LINK_GROUPS: readonly {
   {
     title: "学习",
     links: [
+      { label: CANONICAL_MODULE_NAMES.basicCourse, path: "/basic-course" },
       { label: CANONICAL_MODULE_NAMES.experiments, path: "/experiments" },
       { label: CANONICAL_MODULE_NAMES.units, path: "/units" },
       { label: CANONICAL_MODULE_NAMES.applications, path: "/applications" },

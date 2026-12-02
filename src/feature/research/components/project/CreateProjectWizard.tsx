@@ -20,15 +20,29 @@ import {
   emptyProjectIssueFields,
 } from './ProjectIssueFieldsEditor';
 
+export interface CreateProjectDraft {
+  name_zh?: string;
+  description_zh?: string;
+  research_questions_zh?: string;
+  research_hypotheses_zh?: string;
+  basic_plan_zh?: string;
+}
+
 interface CreateProjectWizardProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (projectId: string) => void;
+  initialDraft?: CreateProjectDraft | null;
 }
 
 type Step = 1 | 2 | 3;
 
-export function CreateProjectWizard({ isOpen, onClose, onSuccess }: CreateProjectWizardProps) {
+export function CreateProjectWizard({
+  isOpen,
+  onClose,
+  onSuccess,
+  initialDraft,
+}: CreateProjectWizardProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -40,13 +54,13 @@ export function CreateProjectWizard({ isOpen, onClose, onSuccess }: CreateProjec
 
   // Form state
   const [projectData, setProjectData] = useState({
-    name_zh: '',
+    name_zh: initialDraft?.name_zh ?? '',
     name_en: '',
-    description_zh: '',
+    description_zh: initialDraft?.description_zh ?? '',
     description_en: '',
-    research_questions_zh: '',
-    research_hypotheses_zh: '',
-    basic_plan_zh: '',
+    research_questions_zh: initialDraft?.research_questions_zh ?? '',
+    research_hypotheses_zh: initialDraft?.research_hypotheses_zh ?? '',
+    basic_plan_zh: initialDraft?.basic_plan_zh ?? '',
     extended_plan_zh: '',
     ...emptyProjectIssueFields,
     is_public: true,
@@ -75,8 +89,20 @@ export function CreateProjectWizard({ isOpen, onClose, onSuccess }: CreateProjec
     }
   }, [isOpen]);
 
-  // Reset form when dialog closes
+  // Reset or apply draft when dialog opens/closes
   useEffect(() => {
+    if (isOpen && initialDraft) {
+      setProjectData((prev) => ({
+        ...prev,
+        name_zh: initialDraft.name_zh ?? prev.name_zh,
+        description_zh: initialDraft.description_zh ?? prev.description_zh,
+        research_questions_zh: initialDraft.research_questions_zh ?? prev.research_questions_zh,
+        research_hypotheses_zh: initialDraft.research_hypotheses_zh ?? prev.research_hypotheses_zh,
+        basic_plan_zh: initialDraft.basic_plan_zh ?? prev.basic_plan_zh,
+      }));
+      return;
+    }
+
     if (!isOpen) {
       setCurrentStep(1);
       setProjectData({
@@ -107,7 +133,7 @@ export function CreateProjectWizard({ isOpen, onClose, onSuccess }: CreateProjec
       });
       setError('');
     }
-  }, [isOpen]);
+  }, [isOpen, initialDraft]);
 
   // Update creator data when education is selected
   useEffect(() => {

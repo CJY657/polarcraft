@@ -29,6 +29,8 @@ vi.mock('react-i18next', () => ({
         'home.hero.title': '偏振光下的新世界',
         'home.hero.subtitle': '聚焦偏振光学现象与实验探究',
         'home.hero.platformIntro': '让偏振光走进真实探索',
+        'home.modules.basicCourse.title': '基础课',
+        'home.modules.basicCourse.description': '研究型学习知识图谱工作台，联动光路沙盘、定量计算与课题孵化',
         'home.modules.courses.title': '经典实验',
         'home.modules.courses.description': '围绕偏振光学经典实验开展观察与记录',
         'home.modules.applications.title': '前沿应用',
@@ -201,7 +203,7 @@ describe('HomePage', () => {
   it('renders modules in the requested order with Chinese and English names in a compact grid', () => {
     render(<HomePage />);
 
-    const grid = screen.getByLabelText('PolariScope 平台的六个模块');
+    const grid = screen.getByLabelText('PolariScope 平台的七个模块');
     expect(grid.className).toContain('grid-cols-2');
     expect(grid.className).toContain('lg:grid-cols-3');
     expect(screen.queryByText('进入探索')).toBeNull();
@@ -211,6 +213,7 @@ describe('HomePage', () => {
       .map((module) => module.getAttribute('data-testid'));
 
     expect(moduleIds).toEqual([
+      'home-module-basic-course',
       'home-module-courses',
       'home-module-applications',
       'home-module-demos',
@@ -220,6 +223,7 @@ describe('HomePage', () => {
     ]);
 
     const expectedNames = [
+      ['home-module-basic-course', '基础课', 'Basic Course'],
       ['home-module-courses', '经典实验', 'Classic Experiments'],
       ['home-module-applications', '前沿应用', 'Frontier Applications'],
       ['home-module-demos', '计算模拟', 'Computational Simulation'],
@@ -240,6 +244,7 @@ describe('HomePage', () => {
     render(<HomePage />);
 
     const expectedClasses = [
+      ['basic-course', 'bg-[#1a3a3a]'],
       ['courses', 'bg-[#264653]'],
       ['applications', 'bg-[#2a9d8f]'],
       ['demos', 'bg-[#e9c46a]'],
@@ -256,7 +261,7 @@ describe('HomePage', () => {
   it('opens the frontier applications module', () => {
     render(<HomePage />);
 
-    for (const moduleId of ['courses', 'applications', 'demos', 'devices', 'gallery', 'lab']) {
+    for (const moduleId of ['basic-course', 'courses', 'applications', 'demos', 'devices', 'gallery', 'lab']) {
       expect(screen.getByTestId(`home-module-${moduleId}`).getAttribute('aria-disabled')).toBe('false');
     }
 
@@ -298,6 +303,9 @@ describe('HomePage', () => {
 
   it('navigates to the module route when a card is clicked', () => {
     render(<HomePage />);
+
+    fireEvent.click(screen.getByTestId('home-module-basic-course'));
+    expect(mockNavigate).toHaveBeenLastCalledWith('/basic-course');
 
     fireEvent.click(screen.getByTestId('home-module-courses'));
     expect(mockNavigate).toHaveBeenLastCalledWith('/experiments');

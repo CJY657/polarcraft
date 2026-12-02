@@ -64,6 +64,8 @@ interface PageRule {
 
 /** 按优先级匹配的页面规则（先具体后宽泛） */
 const PAGE_RULES: PageRule[] = [
+  // Module 0: 基础课
+  { pattern: /^\/basic-course(\/|$)/, module: '基础课', page: '知识图谱工作台' },
   // Module 1: 实验内容
   { pattern: /^\/experiments\/[^/]+$/, module: '实验内容', page: '课程详情' },
   { pattern: /^\/experiments$/, module: '实验内容', page: '实验单元列表' },

@@ -72,6 +72,7 @@ describe('PersistentHeader', () => {
     expect(within(desktopNav).getByRole('button', { name: '学习' })).toBeDefined();
     expect(within(desktopNav).getByRole('button', { name: '探索' })).toBeDefined();
     expect(within(desktopNav).getByRole('button', { name: '社区' })).toBeDefined();
+    expect(within(desktopNav).getByRole('link', { name: '基础课' }).getAttribute('href')).toBe('/basic-course');
     expect(within(desktopNav).getByRole('link', { name: '测验' }).getAttribute('href')).toBe('/quiz');
 
     expect(within(desktopNav).queryByText('首页')).toBeNull();
@@ -133,6 +134,11 @@ describe('PersistentHeader', () => {
     desktopNav = screen.getByRole('navigation', { name: '主导航' });
     expect(within(desktopNav).getByRole('button', { name: '社区' }).getAttribute('data-active')).toBe('true');
     third.unmount();
+
+    const fourth = renderHeader('/basic-course');
+    desktopNav = screen.getByRole('navigation', { name: '主导航' });
+    expect(within(desktopNav).getByRole('link', { name: '基础课' }).getAttribute('data-active')).toBe('true');
+    fourth.unmount();
 
     renderHeader('/quiz');
     desktopNav = screen.getByRole('navigation', { name: '主导航' });

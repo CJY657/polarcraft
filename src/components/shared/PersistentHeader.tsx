@@ -29,6 +29,7 @@ import {
 
 export type PersistentHeaderModuleKey =
   | ModuleIconKey
+  | "basicCourse"
   | "game3d"
   | "game2d"
   | "course"
@@ -475,7 +476,7 @@ export function PersistentHeader({
                       isTransparent ? "border-white/16" : "border-[var(--nav-border)]",
                     )}
                   >
-                    <div className="grid gap-1 sm:grid-cols-3">
+                    <div className="grid gap-1 sm:grid-cols-2">
                       {[...PRIMARY_DIRECT_LINKS, ...SECONDARY_NAV_LINKS].map((item) => {
                         const ItemIcon = item.icon;
                         const isActive = isRouteActive(location.pathname, item.matchPrefixes);
