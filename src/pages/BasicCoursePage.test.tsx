@@ -110,6 +110,9 @@ describe('BasicCoursePage', () => {
     expect(useAuthDialogStore.getState().mode).toBe('login');
     expect(useAuthDialogStore.getState().returnTo).toBe('/basic-course');
 
+    fireEvent.click(screen.getByRole('button', { name: '返回首页' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/');
+
     unmount();
   });
 
@@ -153,6 +156,14 @@ describe('BasicCoursePage', () => {
     // Embedded mode hides standalone header & offline role bar
     expect(container.querySelector('.pc-topbar')).toBeNull();
     expect(container.querySelector('.offline-role-bar')).toBeNull();
+
+    // Renders return-home button in sub-navigation and navigates to '/' when clicked
+    const homeBtn = container.querySelector('[data-return-home]') as HTMLButtonElement | null;
+    expect(homeBtn).not.toBeNull();
+    expect(homeBtn?.textContent).toContain('返回首页');
+    fireEvent.click(homeBtn!);
+    expect(mockNavigate).toHaveBeenCalledWith('/');
+    mockNavigate.mockClear();
 
     // Renders primary studio sub-navigation tabs and hides admin tab for non-admin users
     expect(container.querySelector('[data-goto-tab="workbench"]')).not.toBeNull();

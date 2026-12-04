@@ -44,6 +44,7 @@ const UI_ICON_PATHS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   compass: '<circle cx="12" cy="12" r="9"/><polygon points="15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6 15.5 8.5"/>',
   arrowLeft: '<path d="m15 18-6-6 6-6"/>',
+  backHome: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
   arrowRight: '<path d="m9 6 6 6-6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
@@ -72,9 +73,11 @@ const UI_ICON_PATHS = {
   keyboard: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.2"/><path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17 9.5h.01M7.5 14h9"/>',
 };
 
-export function uiIcon(name, size = 14) {
+export function uiIcon(name, size = 14, opts = {}) {
   const body = UI_ICON_PATHS[name] || "";
-  return `<svg class="ui-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  const strokeWidth = opts.strokeWidth ?? 1.8;
+  const cls = opts.className ? `ui-icon ${opts.className}` : "ui-icon";
+  return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
 export function escapeHtml(str) {

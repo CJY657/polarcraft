@@ -74,6 +74,14 @@
   --shadow-btn-cobalt: 0 4px 0 var(--br-cobalt-lip);
   --shadow-choice: 0 3px 0 var(--br-charcoal);
   --shadow-pop: 0 12px 32px rgba(17, 17, 17, 0.12);
+  --shadow-border:
+    0px 0px 0px 1px oklch(0 0 0 / 0.06),
+    0px 1px 2px -1px oklch(0 0 0 / 0.06),
+    0px 2px 4px 0px oklch(0 0 0 / 0.04);
+  --shadow-border-hover:
+    0px 0px 0px 1px oklch(0 0 0 / 0.08),
+    0px 1px 2px -1px oklch(0 0 0 / 0.08),
+    0px 2px 4px 0px oklch(0 0 0 / 0.06);
   --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   font-family: var(--font-ui);
@@ -280,6 +288,106 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
+}
+
+.polarcraft-basic-course-root .bc-subnav-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .bc-home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding-block: 0;
+  padding-inline-start: 12px;
+  padding-inline-end: 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--br-white);
+  color: var(--br-charcoal);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: var(--shadow-border);
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.polarcraft-basic-course-root .bc-home-btn-icon {
+  flex-shrink: 0;
+  opacity: 0.78;
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+.polarcraft-basic-course-root .bc-home-btn-icon * {
+  vector-effect: non-scaling-stroke;
+}
+
+[dir="rtl"] .polarcraft-basic-course-root .bc-home-btn-icon,
+.polarcraft-basic-course-root[dir="rtl"] .bc-home-btn-icon {
+  scale: -1 1;
+}
+
+@media (hover: hover) {
+  .polarcraft-basic-course-root .bc-home-btn:hover {
+    background: var(--br-shelf);
+    color: var(--br-ink);
+    box-shadow: var(--shadow-border-hover);
+  }
+
+  .polarcraft-basic-course-root .bc-home-btn:hover .bc-home-btn-icon {
+    opacity: 1;
+    transform: translateX(-1.5px);
+  }
+
+  [dir="rtl"] .polarcraft-basic-course-root .bc-home-btn:hover .bc-home-btn-icon,
+  .polarcraft-basic-course-root[dir="rtl"] .bc-home-btn:hover .bc-home-btn-icon {
+    transform: translateX(1.5px);
+  }
+}
+
+.polarcraft-basic-course-root .bc-home-btn:active {
+  background: var(--br-pill);
+  color: var(--br-ink);
+  transform: scale(0.98);
+}
+
+.polarcraft-basic-course-root .bc-home-btn:active .bc-home-btn-icon {
+  opacity: 1;
+}
+
+.polarcraft-basic-course-root .bc-home-btn:focus-visible {
+  outline: 2px solid var(--br-cobalt);
+  outline-offset: 2px;
+}
+
+.polarcraft-basic-course-root .bc-home-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .polarcraft-basic-course-root .bc-home-btn:active,
+  .polarcraft-basic-course-root .bc-home-btn:hover .bc-home-btn-icon {
+    transform: none;
+  }
 }
 
 .polarcraft-basic-course-root .bc-tabs {
@@ -3548,9 +3656,15 @@
     row-gap: 8px;
     column-gap: 10px;
   }
-  .polarcraft-basic-course-root .bc-tabs {
+  .polarcraft-basic-course-root .bc-subnav-lead {
     flex: 1 1 100%;
     width: 100%;
+    gap: 8px;
+  }
+  .polarcraft-basic-course-root .bc-tabs {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
   }
   .polarcraft-basic-course-root .bc-search-wrap {
     flex: 1 1 140px;
@@ -3583,6 +3697,12 @@
     padding: 8px 12px;
     row-gap: 8px;
     column-gap: 8px;
+  }
+  .polarcraft-basic-course-root .bc-home-btn {
+    padding-inline-start: 10px;
+    padding-inline-end: 12px;
+    font-size: 13px;
+    gap: 5px;
   }
   .polarcraft-basic-course-root .bc-tab {
     height: 34px;
@@ -3673,6 +3793,19 @@
 }
 
 @media (max-width: 400px) {
+  .polarcraft-basic-course-root .bc-subnav-lead {
+    gap: 6px;
+  }
+  .polarcraft-basic-course-root .bc-home-btn {
+    padding-inline-start: 8px;
+    padding-inline-end: 10px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+  .polarcraft-basic-course-root .bc-home-btn-icon {
+    width: 15px;
+    height: 15px;
+  }
   .polarcraft-basic-course-root .bc-tabs {
     gap: 2px;
     padding: 3px;

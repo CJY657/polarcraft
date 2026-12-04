@@ -51,4 +51,6 @@ export interface BasicCourseModuleProps {
   currentUser?: PolarcraftUserProfile | null;
   /** 当用户在「新实验点子」点击同步至虚拟课题组时的主站回调钩子 */
   onPublishToVirtualLab?: (proposal: CustomSproutProposal) => void;
+  /** 当用户点击基础课顶部「返回首页」按钮时的主站回调钩子 */
+  onNavigateHome?: () => void;
 }

@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>方案 B · 居中叙事与交互光学舞台 | PolariScope 首页候选设计</title>
+  <link rel="icon" href="./assets/logo.png" />
+  <link rel="stylesheet" href="./assets/shared.css" />
+  <style>
+    .hero-sana {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.75rem;
+      padding-top: clamp(0.5rem, 2vw, 1.5rem);
+    }
+
+    .sana-copy {
+      text-align: center;
+      max-width: 44rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .sana-h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 5.4vw, 4.1rem);
+      font-weight: 500;
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      color: var(--clay-ink);
+    }
+
+    .sana-sub {
+      margin: 0;
+      max-width: 36rem;
+      font-size: clamp(1rem, 1.3vw, 1.125rem);
+      line-height: 1.7;
+      color: var(--clay-body);
+    }
+
+    .sana-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 0.35rem;
+    }
+
+    /* Full-Width Interactive Optical Stage (Sana + OpenAI Showcase) */
+    .optical-stage {
+      width: 100%;
+      border-radius: 24px;
+      background: var(--exp-stage);
+      border: 1px solid var(--exp-stage-border);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid rgba(255, 250, 240, 0.11);
+      flex-wrap: wrap;
+    }
+
+    .stage-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(255, 250, 240, 0.06);
+      padding: 0.25rem;
+      border-radius: 9999px;
+      flex-wrap: wrap;
+    }
+
+    .stage-tab {
+      min-height: 36px;
+      padding: 0 0.95rem;
+      border-radius: 9999px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 250, 240, 0.74);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 160ms var(--ease), color 160ms var(--ease);
+    }
+
+    .stage-tab:hover {
+      color: #fffaf0;
+    }
+
+    .stage-tab.active {
+      background: #fffaf0;
+      color: #0a0a0a;
+      font-weight: 600;
+    }
+
+    .stage-slider-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: rgba(255, 250, 240, 0.84);
+      font-size: 0.8125rem;
+    }
+
+    .stage-slider-group input[type="range"] {
+      width: 140px;
+      accent-color: #e9c46a;
+      cursor: pointer;
+    }
+
+    .stage-viewport {
+      position: relative;
+      width: 100%;
+      height: 274px;
+    }
+
+    .stage-viewport canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.85rem 1.25rem;
+      border-top: 1px solid rgba(255, 250, 240, 0.11);
+      background: rgba(255, 250, 240, 0.025);
+      color: rgba(255, 250, 240, 0.76);
+      font-size: 0.8125rem;
+      flex-wrap: wrap;
+    }
+
+    .stage-formula {
+      color: #e9c46a;
+      font-weight: 500;
+    }
+
+    .stage-link {
+      color: #fffaf0;
+      text-decoration: none;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      white-space: nowrap;
+    }
+
+    .stage-link:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    @media (max-width: 720px) {
+      .stage-tabs {
+        border-radius: 14px;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .stage-tab {
+        border-radius: 10px;
+      }
+      .stage-viewport {
+        height: 230px;
+      }
+      .stage-slider-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .stage-slider-group input[type="range"] {
+        flex: 1;
+      }
+      .sana-actions {
+        width: 100%;
+      }
+      .sana-actions a {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="ps-header-slot"></div>
+
+  <main class="ps-main">
+    <section id="hero" class="hero-sana" aria-label="偏振光下的新世界">
+      <div class="sana-copy">
+        <h1 class="sana-h1">偏振光下的新世界</h1>
+        <p class="sana-sub">
+          深圳零一学院偏振光学研究型学习平台，把马吕斯定律、双折射与显色应力放进可实时操控的光学实验舞台。
+        </p>
+        <div class="sana-actions">
+          <a href="#modules" class="btn-primary">
+            开启实验之旅
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+          <a href="#modules" class="btn-secondary">体验交互模拟</a>
+        </div>
+      </div>
+
+      <div class="optical-stage">
+        <div class="stage-toolbar">
+          <div class="stage-tabs" role="tablist" aria-label="光学现象切换">
+            <button type="button" class="stage-tab active" role="tab" aria-selected="true" data-mode="malus">马吕斯定律</button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-mode="calcite">冰洲石双折射</button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-mode="stress">显色应力偏振</button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-mode="rotary">旋光色散</button>
+          </div>
+          <label class="stage-slider-group">
+            <span id="param-name">检偏角 θ</span>
+            <input id="param-slider" type="range" min="0" max="90" value="32" />
+            <span class="mono" id="param-value" style="min-width:44px;text-align:right;">32°</span>
+          </label>
+        </div>
+
+        <div class="stage-viewport" id="stage-viewport">
+          <canvas id="stage-canvas"></canvas>
+        </div>
+
+        <div class="stage-footer">
+          <div>
+            <span class="stage-formula mono" id="stage-formula">I = I₀ cos²(32°) = 0.72 I₀</span>
+            <span id="stage-note" style="margin-left:0.9rem;">拖动滑块改变检偏器与起偏器夹角，观察出射偏振波振幅与光强变化</span>
+          </div>
+          <a href="#modules" class="stage-link">
+            打开完整光路实验书
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <div id="ps-modules-slot"></div>
+  </main>
+
+  <div class="proposal-ribbon">
+    <span>方案 B · 居中叙事 + 交互光学舞台（Sana × OpenAI）</span>
+    <a href="./index.html">返回对比总览</a>
+  </div>
+
+  <script src="./assets/shared.js"></script>
+  <script>
+    (function () {
+      const viewport = document.getElementById('stage-viewport');
+      const canvas = document.getElementById('stage-canvas');
+      const ctx = canvas.getContext('2d');
+      const slider = document.getElementById('param-slider');
+      const paramName = document.getElementById('param-name');
+      const paramValue = document.getElementById('param-value');
+      const stageFormula = document.getElementById('stage-formula');
+      const stageNote = document.getElementById('stage-note');
+      const tabs = Array.from(document.querySelectorAll('.stage-tab'));
+
+      const MODES = {
+        malus: {
+          label: '检偏角 θ', min: 0, max: 90, def: 32, unit: '°',
+          describe: (v) => {
+            const tr = Math.pow(Math.cos((v * Math.PI) / 180), 2);
+            return {
+              formula: `I = I₀ cos²(${v}°) = ${tr.toFixed(2)} I₀`,
+              note: '拖动滑块改变检偏器与起偏器夹角，实时观察透射波振幅与光强衰减'
+            };
+          }
+        },
+        calcite: {
+          label: '晶体转角 φ', min: 0, max: 90, def: 38, unit: '°',
+          describe: (v) => ({
+            formula: `nₒ = 1.658 · nₑ = 1.486 · φ = ${v}°`,
+            note: '非偏振光射入方解石晶体，分解为振动正交的寻常光（o 光）与非常光（e 光）'
+          })
+        },
+        stress: {
+          label: '应力光程差 Δ', min: 150, max: 1400, def: 680, unit: 'nm',
+          describe: (v) => ({
+            formula: `Γ = d · Δn = ${v} nm · 正交显色干涉`,
+            note: '钢化玻璃或透明胶带内部残余应力产生不同相位延迟，在正交偏振下呈现米歇尔-莱维干涉色'
+          })
+        },
+        rotary: {
+          label: '糖液管长 L', min: 10, max: 100, def: 58, unit: 'mm',
+          describe: (v) => ({
+            formula: `α(λ) ∝ L / λ² · L = ${v} mm`,
+            note: '不同波长线偏振光通过手性介质时偏振面旋转角不同，形成鲜明的旋光色散现象'
+          })
+        }
+      };
+
+      let mode = 'malus';
+      let val = 32;
+      let t = 0;
+
+      function syncMeta() {
+        const m = MODES[mode];
+        paramValue.textContent = val + m.unit;
+        const info = m.describe(val);
+        stageFormula.textContent = info.formula;
+        stageNote.textContent = info.note;
+      }
+
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          mode = btn.dataset.mode;
+          tabs.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', String(active));
+          });
+          const m = MODES[mode];
+          paramName.textContent = m.label;
+          slider.min = m.min;
+          slider.max = m.max;
+          slider.value = m.def;
+          val = m.def;
+          syncMeta();
+        });
+      });
+
+      slider.addEventListener('input', () => {
+        val = Number(slider.value);
+        syncMeta();
+      });
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = viewport.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawGrid(w, h) {
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.045)';
+        ctx.lineWidth = 1;
+        for (let x = 40; x < w; x += 40) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 40; y < h; y += 40) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+      }
+
+      function drawPlate(x, cy, label, sub, accent) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 250, 240, 0.06)';
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(x - 10, cy - 78, 20, 156, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 250, 240, 0.84)';
+        ctx.font = '500 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, cy - 92);
+        ctx.fillStyle = accent;
+        ctx.font = '500 11px JetBrains Mono, monospace';
+        ctx.fillText(sub, x, cy + 100);
+        ctx.restore();
+      }
+
+      function drawMalus(w, h) {
+        const cy = h * 0.52;
+        const p1 = w * 0.32;
+        const p2 = w * 0.65;
+        const rad = (val * Math.PI) / 180;
+        const cosA = Math.cos(rad);
+        const tr = cosA * cosA;
+
+        // Optical axis
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.16)';
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(w - 40, cy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Unpolarized incident waves (multi-plane)
+        ['rgba(255,170,0,0.45)', 'rgba(68,255,68,0.35)', 'rgba(255,68,68,0.65)'].forEach((c, idx) => {
+          ctx.strokeStyle = c;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let x = 44; x <= p1 - 12; x += 2) {
+            const y = cy + Math.sin(x * 0.055 - t + idx * 1.1) * (36 - idx * 6);
+            x === 44 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        });
+
+        // Linear polarized beam (0° red) between P1 and P2
+        ctx.strokeStyle = '#ff4444';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let x = p1 + 12; x <= p2 - 12; x += 2) {
+          const y = cy + Math.sin(x * 0.055 - t) * 44;
+          x === p1 + 12 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Transmitted wave after P2 (amplitude * cosθ)
+        ctx.strokeStyle = '#e9c46a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let x = p2 + 12; x <= w - 95; x += 2) {
+          const y = cy + Math.sin(x * 0.055 - t) * (44 * cosA);
+          x === p2 + 12 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        drawPlate(p1, cy, '起偏器 P₁', '0°', '#ff4444');
+        drawPlate(p2, cy, '检偏器 P₂', `${val}°`, '#e9c46a');
+
+        // Detector screen
+        const dx = w - 62;
+        const glow = ctx.createRadialGradient(dx, cy, 4, dx, cy, 34);
+        glow.addColorStop(0, `rgba(233, 196, 106, ${0.15 + tr * 0.85})`);
+        glow.addColorStop(1, 'rgba(233, 196, 106, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(dx, cy, 34, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(dx, cy, 24, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fffaf0';
+        ctx.font = '600 12px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(Math.round(tr * 100) + '%', dx, cy + 4);
+      }
+
+      function drawCalcite(w, h) {
+        const cy = h * 0.52;
+        const cx = w * 0.45;
+        const sep = 26 + Math.sin((val * Math.PI) / 180) * 32;
+
+        // Calcite rhombohedron
+        ctx.save();
+        ctx.fillStyle = 'rgba(164, 212, 197, 0.12)';
+        ctx.strokeStyle = 'rgba(164, 212, 197, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(cx - 56, cy - 68);
+        ctx.lineTo(cx + 76, cy - 68);
+        ctx.lineTo(cx + 42, cy + 68);
+        ctx.lineTo(cx - 90, cy + 68);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Optic axis dashed
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(233, 196, 106, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(cx - 50, cy + 54);
+        ctx.lineTo(cx + 50, cy - 54);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Incident unpolarized ray
+        ctx.strokeStyle = '#fffaf0';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(56, cy);
+        ctx.lineTo(cx - 72, cy);
+        ctx.stroke();
+
+        // o-ray (straight, 0° red)
+        ctx.strokeStyle = '#ff4444';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 72, cy);
+        ctx.lineTo(w - 110, cy);
+        ctx.stroke();
+
+        // e-ray (displaced, 90° green)
+        ctx.strokeStyle = '#44ff44';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 72, cy);
+        ctx.lineTo(cx + 56, cy - sep);
+        ctx.lineTo(w - 110, cy - sep);
+        ctx.stroke();
+
+        // Double image target dots
+        ctx.fillStyle = '#ff4444';
+        ctx.beginPath(); ctx.arc(w - 92, cy, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#44ff44';
+        ctx.beginPath(); ctx.arc(w - 92, cy - sep, 8, 0, Math.PI * 2); ctx.fill();
+
+        ctx.font = '500 12px Inter, sans-serif';
+        ctx.fillStyle = 'rgba(255, 250, 240, 0.85)';
+        ctx.textAlign = 'left';
+        ctx.fillText('o 光 (0°)', w - 76, cy + 4);
+        ctx.fillText('e 光 (90°)', w - 76, cy - sep + 4);
+        ctx.textAlign = 'center';
+        ctx.fillText('方解石晶体 CaCO₃', cx - 6, cy + 92);
+      }
+
+      function drawStress(w, h) {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const plateW = Math.min(w - 90, 620);
+        const plateH = h * 0.68;
+        const left = cx - plateW / 2;
+        const top = cy - plateH / 2;
+
+        // Draw smooth Michel-Levy photoelastic fringes inside glass specimen
+        const cell = 10;
+        for (let y = 0; y < plateH; y += cell) {
+          for (let x = 0; x < plateW; x += cell) {
+            const nx = (x / plateW - 0.5) * 2;
+            const ny = (y / plateH - 0.5) * 2;
+            const d1 = Math.hypot(nx + 0.42, ny * 0.85);
+            const d2 = Math.hypot(nx - 0.42, ny * 0.85);
+            const stressField = Math.abs(Math.sin(d1 * 4.2 - t * 0.25) + Math.cos(d2 * 4.2 + t * 0.2));
+            const retardation = val * (0.35 + stressField * 0.55);
+            const [r, g, b] = window.PolariScopeOptics.michelLevyRGB(retardation, true);
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+            ctx.fillRect(left + x, top + y, cell + 0.6, cell + 0.6);
+          }
+        }
+
+        // Specimen glass border
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(left, top, plateW, plateH);
+      }
+
+      function drawRotary(w, h) {
+        const cy = h * 0.52;
+        const tubeL = w * 0.26;
+        const tubeW = w * 0.46;
+
+        // Chiral sugar solution tube
+        ctx.fillStyle = 'rgba(42, 157, 143, 0.14)';
+        ctx.strokeStyle = 'rgba(164, 212, 197, 0.52)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(tubeL, cy - 58, tubeW, 116, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        const beams = [
+          { wl: '650 nm 红光', color: '#ff4444', rate: 0.45, offsetY: -22 },
+          { wl: '532 nm 绿光', color: '#44ff44', rate: 0.78, offsetY: 0 },
+          { wl: '460 nm 蓝光', color: '#6b8cff', rate: 1.18, offsetY: 22 }
+        ];
+
+        beams.forEach((b) => {
+          const rot = (val / 100) * b.rate * Math.PI;
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let x = 50; x <= w - 125; x += 2) {
+            const p = Math.max(0, Math.min(1, (x - tubeL) / tubeW));
+            const amp = Math.cos(p * rot) * 18;
+            const y = cy + b.offsetY + Math.sin(x * 0.065 - t) * amp;
+            x === 50 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = b.color;
+          ctx.font = '500 12px JetBrains Mono, monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(b.wl, w - 112, cy + b.offsetY + 4);
+        });
+
+        ctx.fillStyle = 'rgba(255, 250, 240, 0.78)';
+        ctx.font = '500 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('旋光介质（蔗糖溶液）', tubeL + tubeW / 2, cy + 84);
+      }
+
+      function render() {
+        const rect = viewport.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        t += 0.03;
+        ctx.clearRect(0, 0, w, h);
+        drawGrid(w, h);
+        if (mode === 'malus') drawMalus(w, h);
+        else if (mode === 'calcite') drawCalcite(w, h);
+        else if (mode === 'stress') drawStress(w, h);
+        else drawRotary(w, h);
+        requestAnimationFrame(render);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      syncMeta();
+      render();
+    })();
+  </script>
+</body>
+</html>

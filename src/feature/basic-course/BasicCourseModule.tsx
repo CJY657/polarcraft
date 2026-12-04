@@ -15,6 +15,7 @@ export const BasicCourseModule: React.FC<BasicCourseModuleProps> = ({
   mediaBaseUrl = "https://polarcraft.fun",
   currentUser = null,
   onPublishToVirtualLab,
+  onNavigateHome,
 }) => {
   const hostRef = useRef<HTMLDivElement | null>(null);
 
@@ -25,11 +26,12 @@ export const BasicCourseModule: React.FC<BasicCourseModuleProps> = ({
       mediaBaseUrl,
       currentUser,
       onPublishToVirtualLab,
+      onNavigateHome,
     });
     return () => {
       instance?.destroy?.();
     };
-  }, [standalone, mediaBaseUrl, currentUser, onPublishToVirtualLab]);
+  }, [standalone, mediaBaseUrl, currentUser, onPublishToVirtualLab, onNavigateHome]);
 
   const rootClassName = standalone
     ? "polarcraft-basic-course-root"

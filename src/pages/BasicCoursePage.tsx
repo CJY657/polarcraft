@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 
 import { PersistentHeader } from "@/components/shared";
 import { useOptionalAuth } from "@/contexts/AuthContext";
@@ -57,6 +57,10 @@ export default function BasicCoursePage() {
     [navigate],
   );
 
+  const handleNavigateHome = useCallback(() => {
+    navigate("/");
+  }, [navigate]);
+
   const handleOpenLogin = useCallback(() => {
     openAuthDialog("login", { returnTo: "/basic-course" });
   }, [openAuthDialog]);
@@ -101,10 +105,16 @@ export default function BasicCoursePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => navigate("/")}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--paper-border)] bg-[var(--clay-canvas)] px-5 text-sm font-medium text-[var(--clay-ink)] transition-colors hover:bg-[var(--clay-surface-strong)]"
+                  onClick={handleNavigateHome}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-transparent bg-[var(--clay-canvas)] ps-3.5 pe-4 text-sm font-medium text-[var(--clay-ink)] shadow-[0_0_0_1px_oklch(0_0_0/0.06),0_1px_2px_-1px_oklch(0_0_0/0.06),0_2px_4px_0_oklch(0_0_0/0.04)] transition-[background-color,box-shadow,transform] duration-150 ease-out [-webkit-tap-highlight-color:transparent] hover:bg-[var(--clay-surface-strong)] hover:shadow-[0_0_0_1px_oklch(0_0_0/0.08),0_1px_2px_-1px_oklch(0_0_0/0.08),0_2px_4px_0_oklch(0_0_0/0.06)] active:scale-[0.98] motion-reduce:active:scale-100 [.dark_&]:shadow-[0_0_0_1px_oklch(1_0_0/0.08)] [.dark_&]:hover:shadow-[0_0_0_1px_oklch(1_0_0/0.13)]"
                 >
-                  返回首页
+                  <ArrowLeft
+                    className="h-4 w-4 shrink-0 rtl:-scale-x-100"
+                    strokeWidth={2}
+                    absoluteStrokeWidth
+                    aria-hidden="true"
+                  />
+                  <span>返回首页</span>
                 </button>
               </div>
             </div>
@@ -115,6 +125,7 @@ export default function BasicCoursePage() {
             mediaBaseUrl={mediaBaseUrl}
             currentUser={currentUser}
             onPublishToVirtualLab={handlePublishToVirtualLab}
+            onNavigateHome={handleNavigateHome}
           />
         )}
       </main>

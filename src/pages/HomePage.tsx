@@ -18,6 +18,7 @@ import {
 
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { PolarizationTheaterHero } from "@/components/home/PolarizationTheaterHero";
 import { PersistentHeader } from "@/components/shared";
 import {
   findAdjacentExperiments,
@@ -137,17 +138,7 @@ const MODULE_CARD_STYLE: Record<
   },
 };
 
-const HERO_IMAGE = "/images/chromatic-polarization/钢化玻璃-正交偏振系统-正视图.jpg";
-const SUPPORTING_IMAGES = [
-  {
-    src: "/images/calcite/双折射成像.jpg",
-    alt: "冰洲石双折射成像",
-  },
-  {
-    src: "/images/optical-rotation/关闭室内照明、开启绿色激光和红色激光并使光经过偏振片后的正视图.jpg",
-    alt: "旋光实验中的红绿激光",
-  },
-];
+
 
 const TOPIC_NOTIFICATION_TYPES = new Set<NotificationType>([
   "project_invite",
@@ -768,63 +759,11 @@ export function HomePage() {
             </div>
           </section>
         ) : (
-          <section
-            data-testid="home-visitor-hero"
-            className="grid gap-6 rounded-[1.5rem] bg-clay-surface-soft px-5 py-7 sm:rounded-[2rem] sm:px-8 sm:py-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(340px,0.85fr)] lg:items-center lg:gap-10 lg:px-12 lg:py-12"
-          >
-            <div>
-              <span className="clay-badge">深圳零一学院 · 偏振光学研究型学习平台</span>
-              <h1 className="clay-display-lg mt-4">{resolvedHeroTitle}</h1>
-              <p className="mt-4 max-w-xl text-base leading-7 text-clay-body sm:text-lg">
-                从一块冰洲石的双影之谜出发，在真实实验、交互模拟与开放课题中看见光的隐藏维度。
-              </p>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigate("/experiments")}
-                  className="clay-button-primary"
-                >
-                  开启实验之旅
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate("/demos")}
-                  className="clay-button-secondary"
-                >
-                  体验交互模拟
-                </button>
-              </div>
-            </div>
-
-            <figure className="hidden gap-3 sm:grid">
-              <div className="overflow-hidden rounded-[1.35rem] border border-clay-surface-strong bg-clay-surface-card p-2">
-                <div className="overflow-hidden rounded-[1rem]">
-                  <SafeOpticsPhoto
-                    src={HERO_IMAGE}
-                    alt="偏振光下的钢化玻璃纹理"
-                    aspectClass="aspect-[16/10]"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {SUPPORTING_IMAGES.map((image) => (
-                  <div
-                    key={image.src}
-                    className="overflow-hidden rounded-[1.1rem] border border-clay-surface-strong bg-clay-surface-card p-1.5"
-                  >
-                    <div className="overflow-hidden rounded-[0.8rem]">
-                      <SafeOpticsPhoto
-                        src={image.src}
-                        alt={image.alt}
-                        aspectClass="aspect-[16/10]"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </figure>
-          </section>
+          <PolarizationTheaterHero
+            title={resolvedHeroTitle}
+            onStartExperiments={() => navigate("/experiments")}
+            onOpenSimulations={() => navigate("/demos")}
+          />
         )}
 
         {/* ============ COMPACT 7-MODULE GRID ============ */}

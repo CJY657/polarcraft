@@ -280,7 +280,7 @@ describe('HomePage', () => {
     expect(screen.queryByText('平台热度')).toBeNull();
   });
 
-  it('renders the anonymous visitor hero with primary and secondary actions and safe photo fallback', () => {
+  it('renders the interactive polarization theater hero with actions and optical view switcher', () => {
     render(<HomePage />);
 
     expect(screen.queryByTestId('home-continue-dashboard')).toBeNull();
@@ -295,10 +295,18 @@ describe('HomePage', () => {
     fireEvent.click(within(hero).getByRole('button', { name: '体验交互模拟' }));
     expect(mockNavigate).toHaveBeenLastCalledWith('/demos');
 
-    const heroPhoto = within(hero).getByAltText('偏振光下的钢化玻璃纹理');
-    fireEvent.error(heroPhoto);
-    expect(within(hero).queryByRole('img', { name: '偏振光下的钢化玻璃纹理' })).toBeNull();
-    expect(hero.textContent).toContain('偏振光下的钢化玻璃纹理');
+    const lensBtn = within(hero).getByRole('button', { name: '检偏镜透视' });
+    const crossedBtn = within(hero).getByRole('button', { name: '正交偏振' });
+    const naturalBtn = within(hero).getByRole('button', { name: '自然光' });
+    expect(lensBtn.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(crossedBtn);
+    expect(crossedBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(within(hero).getByTestId('home-hero-telemetry').textContent).toContain('90° CROSSED');
+
+    fireEvent.click(naturalBtn);
+    expect(naturalBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(within(hero).getByTestId('home-hero-telemetry').textContent).toContain('UNPOLARIZED');
   });
 
   it('navigates to the module route when a card is clicked', () => {

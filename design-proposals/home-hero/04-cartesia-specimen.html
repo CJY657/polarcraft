@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>方案 D · 科研手账标本台 | PolariScope 首页候选设计</title>
+  <link rel="icon" href="./assets/logo.png" />
+  <link rel="stylesheet" href="./assets/shared.css" />
+  <style>
+    .specimen-hero {
+      border-top: 1px solid var(--clay-surface-strong);
+      border-bottom: 1px solid var(--clay-surface-strong);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .specimen-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.88fr);
+    }
+
+    .specimen-editorial {
+      padding: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 4vw, 3.25rem) clamp(1.75rem, 3.5vw, 2.75rem) 0;
+      border-right: 1px solid var(--clay-surface-strong);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+
+    .specimen-h1 {
+      margin: 0;
+      font-size: clamp(2.35rem, 4.9vw, 3.85rem);
+      font-weight: 500;
+      line-height: 1.09;
+      letter-spacing: -0.03em;
+      color: var(--clay-ink);
+    }
+
+    .specimen-h1 .pine-mark {
+      color: var(--pine);
+    }
+
+    [data-theme="dark"] .specimen-h1 .pine-mark {
+      color: #38d1a7;
+    }
+
+    .specimen-lead {
+      margin: 1.25rem 0 0;
+      max-width: 34rem;
+      font-size: clamp(1rem, 1.25vw, 1.0625rem);
+      line-height: 1.75;
+      color: var(--clay-body);
+    }
+
+    .specimen-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .specimen-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .specimen-credit {
+      font-size: 0.8125rem;
+      color: var(--clay-muted);
+    }
+
+    /* Right: Interactive Calcite Double-Refraction Specimen Desk */
+    .specimen-plate {
+      padding: clamp(1.25rem, 2.5vw, 1.75rem) 0 clamp(1.25rem, 2.5vw, 1.75rem) clamp(1.25rem, 3vw, 2.25rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .plate-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .plate-name {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--clay-ink);
+    }
+
+    .plate-id {
+      font-size: 0.75rem;
+      color: var(--clay-muted);
+    }
+
+    .calcite-desk {
+      position: relative;
+      height: 258px;
+      border-radius: 16px;
+      background: var(--clay-surface-soft);
+      border: 1px solid var(--clay-surface-strong);
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .calcite-desk:active {
+      cursor: grabbing;
+    }
+
+    .calcite-desk canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .plate-spec-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .spec-metrics {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.75rem;
+      color: var(--clay-muted);
+    }
+
+    .spec-metrics b {
+      color: var(--clay-ink);
+      font-weight: 600;
+    }
+
+    .rotate-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--clay-body);
+    }
+
+    .rotate-control input[type="range"] {
+      width: 112px;
+      accent-color: var(--pine);
+      cursor: pointer;
+    }
+
+    /* Bottom 3-column hairline discipline ledger (Cartesia / academic index) */
+    .specimen-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--clay-surface-strong);
+    }
+
+    .strip-cell {
+      padding: 1.1rem 1.4rem;
+      border-right: 1px solid var(--clay-surface-strong);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      text-decoration: none;
+      color: inherit;
+      transition: background-color 160ms var(--ease);
+    }
+
+    .strip-cell:first-child {
+      padding-left: 0;
+    }
+
+    .strip-cell:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .strip-cell:hover {
+      background: var(--clay-surface-soft);
+    }
+
+    .strip-title {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--clay-ink);
+    }
+
+    .strip-desc {
+      margin: 0.25rem 0 0;
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--clay-muted);
+    }
+
+    .strip-tag {
+      font-size: 0.75rem;
+      color: var(--pine);
+      font-weight: 600;
+      white-space: nowrap;
+      padding-top: 0.1rem;
+    }
+
+    [data-theme="dark"] .strip-tag {
+      color: #38d1a7;
+    }
+
+    @media (max-width: 960px) {
+      .specimen-top {
+        grid-template-columns: 1fr;
+      }
+      .specimen-editorial {
+        padding: 1.5rem 0;
+        border-right: none;
+        border-bottom: 1px solid var(--clay-surface-strong);
+      }
+      .specimen-plate {
+        padding: 1.5rem 0;
+      }
+      .specimen-strip {
+        grid-template-columns: 1fr;
+      }
+      .strip-cell {
+        padding: 1rem 0;
+        border-right: none;
+        border-bottom: 1px solid var(--clay-surface-strong);
+      }
+      .strip-cell:last-child {
+        border-bottom: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="ps-header-slot"></div>
+
+  <main class="ps-main">
+    <section id="hero" class="specimen-hero" aria-label="偏振光下的新世界">
+      <div class="specimen-top">
+        <!-- Left: Architectural Editorial Typography -->
+        <div class="specimen-editorial">
+          <div>
+            <h1 class="specimen-h1">
+              从一块冰洲石出发，<br />看见<span class="pine-mark">偏振光</span>的新世界
+            </h1>
+            <p class="specimen-lead">
+              深圳零一学院偏振光学研究型学习平台。融合课堂真实实验、交互式光路仿真与开放式虚拟课题组，让抽象的麦克斯韦与斯托克斯参量变得触手可及。
+            </p>
+          </div>
+
+          <div class="specimen-actions-row">
+            <div class="specimen-btns">
+              <a href="#modules" class="btn-primary">
+                开启实验之旅
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </a>
+              <a href="#modules" class="btn-secondary">体验交互模拟</a>
+            </div>
+            <span class="specimen-credit">X-Institute · Open Wisdom Lab</span>
+          </div>
+        </div>
+
+        <!-- Right: Interactive Calcite Double-Refraction Specimen Plate -->
+        <div class="specimen-plate">
+          <div class="plate-header">
+            <h2 class="plate-name">冰洲石双折射标本 · CaCO₃</h2>
+            <span class="plate-id mono">SPECIMEN #1669</span>
+          </div>
+
+          <div class="calcite-desk" id="calcite-desk" title="拖动旋转方解石晶体，观察 e 光围绕 o 光旋转的双影">
+            <canvas id="calcite-canvas"></canvas>
+          </div>
+
+          <div class="plate-spec-bar">
+            <div class="spec-metrics mono">
+              <span>nₒ <b>1.658</b></span>
+              <span>nₑ <b>1.486</b></span>
+              <span>φ <b id="calcite-deg">35°</b></span>
+            </div>
+            <label class="rotate-control">
+              <span>旋转晶体</span>
+              <input id="calcite-range" type="range" min="0" max="360" value="35" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom 3-Column Hairline Index -->
+      <div class="specimen-strip">
+        <a href="#modules" class="strip-cell">
+          <div>
+            <p class="strip-title">真实实验观测</p>
+            <p class="strip-desc">从双折射、马吕斯定律到显色偏振的完整实验讲义与实拍影像</p>
+          </div>
+          <span class="strip-tag">实验</span>
+        </a>
+        <a href="#modules" class="strip-cell">
+          <div>
+            <p class="strip-title">定量光路仿真</p>
+            <p class="strip-desc">波片、偏振片与布儒斯特角交互式实验书，实时反馈物理参量</p>
+          </div>
+          <span class="strip-tag">模拟</span>
+        </a>
+        <a href="#modules" class="strip-cell">
+          <div>
+            <p class="strip-title">虚拟课题协作</p>
+            <p class="strip-desc">提出研究假设、上传偏振实验证据，与导师和同伴开展议题评议</p>
+          </div>
+          <span class="strip-tag">课题</span>
+        </a>
+      </div>
+    </section>
+
+    <div id="ps-modules-slot"></div>
+  </main>
+
+  <div class="proposal-ribbon">
+    <span>方案 D · 科研手账标本台（Cartesia × Runway）</span>
+    <a href="./index.html">返回对比总览</a>
+  </div>
+
+  <script src="./assets/shared.js"></script>
+  <script>
+    (function () {
+      const desk = document.getElementById('calcite-desk');
+      const canvas = document.getElementById('calcite-canvas');
+      const ctx = canvas.getContext('2d');
+      const range = document.getElementById('calcite-range');
+      const degEl = document.getElementById('calcite-deg');
+
+      let angle = 35;
+      let displayAngle = 35;
+      let dragging = false;
+      let startX = 0;
+      let startAngle = 35;
+
+      function setAngle(v) {
+        angle = ((v % 360) + 360) % 360;
+        range.value = Math.round(angle);
+        degEl.textContent = Math.round(angle) + '°';
+      }
+
+      range.addEventListener('input', () => setAngle(Number(range.value)));
+
+      desk.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        startX = e.clientX;
+        startAngle = angle;
+        desk.setPointerCapture(e.pointerId);
+      });
+      desk.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        setAngle(startAngle + (e.clientX - startX) * 0.8);
+      });
+      const stop = () => { dragging = false; };
+      desk.addEventListener('pointerup', stop);
+      desk.addEventListener('pointercancel', stop);
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = desk.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawSpecimenText(cx, cy, color, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '600 28px "PingFang SC", "Noto Sans SC", Inter, sans-serif';
+        ctx.fillText('偏振光学', cx, cy - 10);
+        ctx.font = '500 12px "JetBrains Mono", monospace';
+        ctx.fillText('POLARISCOPE · CaCO₃', cx, cy + 20);
+        ctx.restore();
+      }
+
+      function draw() {
+        const rect = desk.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+        // Shortest-arc smoothing
+        let diff = angle - displayAngle;
+        if (diff > 180) diff -= 360;
+        if (diff < -180) diff += 360;
+        displayAngle += diff * 0.16;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle graph-paper calibration ticks on warm desk
+        ctx.strokeStyle = isDark ? 'rgba(152, 183, 175, 0.12)' : 'rgba(10, 10, 10, 0.06)';
+        ctx.lineWidth = 1;
+        for (let x = 24; x < w; x += 24) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 24; y < h; y += 24) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const rad = (displayAngle * Math.PI) / 180;
+        const ink = isDark ? '#edf8f6' : '#0a0a0a';
+
+        // Base printed paper specimen underneath crystal
+        drawSpecimenText(cx, cy, ink, 0.28);
+
+        // Calcite rhombohedron crystal centered over text (rotates with φ)
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rad * 0.35);
+
+        const rw = Math.min(w * 0.56, 210);
+        const rh = 136;
+        const skew = 26;
+
+        const path = new Path2D();
+        path.moveTo(-rw / 2 + skew, -rh / 2);
+        path.lineTo(rw / 2 + skew, -rh / 2);
+        path.lineTo(rw / 2 - skew, rh / 2);
+        path.lineTo(-rw / 2 - skew, rh / 2);
+        path.closePath();
+
+        // Clip inside crystal to show authentic o-ray + displaced e-ray double image!
+        ctx.save();
+        ctx.clip(path);
+        ctx.fillStyle = isDark ? 'rgba(20, 46, 52, 0.88)' : 'rgba(255, 252, 245, 0.92)';
+        ctx.fill(path);
+
+        // Undo crystal rotation so text stays fixed to paper underneath
+        ctx.rotate(-rad * 0.35);
+
+        const shiftDist = 17;
+        const ex = Math.cos(rad) * shiftDist;
+        const ey = Math.sin(rad) * shiftDist;
+
+        // o-ray (stationary, subtle red polarization tint)
+        drawSpecimenText(0, 0, isDark ? '#ff8b8b' : '#b4432a', 0.88);
+        // e-ray (revolving around o-ray as crystal rotates, pine/teal tint)
+        drawSpecimenText(ex, ey, isDark ? '#38d1a7' : '#1f4e79', 0.85);
+        ctx.restore();
+
+        // Crisp crystal bevel & optical axis line
+        ctx.strokeStyle = isDark ? 'rgba(164, 212, 197, 0.65)' : 'rgba(38, 70, 83, 0.62)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke(path);
+
+        // Secondary 3D thickness edge
+        ctx.strokeStyle = isDark ? 'rgba(164, 212, 197, 0.25)' : 'rgba(38, 70, 83, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-rw / 2 + skew + 6, -rh / 2 + 6);
+        ctx.lineTo(rw / 2 + skew - 6, -rh / 2 + 6);
+        ctx.lineTo(rw / 2 - skew - 6, rh / 2 - 6);
+        ctx.lineTo(-rw / 2 - skew + 6, rh / 2 - 6);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.restore();
+
+        // Minimal legend chips in bottom corners (no overlapping text)
+        ctx.font = '500 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = isDark ? '#ff8b8b' : '#b4432a';
+        ctx.textAlign = 'left';
+        ctx.fillText('● o 光（固定）', 14, h - 14);
+        ctx.fillStyle = isDark ? '#38d1a7' : '#1f4e79';
+        ctx.textAlign = 'right';
+        ctx.fillText('● e 光（随晶旋转）', w - 14, h - 14);
+
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      draw();
+    })();
+  </script>
+</body>
+</html>

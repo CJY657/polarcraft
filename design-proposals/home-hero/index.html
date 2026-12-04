@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PolariScope 首页首屏候选方案评审台（基于 Mobbin 参考）</title>
+  <link rel="icon" href="./assets/logo.png" />
+  <style>
+    :root {
+      --bg: #fffaf0;
+      --soft: #faf5e8;
+      --card: #f5f0e0;
+      --line: #e4decb;
+      --ink: #0a0a0a;
+      --body: #3a3a3a;
+      --muted: #6a6a6a;
+      --pine: #264653;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Review Bar */
+    .studio-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 250, 240, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .studio-bar-inner {
+      max-width: 92rem;
+      margin: 0 auto;
+      padding: 0.75rem clamp(1rem, 2.5vw, 1.75rem);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .studio-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .studio-brand img {
+      height: 26px;
+      width: auto;
+    }
+
+    .studio-brand-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+
+    .studio-brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .scheme-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.25rem;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .scheme-tab {
+      min-height: 36px;
+      padding: 0 0.85rem;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--body);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .scheme-tab:hover { color: var(--ink); }
+    .scheme-tab.active {
+      background: var(--ink);
+      color: var(--bg);
+      font-weight: 600;
+    }
+
+    .studio-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .tool-group {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      padding: 0.2rem;
+      gap: 0.2rem;
+    }
+
+    .tool-btn {
+      min-height: 32px;
+      padding: 0 0.65rem;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+
+    .tool-btn.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .open-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 38px;
+      padding: 0 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .open-btn:hover {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    /* Main Layout */
+    .studio-body {
+      max-width: 92rem;
+      margin: 0 auto;
+      padding: 1.25rem clamp(1rem, 2.5vw, 1.75rem) 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.25rem;
+    }
+
+    /* Live Interactive Stage Frame */
+    .preview-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .preview-frame-wrap {
+      width: 100%;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      overflow: hidden;
+      transition: width 260ms var(--ease);
+      box-shadow: 0 18px 40px -28px rgba(10, 10, 10, 0.25);
+    }
+
+    .preview-frame-wrap.tablet { width: min(100%, 900px); }
+    .preview-frame-wrap.mobile { width: min(100%, 396px); }
+
+    .browser-chrome {
+      height: 38px;
+      padding: 0 1rem;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .chrome-dots {
+      display: inline-flex;
+      gap: 0.35rem;
+    }
+
+    .chrome-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: var(--line);
+    }
+
+    .chrome-url {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--body);
+    }
+
+    iframe#preview-iframe {
+      display: block;
+      width: 100%;
+      height: 760px;
+      border: none;
+      background: #fffaf0;
+    }
+
+    /* Design Brief & Mobbin Reference Panel */
+    .brief-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+      gap: 1.5rem;
+      border-top: 1px solid var(--line);
+      padding-top: 1.75rem;
+    }
+
+    .brief-title {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .brief-summary {
+      margin: 0.65rem 0 0;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: var(--body);
+    }
+
+    .brief-points {
+      margin: 1.15rem 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .brief-points li {
+      padding-left: 1rem;
+      position: relative;
+      font-size: 0.875rem;
+      color: var(--body);
+    }
+
+    .brief-points li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.6em;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--pine);
+    }
+
+    .mobbin-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .mobbin-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .mobbin-head h3 {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .mobbin-thumbs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .mobbin-thumb {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .mobbin-thumb img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--card);
+    }
+
+    .mobbin-thumb span {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--body);
+    }
+
+    /* Comparison Table */
+    .compare-section {
+      border-top: 1px solid var(--line);
+      padding-top: 1.75rem;
+    }
+
+    .compare-section h2 {
+      margin: 0 0 1rem;
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+
+    .compare-table-wrap {
+      overflow-x: auto;
+    }
+
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .compare-table th,
+    .compare-table td {
+      text-align: left;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    .compare-table th {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--soft);
+    }
+
+    .compare-table tr.active-row td {
+      background: var(--soft);
+    }
+
+    .pick-link {
+      font-weight: 600;
+      color: var(--pine);
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-size: 0.875rem;
+    }
+
+    @media (max-width: 960px) {
+      .brief-grid {
+        grid-template-columns: 1fr;
+      }
+      iframe#preview-iframe {
+        height: 640px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="studio-bar">
+    <div class="studio-bar-inner">
+      <div class="studio-brand">
+        <img src="./assets/logo.png" alt="PolariScope" />
+        <div>
+          <h1 class="studio-brand-title">首页首屏候选方案评审台</h1>
+          <div class="studio-brand-sub">导航模块上方区域 · 基于 Mobbin 优秀案例转译</div>
+        </div>
+      </div>
+
+      <div class="scheme-tabs" role="tablist" aria-label="切换候选设计方案">
+        <button type="button" class="scheme-tab active" data-id="a">A · 学术双栏</button>
+        <button type="button" class="scheme-tab" data-id="b">B · 光学舞台</button>
+        <button type="button" class="scheme-tab" data-id="c">C · 全幅剧场</button>
+        <button type="button" class="scheme-tab" data-id="d">D · 手账标本台</button>
+      </div>
+
+      <div class="studio-tools">
+        <div class="tool-group" aria-label="视口宽度切换">
+          <button type="button" class="tool-btn active" data-vp="desktop">桌面端</button>
+          <button type="button" class="tool-btn" data-vp="tablet">平板</button>
+          <button type="button" class="tool-btn" data-vp="mobile">手机</button>
+        </div>
+        <div class="tool-group" aria-label="主题切换">
+          <button type="button" class="tool-btn active" data-theme-btn="light">暖纸</button>
+          <button type="button" class="tool-btn" data-theme-btn="dark">暗室</button>
+        </div>
+        <a id="open-fullscreen" class="open-btn" href="./01-contra-editorial.html" target="_blank" rel="noopener">
+          全屏演示 ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="studio-body">
+    <!-- Interactive Live Preview -->
+    <section class="preview-shell" aria-label="实时交互预览">
+      <div id="preview-wrap" class="preview-frame-wrap">
+        <div class="browser-chrome">
+          <div class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <span class="chrome-url" id="chrome-url">polariscope.edu / 方案 A（支持直接拖动交互）</span>
+          <span id="chrome-hint">提示：可直接拖拽下方光学装置实时体验</span>
+        </div>
+        <iframe id="preview-iframe" src="./01-contra-editorial.html" title="候选首页首屏实时预览"></iframe>
+      </div>
+    </section>
+
+    <!-- Selected Scheme Rationale + Mobbin Reference Evidence -->
+    <section class="brief-grid" aria-label="当前方案设计解读与 Mobbin 灵感来源">
+      <div>
+        <h2 class="brief-title" id="brief-title">方案 A · 学术编辑双栏（光学暗箱检偏器）</h2>
+        <p class="brief-summary" id="brief-summary"></p>
+        <ul class="brief-points" id="brief-points"></ul>
+      </div>
+
+      <div class="mobbin-box">
+        <div class="mobbin-head">
+          <h3>Mobbin 灵感参考案例</h3>
+          <span style="font-size:0.75rem;color:var(--muted);">点击缩略图打开 Mobbin 原页</span>
+        </div>
+        <div class="mobbin-thumbs" id="mobbin-thumbs"></div>
+      </div>
+    </section>
+
+    <!-- Side-by-side Decision Matrix -->
+    <section class="compare-section" aria-label="四套方案对比矩阵">
+      <h2>四套候选方案横向对比</h2>
+      <div class="compare-table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>方案</th>
+              <th>Mobbin 核心参考</th>
+              <th>首屏交互亮点</th>
+              <th>最适合的展示场合</th>
+              <th>快速查看</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-row="a" class="active-row">
+              <td><strong>方案 A · 学术编辑双栏</strong></td>
+              <td>Contra Labs + Cartesia</td>
+              <td>左侧暗箱马吕斯定律检偏器，拖拽实时改变 θ 与透射光强 I/I₀</td>
+              <td>领导参访、学术汇报、强调优雅克制的高校科研品位</td>
+              <td><button type="button" class="pick-link" data-pick="a">切换到方案 A</button></td>
+            </tr>
+            <tr data-row="b">
+              <td><strong>方案 B · 交互光学舞台</strong></td>
+              <td>Sana + OpenAI Research</td>
+              <td>居中叙事 + 全宽 4 合 1 实验舞台（马吕斯 / 双折射 / 应力 / 旋光）</td>
+              <td>大屏路演、课堂投屏、让听众第一时间动手体验产品实力</td>
+              <td><button type="button" class="pick-link" data-pick="b">切换到方案 B</button></td>
+            </tr>
+            <tr data-row="c">
+              <td><strong>方案 C · 全幅光学剧场</strong></td>
+              <td>Huey Lightshop + OpenAI</td>
+              <td>全宽暗室偏振显色画幅 + 随鼠标移动的 90° 检偏镜透视圆环</td>
+              <td>对外发布、成果展览、追求第一眼最强视觉震撼与记忆点</td>
+              <td><button type="button" class="pick-link" data-pick="c">切换到方案 C</button></td>
+            </tr>
+            <tr data-row="d">
+              <td><strong>方案 D · 科研手账标本台</strong></td>
+              <td>Cartesia + Runway RNA</td>
+              <td>瑞士细线编辑网格 + 可旋转冰洲石（CaCO₃）双影折射标本台</td>
+              <td>日常教学与展示兼顾，与站内「手账实验风」衔接最自然</td>
+              <td><button type="button" class="pick-link" data-pick="d">切换到方案 D</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const SCHEMES = {
+        a: {
+          file: './01-contra-editorial.html',
+          urlLabel: 'polariscope.edu / 01-contra-editorial.html',
+          hint: '提示：可在左侧暗箱中左右拖拽旋转检偏器，或点击 0°/30°/45°/90° 预设',
+          title: '方案 A · 学术编辑双栏（光学暗箱检偏器）',
+          summary: '借鉴 Contra Labs 的留白张力与竖幅艺术框构图，叠加 Cartesia 的双色重点词学术标题：放弃“套在灰盒子里的旧首屏”，让暖米白画布直接呼吸，左侧以单一纯黑光学暗箱承载真实的马吕斯定律交互检偏装置，右侧用大尺度中文排版与细线元数据索引建立高校研究平台气场。',
+          points: [
+            '严格贴合 DESIGN.md 的「暖纸外框 + 单一暗室观察窗」核心原则，视觉克制、零套娃卡片。',
+            '无需外部照片依赖即可呈现极高质量的物理交互装置，汇报演示时手指一拖即可直观讲解 I = I₀ cos²θ。',
+            '首屏高度紧凑，1440×900 视口下可直接看到下方「平台模块导航」的色块引导，首屏动线清晰。'
+          ],
+          refs: [
+            { name: 'Contra Labs · 不对称留白画框', img: './mobbin-refs/contra-labs.jpg', url: 'https://mobbin.com/sites/sections/fd230352-a273-4882-b2f4-1f8ed2b32651' },
+            { name: 'Cartesia · 双色学术宣言排版', img: './mobbin-refs/cartesia.jpg', url: 'https://mobbin.com/sites/sections/5d435d51-0e0a-4946-b512-15b4efd875c4' }
+          ]
+        },
+        b: {
+          file: './02-sana-stage.html',
+          urlLabel: 'polariscope.edu / 02-sana-stage.html',
+          hint: '提示：点击舞台上方 4 个物理实验页签，并拖动右侧参数滑块实时演示',
+          title: '方案 B · 居中叙事 + 交互光学舞台',
+          summary: '转译自 Sana 的“居中精炼大标题 + 分段能力切换条 + 宽幅实时产品视口”结构。将 PolariScope 最引以为傲的四大光学现象（马吕斯定律、冰洲石双折射、显色应力偏振、旋光色散）浓缩进首屏全宽暗室舞台，让来访者在进入任何二级页面前就先体验到平台的核心教学与仿真实力。',
+          points: [
+            '演示效果极佳：汇报时只需依次点选 4 个标签，30 秒即可完整展示平台的偏振光学广度。',
+            '视觉对称大气，适合投影大屏与宽屏桌面端；手机端自动折叠为紧凑单列。',
+            '底部自带实时物理公式与直达「完整光路实验书」入口，无缝承接下方 7 大模块卡片。'
+          ],
+          refs: [
+            { name: 'Sana · 居中标题与交互舞台切换', img: './mobbin-refs/sana-2.jpg', url: 'https://mobbin.com/sites/sections/7f35e77e-e242-4333-809d-49fc3156ba43' },
+            { name: 'OpenAI · 单焦点居中展示叙事', img: './mobbin-refs/openai.jpg', url: 'https://mobbin.com/sites/sections/2bbc707f-df83-4b85-b0f2-87f43e596557' }
+          ]
+        },
+        c: {
+          file: './03-huey-immersive.html',
+          urlLabel: 'polariscope.edu / 03-huey-immersive.html',
+          hint: '提示：在暗室画幅内移动鼠标带动 90° 检偏圆环，或点击右上角切换观察视角',
+          title: '方案 C · 全幅光学剧场（偏振检偏镜视窗）',
+          summary: '受 Huey Lightshop 的暖纸顶栏配电影感全宽视口与视角开关启发：把整块首屏化作一扇偏振光学暗室剧场。画幅默认呈现平静的自然光玻璃轮廓，而画面中的圆形检偏镜所到之处，实时显现基于米歇尔-莱维物理光程差计算的绚丽应力双折射干涉图谱。',
+          points: [
+            '最具“第一眼惊艳感”：鼠标轻扫即可用视觉直觉讲明白“什么是偏振光下的隐藏维度”。',
+            '右上角「检偏镜透视 / 全幅正交偏振 / 自然光原貌」三态切换，像专业仪器一样利落。',
+            '左下角配合克制的定向暗角遮罩，保证白色中文标题与按钮在任何光场位置都有超高可读性。'
+          ],
+          refs: [
+            { name: 'Huey Lightshop · 暖纸顶栏 + 全幅光影剧场', img: './mobbin-refs/huey-lightshop.jpg', url: 'https://mobbin.com/sites/sections/0548a89a-dd97-4cc7-8b09-76c9d414b1c6' },
+            { name: 'OpenAI · 满幅视觉与极简文字叠层', img: './mobbin-refs/openai.jpg', url: 'https://mobbin.com/sites/sections/2bbc707f-df83-4b85-b0f2-87f43e596557' }
+          ]
+        },
+        d: {
+          file: './04-cartesia-specimen.html',
+          urlLabel: 'polariscope.edu / 04-cartesia-specimen.html',
+          hint: '提示：拖拽右侧冰洲石晶体或滑动下方角度条，观察 e 光围绕 o 光旋转的双影',
+          title: '方案 D · 科研手账标本台（典藏编辑网格）',
+          summary: '融合 Cartesia 的学术编辑分栏与 Runway RNA Sessions 的自然博物馆标本策展气质：用 `1px` 暖墨细线在暖纸底色上勾勒建筑感首屏，右侧陈列一枚致敬 1669 年双折射发现史的「冰洲石 CaCO₃ 交互标本」，拖动即可复现寻常光固定、非常光绕转的经典物理现象。',
+          points: [
+            '气质与 PolariScope 现有的 `/lab/*` 科研手账与 `/experiments` 讲义风格一脉相承，全站统一性最高。',
+            '不依赖纯黑大面积色块，浅色模式下极度清爽耐看，长久作为正式首页不过时。',
+            '底部 3 栏细线索引条把「真实实验 / 定量仿真 / 课题协作」一目了然地串起，与下方 7 模块卡片形成清晰节奏。'
+          ],
+          refs: [
+            { name: 'Cartesia · 极简学术研究网格', img: './mobbin-refs/cartesia.jpg', url: 'https://mobbin.com/sites/sections/5d435d51-0e0a-4946-b512-15b4efd875c4' },
+            { name: 'Runway RNA · 博物馆标本策展构图', img: './mobbin-refs/runway-2.jpg', url: 'https://mobbin.com/sites/sections/a139d1ae-1780-4161-958b-2e15832c59f2' }
+          ]
+        }
+      };
+
+      const iframe = document.getElementById('preview-iframe');
+      const wrap = document.getElementById('preview-wrap');
+      const openBtn = document.getElementById('open-fullscreen');
+      const chromeUrl = document.getElementById('chrome-url');
+      const chromeHint = document.getElementById('chrome-hint');
+      const briefTitle = document.getElementById('brief-title');
+      const briefSummary = document.getElementById('brief-summary');
+      const briefPoints = document.getElementById('brief-points');
+      const mobbinThumbs = document.getElementById('mobbin-thumbs');
+
+      let currentId = 'a';
+      let currentTheme = 'light';
+
+      function syncThemeToIframe() {
+        try {
+          iframe.contentWindow.postMessage({ type: 'set-theme', theme: currentTheme }, '*');
+        } catch (_) {}
+      }
+
+      iframe.addEventListener('load', syncThemeToIframe);
+
+      function selectScheme(id) {
+        const s = SCHEMES[id];
+        if (!s) return;
+        currentId = id;
+
+        document.querySelectorAll('.scheme-tab').forEach((t) => t.classList.toggle('active', t.dataset.id === id));
+        document.querySelectorAll('tr[data-row]').forEach((r) => r.classList.toggle('active-row', r.dataset.row === id));
+
+        iframe.src = s.file + (currentTheme === 'dark' ? '?theme=dark' : '');
+        openBtn.href = s.file + (currentTheme === 'dark' ? '?theme=dark' : '');
+        chromeUrl.textContent = s.urlLabel;
+        chromeHint.textContent = s.hint;
+
+        briefTitle.textContent = s.title;
+        briefSummary.textContent = s.summary;
+        briefPoints.innerHTML = s.points.map((p) => `<li>${p}</li>`).join('');
+        mobbinThumbs.innerHTML = s.refs.map((r) => `
+          <a class="mobbin-thumb" href="${r.url}" target="_blank" rel="noopener">
+            <img src="${r.img}" alt="${r.name}" />
+            <span>${r.name} ↗</span>
+          </a>
+        `).join('');
+      }
+
+      document.querySelectorAll('.scheme-tab').forEach((btn) => {
+        btn.addEventListener('click', () => selectScheme(btn.dataset.id));
+      });
+
+      document.querySelectorAll('.pick-link').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectScheme(btn.dataset.pick);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      document.querySelectorAll('[data-vp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const vp = btn.dataset.vp;
+          document.querySelectorAll('[data-vp]').forEach((b) => b.classList.toggle('active', b === btn));
+          wrap.classList.remove('tablet', 'mobile');
+          if (vp === 'tablet') wrap.classList.add('tablet');
+          if (vp === 'mobile') wrap.classList.add('mobile');
+        });
+      });
+
+      document.querySelectorAll('[data-theme-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentTheme = btn.dataset.themeBtn;
+          document.querySelectorAll('[data-theme-btn]').forEach((b) => b.classList.toggle('active', b === btn));
+          openBtn.href = SCHEMES[currentId].file + (currentTheme === 'dark' ? '?theme=dark' : '');
+          syncThemeToIframe();
+        });
+      });
+
+      selectScheme('a');
+    })();
+  </script>
+</body>
+</html>

@@ -716,7 +716,12 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     return `
       <div class="bc-subnav">
         <div class="bc-subnav-inner">
-          <div class="bc-tabs" role="tablist" aria-label="基础课导航">
+          <div class="bc-subnav-lead">
+            <button type="button" class="bc-home-btn" data-return-home title="返回 PolariScope 首页">
+              ${uiIcon("backHome", 16, { strokeWidth: 2, className: "bc-home-btn-icon" })}
+              <span>返回首页</span>
+            </button>
+            <div class="bc-tabs" role="tablist" aria-label="基础课导航">
             <button type="button" role="tab" aria-selected="${state.activeTab === "workbench"}" class="bc-tab ${state.activeTab === "workbench" ? "is-active" : ""}" data-goto-tab="workbench" title="探索：知识星图与双视图工作台">
               ${uiIcon("network", 15)}
               <span>探索</span>
@@ -741,6 +746,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
                    </button>`
                 : ""
             }
+            </div>
           </div>
 
           <div class="bc-search-wrap">
@@ -1433,6 +1439,16 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
 
   function bindDelegatedActions(scopeEl) {
     if (!scopeEl) return;
+
+    scopeEl.querySelectorAll("[data-return-home]").forEach((el) => {
+      el.onclick = () => {
+        if (typeof options.onNavigateHome === "function") {
+          options.onNavigateHome();
+        } else if (typeof window !== "undefined") {
+          window.location.href = standalone ? mediaBaseUrl : "/";
+        }
+      };
+    });
 
     scopeEl.querySelectorAll("[data-goto-tab]").forEach((el) => {
       el.onclick = () => {

@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>方案 A · 学术编辑双栏 | PolariScope 首页候选设计</title>
+  <link rel="icon" href="./assets/logo.png" />
+  <link rel="stylesheet" href="./assets/shared.css" />
+  <style>
+    .hero-contra {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.1fr);
+      gap: clamp(2rem, 5vw, 4.75rem);
+      align-items: center;
+      padding: clamp(0.75rem, 2vw, 1.5rem) 0 clamp(1.25rem, 2.5vw, 2rem);
+      border-bottom: 1px solid var(--clay-surface-strong);
+    }
+
+    /* Left: Portrait Optical Dark-Chamber Plate (Contra Labs silhouette) */
+    .plate-frame {
+      position: relative;
+      border-radius: 20px;
+      background: var(--exp-stage);
+      border: 1px solid var(--exp-stage-border);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 440px;
+    }
+
+    .plate-canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 365px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .plate-canvas-wrap:active {
+      cursor: grabbing;
+    }
+
+    .plate-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .plate-overlay-meta {
+      position: absolute;
+      left: 1.25rem;
+      top: 1.15rem;
+      right: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      font-size: 0.75rem;
+      color: rgba(255, 250, 240, 0.68);
+    }
+
+    .plate-live-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: rgba(255, 250, 240, 0.86);
+    }
+
+    .plate-live-dot::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #2a9d8f;
+    }
+
+    .plate-caption {
+      position: absolute;
+      left: 1.25rem;
+      bottom: 1.1rem;
+      right: 1.25rem;
+      pointer-events: none;
+    }
+
+    .plate-caption-title {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      color: #fffaf0;
+      line-height: 1.3;
+    }
+
+    .plate-caption-sub {
+      margin: 0.25rem 0 0;
+      font-size: 0.8125rem;
+      color: rgba(255, 250, 240, 0.68);
+    }
+
+    .plate-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.25rem;
+      border-top: 1px solid rgba(255, 250, 240, 0.12);
+      background: rgba(255, 250, 240, 0.03);
+      flex-wrap: wrap;
+    }
+
+    .angle-presets {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .preset-btn {
+      min-height: 32px;
+      padding: 0 0.65rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 250, 240, 0.18);
+      background: transparent;
+      color: rgba(255, 250, 240, 0.78);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+    }
+
+    .preset-btn:hover {
+      background: rgba(255, 250, 240, 0.1);
+      color: #fffaf0;
+    }
+
+    .preset-btn.active {
+      background: #fffaf0;
+      border-color: #fffaf0;
+      color: #0a0a0a;
+    }
+
+    .plate-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.9rem;
+      font-size: 0.8125rem;
+      color: rgba(255, 250, 240, 0.88);
+    }
+
+    .plate-readout span b {
+      font-weight: 600;
+      color: #e9c46a;
+    }
+
+    /* Right: Pure Warm-Paper Editorial Statement (Cartesia two-tone emphasis) */
+    .editorial-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 0.5rem 0;
+    }
+
+    .editorial-h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: var(--clay-ink);
+    }
+
+    .editorial-h1 .accent {
+      color: var(--pine);
+    }
+
+    [data-theme="dark"] .editorial-h1 .accent {
+      color: #38d1a7;
+    }
+
+    .editorial-lead {
+      margin: 0;
+      max-width: 36rem;
+      font-size: clamp(1rem, 1.35vw, 1.125rem);
+      line-height: 1.75;
+      color: var(--clay-body);
+    }
+
+    .editorial-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.25rem;
+    }
+
+    .editorial-ledger {
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--clay-surface-strong);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .ledger-item dt {
+      font-size: 0.75rem;
+      color: var(--clay-muted);
+      margin: 0;
+    }
+
+    .ledger-item dd {
+      margin: 0.25rem 0 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--clay-ink);
+    }
+
+    @media (max-width: 960px) {
+      .hero-contra {
+        grid-template-columns: 1fr;
+        gap: 1.75rem;
+      }
+      .plate-frame {
+        order: 2;
+        min-height: 360px;
+      }
+      .plate-canvas-wrap {
+        min-height: 295px;
+      }
+      .editorial-col {
+        order: 1;
+      }
+      .editorial-ledger {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .editorial-ledger {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+        padding-top: 0.85rem;
+      }
+      .ledger-item dd {
+        font-size: 0.8125rem;
+      }
+      .editorial-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="ps-header-slot"></div>
+
+  <main class="ps-main">
+    <section id="hero" class="hero-contra" aria-label="偏振光下的新世界">
+      <!-- Left: Portrait Optical Dark Chamber -->
+      <figure class="plate-frame" style="margin:0;">
+        <div class="plate-canvas-wrap" id="malus-stage" title="左右拖动旋转检偏器角度">
+          <canvas id="malus-canvas"></canvas>
+          <div class="plate-overlay-meta">
+            <span class="plate-live-dot">拖动旋转检偏器</span>
+            <span class="mono" id="stokes-readout">S₁ +0.50</span>
+          </div>
+          <figcaption class="plate-caption">
+            <p class="plate-caption-title">正交偏振场 · 马吕斯定律观测</p>
+            <p class="plate-caption-sub">I = I₀ cos²θ · 旋转检偏轴实时观察偏振态消光与透射</p>
+          </figcaption>
+        </div>
+
+        <div class="plate-controls">
+          <div class="angle-presets" role="group" aria-label="检偏角预设">
+            <button type="button" class="preset-btn" data-angle="0">0° 平行</button>
+            <button type="button" class="preset-btn active" data-angle="30">30°</button>
+            <button type="button" class="preset-btn" data-angle="45">45° 半透</button>
+            <button type="button" class="preset-btn" data-angle="90">90° 消光</button>
+          </div>
+          <div class="plate-readout mono">
+            <span>θ = <b id="angle-val">30°</b></span>
+            <span>I/I₀ = <b id="intensity-val">0.75</b></span>
+          </div>
+        </div>
+      </figure>
+
+      <!-- Right: Open Warm-Paper Editorial Typography -->
+      <div class="editorial-col">
+        <h1 class="editorial-h1">
+          偏振光下的<br /><span class="accent">新世界</span>
+        </h1>
+        <p class="editorial-lead">
+          从一块冰洲石的双影之谜出发，在真实实验、交互物理仿真与开放科研课题中，亲手看见光的隐藏维度。
+        </p>
+
+        <div class="editorial-actions">
+          <a href="#modules" class="btn-primary">
+            开启实验之旅
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+          <a href="#modules" class="btn-secondary">体验交互模拟</a>
+        </div>
+
+        <dl class="editorial-ledger">
+          <div class="ledger-item">
+            <dt>发起机构</dt>
+            <dd>深圳零一学院</dd>
+          </div>
+          <div class="ledger-item">
+            <dt>研究路径</dt>
+            <dd>实验 · 模拟 · 课题</dd>
+          </div>
+          <div class="ledger-item">
+            <dt>开放空间</dt>
+            <dd class="tabular">7 大主题工作台</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div id="ps-modules-slot"></div>
+  </main>
+
+  <div class="proposal-ribbon">
+    <span>方案 A · 学术编辑双栏（Contra Labs × Cartesia）</span>
+    <a href="./index.html">返回对比总览</a>
+  </div>
+
+  <script src="./assets/shared.js"></script>
+  <script>
+    (function () {
+      const stage = document.getElementById('malus-stage');
+      const canvas = document.getElementById('malus-canvas');
+      const ctx = canvas.getContext('2d');
+      const angleVal = document.getElementById('angle-val');
+      const intensityVal = document.getElementById('intensity-val');
+      const stokesVal = document.getElementById('stokes-readout');
+      const presetBtns = Array.from(document.querySelectorAll('.preset-btn'));
+
+      let targetAngle = 30;
+      let currentAngle = 30;
+      let dragging = false;
+      let dragStartX = 0;
+      let dragStartAngle = 30;
+      let phase = 0;
+
+      function updateReadout(deg) {
+        const rad = (deg * Math.PI) / 180;
+        const transmittance = Math.pow(Math.cos(rad), 2);
+        const s1 = Math.cos(2 * rad);
+        angleVal.textContent = Math.round(deg) + '°';
+        intensityVal.textContent = transmittance.toFixed(2);
+        stokesVal.textContent = 'S₁ ' + (s1 >= 0 ? '+' : '') + s1.toFixed(2);
+
+        presetBtns.forEach((btn) => {
+          const v = Number(btn.dataset.angle);
+          btn.classList.toggle('active', Math.abs(v - Math.round(deg)) <= 1);
+        });
+      }
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          targetAngle = Number(btn.dataset.angle);
+          updateReadout(targetAngle);
+        });
+      });
+
+      stage.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        dragStartX = e.clientX;
+        dragStartAngle = targetAngle;
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const delta = (e.clientX - dragStartX) * 0.45;
+        targetAngle = Math.max(0, Math.min(90, dragStartAngle + delta));
+        updateReadout(targetAngle);
+      });
+
+      const endDrag = () => { dragging = false; };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = stage.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function draw() {
+        const rect = stage.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        currentAngle += (targetAngle - currentAngle) * 0.14;
+        phase += 0.032;
+
+        const rad = (currentAngle * Math.PI) / 180;
+        const cosA = Math.cos(rad);
+        const transmittance = cosA * cosA;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle darkroom optical bench grid
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.05)';
+        ctx.lineWidth = 1;
+        const step = 32;
+        for (let x = step; x < w; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+        for (let y = step; y < h; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        const cx = w * 0.5;
+        const cy = h * 0.46;
+        const radius = Math.min(w, h) * 0.31;
+
+        // Ambient radial light cone inside aperture (scales strictly by cos²θ)
+        const glow = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius * 1.15);
+        const rC = Math.round(233 * transmittance + 42 * (1 - transmittance));
+        const gC = Math.round(196 * transmittance + 157 * (1 - transmittance));
+        const bC = Math.round(106 * transmittance + 143 * (1 - transmittance));
+        glow.addColorStop(0, `rgba(${rC}, ${gC}, ${bC}, ${0.14 + transmittance * 0.42})`);
+        glow.addColorStop(0.62, `rgba(42, 157, 143, ${0.06 + transmittance * 0.16})`);
+        glow.addColorStop(1, 'rgba(17, 17, 16, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Outer precision degree scale ring
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let d = 0; d < 360; d += 15) {
+          const a = (d * Math.PI) / 180;
+          const major = d % 45 === 0;
+          const r1 = radius - (major ? 10 : 5);
+          ctx.strokeStyle = major ? 'rgba(255, 250, 240, 0.48)' : 'rgba(255, 250, 240, 0.18)';
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+          ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+          ctx.stroke();
+        }
+
+        // Fixed Polarizer P1 vertical grating (0°)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, radius - 14, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.12)';
+        ctx.lineWidth = 1;
+        for (let x = -radius; x <= radius; x += 12) {
+          ctx.beginPath();
+          ctx.moveTo(x, -radius);
+          ctx.lineTo(x, radius);
+          ctx.stroke();
+        }
+
+        // Rotating Analyzer P2 grating (rotated by θ)
+        ctx.save();
+        ctx.rotate(rad);
+        ctx.strokeStyle = `rgba(233, 196, 106, ${0.18 + (1 - transmittance) * 0.25})`;
+        for (let x = -radius; x <= radius; x += 12) {
+          ctx.beginPath();
+          ctx.moveTo(x, -radius);
+          ctx.lineTo(x, radius);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Animated transmitted polarization sine wave along analyzer axis
+        const amp = (radius * 0.48) * cosA;
+        ctx.save();
+        ctx.rotate(rad - Math.PI / 2);
+        ctx.strokeStyle = '#fffaf0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = -radius + 16; x <= radius - 16; x += 2) {
+          const y = Math.sin(x * 0.065 - phase) * amp;
+          if (x === -radius + 16) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore(); // end clip
+
+        // Analyzer axis indicator line & handle
+        const ax = Math.sin(rad) * (radius + 2);
+        const ay = -Math.cos(rad) * (radius + 2);
+        ctx.strokeStyle = '#e9c46a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-ax * 0.85, -ay * 0.85);
+        ctx.lineTo(ax, ay);
+        ctx.stroke();
+
+        // Reference P1 axis (0°, vertical)
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 68, 68, 0.72)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -radius + 4);
+        ctx.lineTo(0, radius - 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draggable knob at tip of analyzer axis
+        ctx.fillStyle = '#e9c46a';
+        ctx.beginPath();
+        ctx.arc(ax, ay, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#111110';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Angle arc from 0° to θ
+        if (currentAngle > 2) {
+          ctx.strokeStyle = 'rgba(233, 196, 106, 0.8)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.34, -Math.PI / 2, -Math.PI / 2 + rad);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      updateReadout(targetAngle);
+      draw();
+    })();
+  </script>
+</body>
+</html>
