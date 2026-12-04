@@ -247,12 +247,6 @@ function AppRouterContent() {
             element={<HomePage />}
           />
 
-          {/* 基础课模块 - 研究型学习图谱工作台 */}
-          <Route
-            path="/basic-course"
-            element={<BasicCoursePage />}
-          />
-
           {/* 6 Core Modules - 六大核心模块（一级页面）首页六个模块直接链接到这些页面 */}
 
           {/* Module 3: 理论模拟 */}
@@ -271,6 +265,12 @@ function AppRouterContent() {
           />
 
           <Route element={<ProtectedRoute />}>
+            {/* 基础课模块 - 研究型学习图谱工作台（需登录） */}
+            <Route
+              path="/basic-course"
+              element={<BasicCoursePage />}
+            />
+
             {/* Module 1: 实验内容（层级工作台，/experiments 落位到第一个实验） */}
             <Route
               path="/experiments"

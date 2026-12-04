@@ -26,6 +26,22 @@ interface WebsiteUpdate {
 // 每次发布用户可见的新功能时，都必须在最前面添加通知，并使用新的 id（id 变化才会重新出现小圆点）。
 const WEBSITE_UPDATES: WebsiteUpdate[] = [
   {
+    id: '2026-12-04-basic-course-concept-lessons',
+    date: '2026年12月4日',
+    title: '基础课概念详情升级为结构化微课',
+    description:
+      '知识图谱中的每个概念现在都配有 Khan Academy 风格微课：从物理直觉与核心图像出发，依次拆解核心公式与符号、分步推理思路和经典例题，并补充常见误区与实验应用。公式统一使用 KaTeX 排版，支持按中学或本科深度阅读；打开概念抽屉即可直接学习，也可继续标记掌握或跳转关联概念。',
+    href: '/basic-course',
+  },
+  {
+    id: '2026-12-03-basic-course-graph-studio',
+    date: '2026年12月3日',
+    title: '基础课学习台上线 Obsidian 风格图谱与全新工作流',
+    description:
+      '基础课学习台现已改为登录后使用，未登录时会打开登录框并在登录后返回原页面。知识图谱采用 Obsidian 风格画布，支持筛选、分组、显示与力导向参数调节、深色主题、图例、缩放与 Cmd/Ctrl + K 快速搜索；可聚焦节点、展开邻接关系并标记已掌握概念。“探索 / 路径 / 沙盘 / 探究”四个入口重新整理，“来时的路”改为足迹条，新实验点子可提交教师审阅，教师可在审阅队列处理提案，并通过课件导入同步图谱。',
+    href: '/basic-course',
+  },
+  {
     id: '2026-12-02-basic-course-launch',
     date: '2026年12月2日',
     title: '基础课模块上线：研究型学习知识图谱',

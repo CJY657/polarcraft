@@ -12,6 +12,202 @@ import {
   renderLatexToHtml,
   uiIcon,
 } from "./mathAndHelpers.js";
+import { getConceptLesson } from "../data/lessons/index.js";
+
+/**
+ * Render Khan Academy style detailed structured lesson inside right-hand concept drawer.
+ */
+function renderKhanAcademyLessonHtml(lesson, concept, isBeginner) {
+  if (!lesson) return "";
+  const leadText = isBeginner
+    ? lesson.lead?.hs || concept.hs?.meaning || concept.meaning
+    : lesson.lead?.undergrad || concept.meaning;
+  const secondaryLead = isBeginner
+    ? null
+    : lesson.lead?.hs && lesson.lead.hs !== leadText
+    ? lesson.lead.hs
+    : null;
+
+  const intuitionHtml =
+    Array.isArray(lesson.intuition) && lesson.intuition.length > 0
+      ? `
+        <section class="ka-section" aria-label="物理直觉与核心图像">
+          <div class="ka-section-head">
+            <span class="ka-section-badge ka-badge--cobalt">1</span>
+            <h4 class="ka-section-title">物理直觉与核心图像</h4>
+          </div>
+          <div class="ka-prose">
+            ${lesson.intuition.map((p) => `<p>${formatInlineMathText(p)}</p>`).join("")}
+          </div>
+        </section>
+      `
+      : "";
+
+  const formulas = Array.isArray(lesson.formulas) ? lesson.formulas : [];
+  const formulasHtml =
+    formulas.length > 0
+      ? `
+        <section class="ka-section" aria-label="核心公式与符号拆解">
+          <div class="ka-section-head">
+            <span class="ka-section-badge ka-badge--purple">2</span>
+            <h4 class="ka-section-title">核心公式与符号拆解</h4>
+          </div>
+          <div class="ka-formula-stack">
+            ${formulas
+              .map((f) => {
+                const formulaDisplay = f.latex
+                  ? `<div class="ka-math-block">${renderLatexToHtml(f.latex, true)}</div>`
+                  : f.plainMath
+                  ? `<div class="ka-math-block">${formatInlineMathText(f.plainMath)}</div>`
+                  : "";
+                const symbolsHtml =
+                  Array.isArray(f.symbols) && f.symbols.length > 0
+                    ? `
+                      <dl class="ka-symbol-list">
+                        ${f.symbols
+                          .map(
+                            ([sym, desc]) => `
+                          <div class="ka-symbol-row">
+                            <dt class="ka-symbol-key">${renderLatexToHtml(sym, false)}</dt>
+                            <dd class="ka-symbol-desc">${formatInlineMathText(desc)}</dd>
+                          </div>
+                        `
+                          )
+                          .join("")}
+                      </dl>
+                    `
+                    : "";
+                const noteHtml = f.intuition
+                  ? `<div class="ka-formula-note"><span class="ka-formula-note-label">公式直觉</span>${formatInlineMathText(f.intuition)}</div>`
+                  : "";
+                return `
+                  <div class="ka-formula-card">
+                    ${f.title ? `<div class="ka-formula-title">${formatInlineMathText(f.title)}</div>` : ""}
+                    ${formulaDisplay}
+                    ${symbolsHtml}
+                    ${noteHtml}
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        </section>
+      `
+      : "";
+
+  const steps = Array.isArray(lesson.steps) ? lesson.steps : [];
+  const stepsHtml =
+    steps.length > 0
+      ? `
+        <section class="ka-section" aria-label="分步推理思路">
+          <div class="ka-section-head">
+            <span class="ka-section-badge ka-badge--green">3</span>
+            <h4 class="ka-section-title">分步推理思路</h4>
+          </div>
+          <ol class="ka-step-list">
+            ${steps
+              .map(
+                (st, idx) => `
+              <li class="ka-step-item">
+                <span class="ka-step-num tabular-nums">${idx + 1}</span>
+                <div class="ka-step-body">
+                  <div class="ka-step-title">${formatInlineMathText(st.title)}</div>
+                  <div class="ka-step-detail">${formatInlineMathText(st.detail)}</div>
+                </div>
+              </li>
+            `
+              )
+              .join("")}
+          </ol>
+        </section>
+      `
+      : "";
+
+  const ex = lesson.workedExample;
+  const exampleHtml = ex
+    ? `
+      <section class="ka-section" aria-label="经典例题精讲">
+        <div class="ka-section-head">
+          <span class="ka-section-badge ka-badge--gold">4</span>
+          <h4 class="ka-section-title">经典例题精讲</h4>
+        </div>
+        <div class="ka-example-card">
+          <div class="ka-example-title">${formatInlineMathText(ex.title)}</div>
+          <div class="ka-example-problem">
+            <span class="ka-pill-tag">题目</span>
+            <div>${formatInlineMathText(ex.problem)}</div>
+          </div>
+          <details class="ka-example-details" open>
+            <summary>查看分步解析</summary>
+            <ol class="ka-example-steps">
+              ${(ex.steps || []).map((st) => `<li>${formatInlineMathText(st)}</li>`).join("")}
+            </ol>
+            <div class="ka-example-answer">
+              <span class="ka-answer-label">结论</span>
+              <div>${formatInlineMathText(ex.answer)}</div>
+            </div>
+          </details>
+        </div>
+      </section>
+    `
+    : "";
+
+  const misconceptions = Array.isArray(lesson.misconceptions) ? lesson.misconceptions : [];
+  const misconceptionsHtml =
+    misconceptions.length > 0
+      ? `
+        <section class="ka-section" aria-label="常见误区辨析">
+          <div class="ka-section-head">
+            <span class="ka-section-badge ka-badge--red">5</span>
+            <h4 class="ka-section-title">常见误区辨析</h4>
+          </div>
+          <div class="ka-misconception-list">
+            ${misconceptions
+              .map(
+                (m) => `
+              <div class="ka-misconception-card">
+                <div class="ka-mc-row ka-mc-row--wrong">
+                  <span class="ka-mc-tag">误区</span>
+                  <div>${formatInlineMathText(m.wrong)}</div>
+                </div>
+                <div class="ka-mc-row ka-mc-row--right">
+                  <span class="ka-mc-tag">正解</span>
+                  <div>${formatInlineMathText(m.right)}</div>
+                </div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </section>
+      `
+      : "";
+
+  const labHtml = lesson.labApplication
+    ? `
+      <div class="ka-lab-card">
+        <div class="ka-lab-head">${uiIcon("flask", 14)} 实验关联与动手建议</div>
+        <div class="ka-lab-body">${formatInlineMathText(lesson.labApplication)}</div>
+      </div>
+    `
+    : "";
+
+  return `
+    <div class="ka-lesson" data-ka-concept="${escapeHtml(concept.id)}">
+      <div class="ka-lead-card">
+        <div class="ka-lead-kicker">${isBeginner ? "直观导读 · 中学版" : "核心定义 · 本科定量版"}</div>
+        <div class="ka-lead-main">${formatInlineMathText(leadText)}</div>
+        ${secondaryLead ? `<div class="ka-lead-sub">${formatInlineMathText(secondaryLead)}</div>` : ""}
+      </div>
+      ${intuitionHtml}
+      ${formulasHtml}
+      ${stepsHtml}
+      ${exampleHtml}
+      ${misconceptionsHtml}
+      ${labHtml}
+    </div>
+  `;
+}
 
 /**
  * Render Right-Hand Inspector Drawer in Workbench (Differentiated: 中学版 vs 本科定量版)
@@ -47,122 +243,95 @@ export function renderDrawerContent(data, state) {
     </div>
   `;
 
-  // 0. DEFAULT WELCOME & THREE-PATH STUDENT ONBOARDING
+  // 0. DEFAULT WELCOME — BRILLIANT HOME CARD LAYOUT (b_home1.jpg)
   if (sel.kind === "welcome") {
+    const topicTiles = [
+      ["冰洲石", "I1", "冰洲石", "#2e5bff", `<polygon points="16,4 28,16 16,28 4,16" fill="#eef2ff" stroke="#2e5bff" stroke-width="2.2"/><line x1="6" y1="16" x2="26" y2="12" stroke="#2e5bff" stroke-width="2"/><line x1="6" y1="16" x2="26" y2="21" stroke="#e03e3e" stroke-width="2"/>`],
+      ["反射偏振", "R1", "反射", "#26b84c", `<line x1="4" y1="24" x2="28" y2="24" stroke="#111" stroke-width="2"/><polyline points="6,8 16,24 26,8" fill="none" stroke="#26b84c" stroke-width="2.4" stroke-linecap="round"/>`],
+      ["色偏振", "C1", "色偏振", "#e03e3e", `<rect x="5" y="7" width="13" height="18" rx="3" fill="#ffe4e6" stroke="#e03e3e" stroke-width="2"/><rect x="14" y="7" width="13" height="18" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" fill-opacity="0.8"/>`],
+      ["旋光", "O1", "旋光", "#6b4eff", `<circle cx="16" cy="16" r="10" fill="#f3f0ff" stroke="#6b4eff" stroke-width="2.2"/><path d="M16 6 A10 10 0 0 1 25 20" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="16" r="2.5" fill="#6b4eff"/>`],
+      ["散射", "S1", "散射", "#0ea5e9", `<circle cx="16" cy="16" r="5" fill="#0ea5e9"/><line x1="16" y1="4" x2="16" y2="8" stroke="#0ea5e9" stroke-width="2"/><line x1="16" y1="24" x2="16" y2="28" stroke="#0ea5e9" stroke-width="2"/><line x1="4" y1="16" x2="8" y2="16" stroke="#0ea5e9" stroke-width="2"/><line x1="24" y1="16" x2="28" y2="16" stroke="#0ea5e9" stroke-width="2"/>`],
+      ["研究进阶", "A1", "前沿", "#d97706", `<rect x="6" y="18" width="5" height="9" rx="1.5" fill="#2e5bff"/><rect x="13.5" y="12" width="5" height="15" rx="1.5" fill="#26b84c"/><rect x="21" y="6" width="5" height="21" rx="1.5" fill="#f59e0b"/>`],
+    ];
+    const litDots = Math.min(6, Math.max(0, Math.round((masteredCount / Math.max(1, totalTargetCount)) * 6)));
     return {
       headerHtml: `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-          <span class="pc-badge pc-badge-stars-2">${
-            isBeginner ? "中学直觉探索版" : "本科定量推演版"
-          }</span>
-          <span class="tabular-nums" style="font-size:12px;color:var(--clay-muted)">${
-            isBeginner ? "30 个核心骨架 · 5 大主线" : "66 个概念 · 27 步实验"
-          }</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--br-ink);letter-spacing:-0.02em">开始探索</h3>
+          <span class="tabular-nums" style="font-size:12.5px;font-weight:700;color:var(--br-muted)">${masteredCount} / ${totalTargetCount}</span>
         </div>
-        <h3 style="margin:0;font-size:17px;font-weight:600;color:var(--clay-ink);letter-spacing:-0.015em">选择你的探索起点</h3>
       `,
       bodyHtml: `
-        ${progressWidgetHtml}
-
-        <!-- Three Student Scenario Routes -->
-        <div style="margin-bottom:18px;display:grid;gap:10px">
-          <!-- Route 1: First-time explorer -->
-          <div class="ui-action-card" data-open-question="I1">
-            <div style="display:flex;gap:12px;align-items:center">
-              ${
-                photoMap.calcite_split_1
-                  ? `<img src="${photoMap.calcite_split_1.dataUri}" alt="冰洲石双影" style="width:72px;height:58px;object-fit:cover;border-radius:8px;flex-shrink:0;border:1px solid var(--clay-line)" />`
-                  : ""
-              }
-              <div style="min-width:0;flex:1">
-                <div style="font-family:var(--font-mono);font-size:12px;color:var(--pc-jade-teal);margin-bottom:2px">01 · 零基础入门</div>
-                <div style="font-weight:600;font-size:14px;color:var(--clay-ink);margin-bottom:2px">从「一行字变两行」开始边猜边玩 →</div>
-                <div style="font-size:12px;color:var(--clay-muted);line-height:1.48">无需公式基础，顺着冰洲石双影一路探索到四束红光。</div>
-              </div>
+        <!-- Brilliant Streak & Progress Strip -->
+        <div class="br-streak-card">
+          <div>
+            <div class="br-streak-num tabular-nums">
+              <span>${masteredCount}</span>
+              <span class="br-streak-bolt" style="width:22px;height:22px;font-size:12px">⚡</span>
             </div>
+            <div style="font-size:12px;color:var(--br-muted);margin-top:4px">${isBeginner ? "中学核心" : "全课概念"} · ${pct}%</div>
           </div>
-
-          <!-- Route 2: Phenomenon lookup -->
-          <div class="ui-static-box ui-static-box--amber">
-            <div style="font-family:var(--font-mono);font-size:12px;color:var(--pc-ochre);font-weight:600;margin-bottom:4px">02 · 实验现象速查</div>
-            <div style="font-size:13px;font-weight:500;color:var(--clay-ink);margin-bottom:8px">正在做实验，看到了反常现象想立刻查原因</div>
-            <div style="display:flex;flex-wrap:wrap;gap:4px">
-              <button class="wiki-chip" data-open-question="I4">绿光激发四束红光 →</button>
-              <button class="wiki-chip" data-open-question="I5">关光后红光余晖 260ms →</button>
-              <button class="wiki-chip" data-open-question="C1">透明胶带现彩虹 →</button>
-              <button class="wiki-chip" data-open-question="O2">糖水管侧面斑马彩带 →</button>
-              <button class="wiki-chip" data-open-question="R1">偏振片消除玻璃反光 →</button>
-              <button class="wiki-chip" data-open-question="S2">90° 天空偏振明暗 →</button>
-            </div>
-          </div>
-
-          <!-- Route 3: Open inquiry -->
-          <div class="ui-action-card" data-goto-tab="growth">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-              <div>
-                <div style="font-family:var(--font-mono);font-size:12px;color:var(--pc-forest);margin-bottom:2px">03 · 开放探究</div>
-                <div style="font-weight:600;font-size:13.5px;color:var(--clay-ink)">查看 3 个开放候选小课题，或记录新实验点子</div>
-              </div>
-              <span style="color:var(--clay-muted);flex-shrink:0">→</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Interactive Simulators Quick Entry -->
-        <div class="wb-section">
-          <div class="wb-section-heading">互动实验与对比视图</div>
-          <div style="display:grid;gap:2px">
-            <div class="ui-list-row" data-goto-tab="sandbox">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px">
-                <strong style="font-size:13.5px;font-weight:600;color:var(--clay-ink);display:inline-flex;align-items:center;gap:6px">
-                  ${uiIcon("sliders", 14)} 冰洲石动态光路台与余晖慢放
-                </strong>
-                <span class="pc-badge pc-badge-stars-2">打开</span>
-              </div>
-              <div style="font-size:12px;color:var(--clay-muted);line-height:1.48">${
-                isBeginner
-                  ? "含 3 步新手引导：旋转冰洲石、泡水消散射、切绿光看红光余晖。"
-                  : "支持单池四维、双温串联对照与多波长并联快门光路推演。"
-              }</div>
-            </div>
-
-            <div class="ui-list-row" data-switch-view="split-compare">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <strong style="font-size:13.5px;font-weight:600;color:var(--clay-ink);display:inline-flex;align-items:center;gap:6px">
-                  ${uiIcon("columns", 14)} 开启「关联图 × 学习树」同屏对比
-                </strong>
-                <span style="font-size:12px;color:var(--pc-jade-teal);font-weight:500">切换 →</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Quick Jump to All Themes -->
-        <div class="wb-section">
-          <div class="wb-section-heading">按六大实验主题展开</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
-            ${[
-              ["冰洲石", "I1", "冰洲石", "12步"],
-              ["反射偏振", "R1", "反射偏振", "2步"],
-              ["色偏振", "C1", "色偏振与应力", "4步"],
-              ["旋光", "O1", "糖水旋光", "4步"],
-              ["散射", "S1", "颗粒与天光", "3步"],
-              ["研究进阶", "A1", isBeginner ? "科研选学" : "前沿仪器", "2步"],
-            ]
-              .map(
-                ([fam, qid, label, count]) => `
-              <button class="pc-btn-secondary pc-btn-sm" style="justify-content:space-between;padding:7px 10px" data-expand-family="${fam}" data-open-q="${qid}">
-                <span style="display:inline-flex;align-items:center;gap:6px">
-                  <span class="pc-dot" style="background:${UNIT_COLORS[fam] || "#1a3a3a"}"></span>
-                  <span>${label}</span>
-                </span>
-                <span class="tabular-nums" style="color:var(--clay-muted)">${count}</span>
-              </button>
-            `
-              )
+          <div class="br-streak-dots" aria-label="六大主题进度">
+            ${[1, 2, 3, 4, 5, 6]
+              .map((n) => `<span class="br-streak-dot ${n <= litDots ? "is-lit" : ""}">${n <= litDots ? "⚡" : n}</span>`)
               .join("")}
           </div>
         </div>
+
+        ${
+          !state.hideQuickSteps
+            ? `<div class="wb-welcome-tips" id="wb-welcome-tips">
+                 <span>点击节点查看详情 · <kbd class="bc-kbd-sm">⌘K</kbd> 搜索</span>
+                 <button type="button" id="close-quick-steps" class="bc-trail-icon-close" style="width:22px;height:22px" aria-label="关闭提示">${uiIcon("x", 12)}</button>
+               </div>`
+            : ""
+        }
+
+        <!-- Brilliant Recommended Hero Card (b_home1.jpg) -->
+        <div class="br-home-hero-card">
+          <div class="br-rec-pill">推荐起点</div>
+          <div style="font-size:20px;font-weight:900;color:var(--br-ink);letter-spacing:-0.025em;margin-bottom:2px">冰洲石双影与偏振</div>
+          <div class="br-level-label" style="margin-bottom:16px">LEVEL 1</div>
+
+          <div style="margin:0 auto 18px;width:136px;height:104px;display:flex;align-items:center;justify-content:center">
+            ${
+              photoMap.calcite_split_1
+                ? `<img src="${photoMap.calcite_split_1.dataUri}" alt="冰洲石双影" style="width:136px;height:104px;object-fit:cover;border-radius:14px;border:2px solid var(--br-border)" />`
+                : `<svg viewBox="0 0 120 96" width="120" height="96" aria-hidden="true">
+                     <polygon points="34,18 90,18 76,78 20,78" fill="#eef2ff" stroke="#111" stroke-width="2.5"/>
+                     <line x1="6" y1="48" x2="28" y2="48" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+                     <line x1="28" y1="48" x2="83" y2="38" stroke="#2e5bff" stroke-width="3"/>
+                     <line x1="28" y1="48" x2="80" y2="62" stroke="#f5a623" stroke-width="3"/>
+                     <line x1="83" y1="38" x2="114" y2="38" stroke="#2e5bff" stroke-width="3" stroke-linecap="round"/>
+                     <line x1="80" y1="62" x2="114" y2="62" stroke="#f5a623" stroke-width="3" stroke-linecap="round"/>
+                   </svg>`
+            }
+          </div>
+
+          <button type="button" class="br-btn-cobalt" style="width:100%" data-open-question="I1">
+            开始探索
+          </button>
+        </div>
+
+        <!-- 6 Square Topic Icon Tiles (b_home1.jpg bottom strip) -->
+        <div class="br-tile-strip">
+          ${topicTiles
+            .map(
+              ([fam, qid, label, _color, svgInner]) => `
+            <button type="button" class="br-topic-tile" data-expand-family="${fam}" data-open-q="${qid}">
+              <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">${svgInner}</svg>
+              <span class="br-topic-tile-label">${label}</span>
+            </button>
+          `
+            )
+            .join("")}
+        </div>
+
+        <!-- Single Compact Sandbox Shortcut -->
+        <button type="button" class="pc-btn-secondary" style="width:100%;justify-content:space-between" data-goto-tab="sandbox">
+          <span style="display:inline-flex;align-items:center;gap:8px">${uiIcon("sliders", 15)} 冰洲石交互沙盘</span>
+          <span>→</span>
+        </button>
       `,
     };
   }
@@ -207,7 +376,7 @@ export function renderDrawerContent(data, state) {
       ? qObj.hs.action
       : qObj.next;
 
-    // 10-Second Interactive Prediction Card (Uxcel-style crisp option rows)
+    // Brilliant Tactile Interactive Prediction Card (b_lesson1.jpg)
     let predictionHtml = "";
     if (qObj.prediction) {
       const pred = qObj.prediction;
@@ -215,28 +384,30 @@ export function renderDrawerContent(data, state) {
       const hasAnswered = chosenIdx !== undefined;
       const isCorrect = chosenIdx === pred.answerIdx;
       predictionHtml = `
-        <div class="ui-quiz-panel ui-quiz-panel--predict">
+        <div class="quiz-panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-            <span class="pc-badge pc-badge-stars-3">10秒先猜一猜</span>
+            <span class="br-level-label">实验预测</span>
             ${
               hasAnswered
-                ? `<span style="font-size:12px;font-weight:600;color:${isCorrect ? "var(--pc-forest)" : "var(--pc-ochre)"}">${
-                    isCorrect ? "回答正确" : "查看揭秘"
+                ? `<span class="pc-badge ${isCorrect ? "pc-badge-forest" : "pc-badge-stars-3"}">${
+                    isCorrect ? "✓ 正确" : "解析"
                   }</span>`
-                : `<span style="font-size:12px;color:var(--clay-muted)">先直觉判断，再看揭秘</span>`
+                : ""
             }
           </div>
-          <div style="font-size:13.5px;font-weight:600;color:var(--clay-ink);margin-bottom:10px;line-height:1.5">${escapeHtml(pred.question)}</div>
-          <div style="display:grid;gap:6px">
+          <div style="font-size:14.5px;font-weight:700;color:var(--br-ink);margin-bottom:4px;line-height:1.5">${escapeHtml(pred.question)}</div>
+          <div>
             ${pred.options
               .map((opt, idx) => {
                 const picked = chosenIdx === idx;
                 const rightOpt = hasAnswered && idx === pred.answerIdx;
                 const stateCls = rightOpt ? "is-correct" : picked && !isCorrect ? "is-wrong" : "";
                 return `
-                  <button data-predict-q="${qObj.id}" data-predict-idx="${idx}" class="ui-quiz-opt ${stateCls}">
-                    <span class="ui-quiz-letter">${String.fromCharCode(65 + idx)}</span>
-                    <span>${escapeHtml(opt)}</span>
+                  <button type="button" data-predict-q="${qObj.id}" data-predict-idx="${idx}" class="quiz-option-btn ${stateCls}">
+                    <span style="display:flex;align-items:center;gap:10px">
+                      <span class="br-choice-key">${String.fromCharCode(65 + idx)}</span>
+                      <span>${escapeHtml(opt)}</span>
+                    </span>
                   </button>
                 `;
               })
@@ -244,8 +415,8 @@ export function renderDrawerContent(data, state) {
           </div>
           ${
             hasAnswered
-              ? `<div class="ui-static-box ui-static-box--forest" style="margin-top:10px;padding:10px 12px;font-size:12.5px;color:var(--clay-body);line-height:1.58">
-                   <strong style="color:var(--pc-forest)">实验揭秘：</strong>${escapeHtml(pred.reveal)}
+              ? `<div class="ui-static-box ui-static-box--forest" style="margin-top:12px;font-size:13px;line-height:1.58">
+                   ${escapeHtml(pred.reveal)}
                  </div>`
               : ""
           }
@@ -256,29 +427,24 @@ export function renderDrawerContent(data, state) {
     return {
       headerHtml: `
         <div class="wb-breadcrumb">
-          <button class="crumb" data-back-welcome="1">起始页</button>
+          <button type="button" class="crumb" data-back-welcome="1">← 返回</button>
           <span>/</span>
-          <button class="crumb" data-expand-family="${escapeHtml(stepObj ? stepObj.branch : qObj.unit)}" data-open-q="${qObj.id}">${escapeHtml(qObj.unit)}</button>
+          <button type="button" class="crumb" data-expand-family="${escapeHtml(stepObj ? stepObj.branch : qObj.unit)}" data-open-q="${qObj.id}">${escapeHtml(qObj.unit)}</button>
           <span>/</span>
-          <strong style="color:var(--clay-ink);font-family:var(--font-mono)">${escapeHtml(stepObj ? stepObj.id : qObj.id)}</strong>
-          ${
-            isBeginner && qObj.isCoreHs === false
-              ? `<span class="pc-badge">大学选学</span>`
-              : ""
-          }
+          <strong style="color:var(--br-ink);font-family:var(--font-mono)">${escapeHtml(stepObj ? stepObj.id : qObj.id)}</strong>
         </div>
-        <h3 style="margin:0 0 10px;font-size:17px;font-weight:600;line-height:1.36;color:var(--clay-ink);letter-spacing:-0.015em">
+        <h3 style="margin:0 0 12px;font-size:18px;font-weight:800;line-height:1.35;color:var(--br-ink);letter-spacing:-0.02em">
           ${escapeHtml(dispTitle)}
         </h3>
-        <div style="display:flex;flex-wrap:wrap;gap:7px">
-          <button class="pc-btn-primary pc-btn-sm" data-project-to-kg="${qObj.id}">
-            ${uiIcon("target", 13)} 在知识树点亮 ${primaryLinks.length} 个关联点
+        <div class="wb-action-row">
+          <button type="button" class="pc-btn-primary pc-btn-sm" data-project-to-kg="${qObj.id}">
+            ${uiIcon("target", 13)} 点亮 ${primaryLinks.length} 个关联概念
           </button>
           ${
             qObj.unit === "冰洲石"
-              ? `<button class="pc-btn-secondary pc-btn-sm" data-goto-tab="sandbox">${uiIcon("sliders", 13)} 打开光路模拟</button>`
+              ? `<button type="button" class="pc-btn-secondary pc-btn-sm" data-goto-tab="sandbox">${uiIcon("sliders", 13)} 光路沙盘</button>`
               : firstCalc
-              ? `<button class="pc-btn-secondary pc-btn-sm" data-open-calc="${firstCalc}">${uiIcon("sliders", 13)} 打开互动模拟</button>`
+              ? `<button type="button" class="pc-btn-secondary pc-btn-sm" data-open-calc="${firstCalc}">${uiIcon("sliders", 13)} 交互模拟</button>`
               : ""
           }
         </div>
@@ -286,74 +452,44 @@ export function renderDrawerContent(data, state) {
       bodyHtml: `
         ${
           photos.length
-            ? `<div class="wb-section wb-section--first" style="margin-bottom:14px">
-                 <div class="wb-section-heading"><span>实验现象实拍</span><span style="font-weight:400">点击放大</span></div>
-                 <div style="display:grid;grid-template-columns:${photos.length > 1 ? "1fr 1fr" : "1fr"};gap:8px">
-                   ${photos
-                     .slice(0, 2)
-                     .map(
-                       (ph) => `
-                     <div class="wb-photo-tile" data-lightbox-img="${ph.id}">
-                       <img src="${ph.dataUri}" alt="${escapeHtml(ph.caption)}" />
-                       <div class="wb-photo-caption">
-                         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(ph.caption)}</span>
-                         <span style="color:var(--pc-jade-teal);flex-shrink:0;font-weight:500">放大</span>
-                       </div>
-                     </div>
-                   `
-                     )
-                     .join("")}
-                 </div>
+            ? `<div class="wb-photo-grid ${photos.length === 1 ? "wb-photo-grid--single" : ""}">
+                 ${photos
+                   .slice(0, 2)
+                   .map(
+                     (ph) => `
+                   <div class="wb-photo-tile" data-lightbox-img="${ph.id}" title="点击放大">
+                     <img src="${ph.dataUri}" alt="${escapeHtml(ph.caption)}" />
+                   </div>
+                 `
+                   )
+                   .join("")}
                </div>`
             : ""
         }
 
-        <!-- Observation & Core Question (Flat non-nested editorial note) -->
-        <div class="ui-static-box" style="margin-bottom:15px">
-          <div style="font-size:12px;font-weight:600;color:var(--pc-slate-teal);margin-bottom:5px">实验观察</div>
-          <div style="font-size:13.5px;color:var(--clay-body);line-height:1.6">${escapeHtml(dispObs)}</div>
-          <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--clay-line-strong)">
-            <div style="font-size:12px;font-weight:600;color:var(--pc-jade-teal);margin-bottom:3px">核心探究问题</div>
-            <div style="font-size:13.5px;font-weight:600;color:var(--clay-ink);line-height:1.5">${escapeHtml(dispQuestion)}</div>
-          </div>
+        <!-- Clean Brilliant Question + Observation Lead -->
+        <div style="margin-bottom:16px">
+          <div style="font-size:15.5px;font-weight:800;color:var(--br-ink);line-height:1.45;margin-bottom:8px">${escapeHtml(dispQuestion)}</div>
+          <div style="font-size:13.5px;color:var(--br-body);line-height:1.62">${escapeHtml(dispObs)}</div>
         </div>
 
         ${predictionHtml}
 
-        <!-- Clickable Concept Rows (Flush inspector list, zero card-in-card) -->
+        <!-- Clean Concept List (Zero Badge Pileup) -->
         <div class="wb-section">
-          <div class="wb-section-heading">
-            <span>${isBeginner ? "关联的中学核心概念" : "关联光学知识点"}</span>
-            <span class="tabular-nums" style="font-weight:400">${primaryLinks.length} 项 · 点击学习</span>
-          </div>
-          <div style="display:grid;gap:2px">
+          <div class="wb-section-heading">核心概念 (${primaryLinks.length})</div>
+          <div style="display:grid;gap:4px">
             ${primaryLinks
               .map((lk) => {
                 const isDone = masteredSet.has(lk.knowledge);
-                const cObj = conceptMap.get(lk.knowledge);
-                const subHint = isBeginner && cObj?.hs?.subtitle ? ` · ${cObj.hs.subtitle}` : "";
-                const roleTxt = isBeginner && cObj?.hs?.meaning ? cObj.hs.meaning : lk.role;
-                const brColor = BRANCH_COLORS[lk.branch] || "#1a3a3a";
+                const brColor = BRANCH_COLORS[lk.branch] || "#2e5bff";
                 return `
-                  <div class="ui-list-row ${isDone ? "is-done" : ""}" data-select-concept="${lk.knowledge}">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-                      <span style="font-weight:600;font-size:13.5px;color:var(--clay-ink);display:inline-flex;align-items:center;gap:7px">
-                        <span class="pc-dot" style="background:${brColor}"></span>
-                        <span>${escapeHtml(lk.knowledgeName)}${escapeHtml(subHint)}</span>
-                      </span>
-                      <div style="display:flex;gap:4px;align-items:center;flex-shrink:0">
-                        ${isDone ? `<span class="pc-badge pc-badge-forest">✓ 已掌握</span>` : ""}
-                        ${lk.calculatorId ? `<span class="pc-badge">可模拟</span>` : ""}
-                        <span class="pc-badge pc-badge-stars-${lk.stars}">${
-                  lk.stars === 3 ? "★★★ 必看" : lk.stars === 2 ? "★★ 重要" : "★ 拓展"
-                }</span>
-                      </div>
-                    </div>
-                    <div style="font-size:12.5px;color:var(--clay-body);margin-bottom:5px;line-height:1.5">${escapeHtml(roleTxt)}</div>
-                    <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px">
-                      <span style="color:var(--clay-muted)">${escapeHtml(lk.branch)} / ${escapeHtml(lk.module)}</span>
-                      <span style="color:var(--pc-jade-teal);font-weight:500">${isBeginner ? "白话图解" : "定量详解"} →</span>
-                    </div>
+                  <div class="ui-list-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px" data-select-concept="${lk.knowledge}">
+                    <span style="font-weight:700;font-size:13.5px;color:var(--br-ink);display:inline-flex;align-items:center;gap:8px;min-width:0">
+                      <span class="pc-dot" style="background:${isDone ? "var(--br-green)" : brColor}"></span>
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(lk.knowledgeName)}</span>
+                    </span>
+                    <span style="font-size:12px;font-weight:700;color:${isDone ? "var(--br-green)" : "var(--br-muted)"};flex-shrink:0">${isDone ? "✓" : "→"}</span>
                   </div>
                 `;
               })
@@ -363,17 +499,14 @@ export function renderDrawerContent(data, state) {
           ${
             extraLinks.length
               ? `<details class="ui-disclosure ui-disclosure--flush" style="margin-top:8px">
-                   <summary>展开 ${extraLinks.length} 个大学选学台阶概念</summary>
-                   <div class="ui-disclosure-body" style="display:grid;gap:2px;padding-left:0;padding-right:0">
+                   <summary>大学拓展概念 (${extraLinks.length})</summary>
+                   <div class="ui-disclosure-body" style="display:grid;gap:2px;padding:6px 0">
                      ${extraLinks
                        .map(
                          (lk) => `
-                       <div class="ui-list-row" style="margin:0;width:100%" data-select-concept="${lk.knowledge}">
-                         <div style="display:flex;justify-content:space-between;align-items:center">
-                           <strong style="font-size:13px;font-weight:600;color:var(--clay-ink)">${escapeHtml(lk.knowledgeName)}</strong>
-                           <span style="font-size:12px;color:var(--clay-muted)">大学选学 →</span>
-                         </div>
-                         <div style="font-size:12px;color:var(--clay-muted);margin-top:3px">${escapeHtml(lk.role)}</div>
+                       <div class="ui-list-row" style="display:flex;justify-content:space-between;align-items:center" data-select-concept="${lk.knowledge}">
+                         <strong style="font-size:13px">${escapeHtml(lk.knowledgeName)}</strong>
+                         <span style="font-size:12px;color:var(--br-muted)">→</span>
                        </div>
                      `
                        )
@@ -384,45 +517,41 @@ export function renderDrawerContent(data, state) {
           }
         </div>
 
-        <!-- Next Experiment Action + Plant New Idea -->
-        <div class="wb-section">
-          <div class="ui-static-box ui-static-box--forest">
-            <div style="font-size:12px;font-weight:600;color:var(--pc-forest);margin-bottom:4px">动手验证建议</div>
-            <div style="font-size:13px;color:var(--clay-body);margin-bottom:11px;line-height:1.58">${escapeHtml(dispAction)}</div>
-            <button class="pc-btn-secondary pc-btn-sm" style="width:100%" data-plant-from="${
-              stepObj ? stepObj.id : qObj.experimentSteps[0] || "E08"
-            }">
-              ${uiIcon("sprout", 13)} 观察到不同现象？记下我的新实验点子 →
-            </button>
-          </div>
-        </div>
+        <!-- Collapsed Next Action & Media -->
+        <div class="wb-section" style="padding-top:8px">
+          <details class="ui-disclosure ui-disclosure--flush">
+            <summary>动手验证与延伸</summary>
+            <div class="ui-disclosure-body" style="padding:8px 0 12px">
+              <div style="font-size:13px;color:var(--br-body);line-height:1.6;margin-bottom:10px">${escapeHtml(dispAction)}</div>
+              <button type="button" class="pc-btn-secondary pc-btn-sm" style="width:100%" data-plant-from="${
+                stepObj ? stepObj.id : qObj.experimentSteps[0] || "E08"
+              }">
+                ${uiIcon("sprout", 13)} 记录新实验点子 →
+              </button>
+            </div>
+          </details>
 
-        <!-- Companion Videos & Slides -->
-        ${
-          mediaItems.length
-            ? `<div class="wb-section">
-                 <div class="wb-section-heading"><span>配套实验视频与课件</span><span class="tabular-nums" style="font-weight:400">${mediaItems.length} 项</span></div>
-                 <div style="display:grid;gap:2px;max-height:220px;overflow-y:auto;padding-right:2px">
-                   ${mediaItems
-                     .slice(0, 16)
-                     .map(
-                       (m) => `
-                     <div class="ui-list-row" style="margin:0;width:100%;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px" data-open-media="${m.code}">
-                       <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;display:flex;align-items:center;gap:7px">
-                         <span class="pc-badge ${m.type === "video" ? "pc-badge-crimson" : "pc-badge-stars-2"}">${
-                           m.type === "video" ? "视频" : m.type === "pptx" ? "课件" : "实拍"
-                         }</span>
-                         <span style="font-weight:500;color:var(--clay-ink);overflow:hidden;text-overflow:ellipsis">${escapeHtml(m.title)}</span>
+          ${
+            mediaItems.length
+              ? `<details class="ui-disclosure ui-disclosure--flush">
+                   <summary>配套视频与课件 (${mediaItems.length})</summary>
+                   <div class="ui-disclosure-body" style="display:grid;gap:2px;padding:6px 0;max-height:200px;overflow-y:auto">
+                     ${mediaItems
+                       .slice(0, 16)
+                       .map(
+                         (m) => `
+                       <div class="ui-list-row" style="padding:7px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px" data-open-media="${m.code}">
+                         <span style="font-size:12.5px;font-weight:600;color:var(--br-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(m.title)}</span>
+                         <span style="font-size:12px;color:var(--br-cobalt);font-weight:700;flex-shrink:0">打开</span>
                        </div>
-                       <span style="font-size:12px;font-weight:500;color:var(--pc-jade-teal);flex-shrink:0">打开 →</span>
-                     </div>
-                   `
-                     )
-                     .join("")}
-                 </div>
-               </div>`
-            : ""
-        }
+                     `
+                       )
+                       .join("")}
+                   </div>
+                 </details>`
+              : ""
+          }
+        </div>
       `,
     };
   }
@@ -447,22 +576,6 @@ export function renderDrawerContent(data, state) {
     });
 
     const prereqList = (hs.prereqIds || []).map((pid) => conceptMap.get(pid)).filter(Boolean);
-    const prereqBannerHtml =
-      prereqList.length > 0
-        ? `<div style="background:var(--clay-surface-soft);border:1px solid var(--clay-line);border-radius:10px;padding:9px 12px;margin-bottom:14px">
-             <div style="font-size:12px;font-weight:500;color:var(--clay-muted);margin-bottom:6px">前置基础概念</div>
-             <div style="display:flex;flex-wrap:wrap;gap:4px">
-               ${prereqList
-                 .map(
-                   (p) =>
-                     `<button class="wiki-chip" style="margin:0" data-select-concept="${p.id}">
-                        ${masteredSet.has(p.id) ? "✓ " : ""}${escapeHtml(p.name)}${isBeginner && p.hs?.subtitle ? ` · ${escapeHtml(p.hs.subtitle)}` : ""} →
-                      </button>`
-                 )
-                 .join("")}
-             </div>
-           </div>`
-        : "";
 
     let interactiveQuizHtml = "";
     if (c.mcQuiz) {
@@ -471,24 +584,24 @@ export function renderDrawerContent(data, state) {
       const answered = pickedIdx !== undefined;
       const right = pickedIdx === mcq.answerIdx;
       interactiveQuizHtml = `
-        <div class="ui-quiz-panel ui-quiz-panel--mastery">
+        <div class="quiz-panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-            <span class="pc-badge pc-badge-forest">15秒自测闯关</span>
-            <button data-toggle-mastery="${c.id}" class="pc-btn-secondary pc-btn-sm ${isMastered ? "is-active" : ""}" style="min-height:26px;padding:2px 9px">
-              ${isMastered ? "✓ 已掌握" : "标为已懂"}
-            </button>
+            <span class="br-level-label" style="color:var(--br-green)">随堂自测</span>
+            ${answered ? `<span class="pc-badge ${right ? "pc-badge-forest" : "pc-badge-crimson"}">${right ? "✓ 正确" : "再看看"}</span>` : ""}
           </div>
-          <div style="font-size:13.5px;font-weight:600;color:var(--clay-ink);margin-bottom:10px;line-height:1.5">${formatInlineMathText(mcq.question)}</div>
-          <div style="display:grid;gap:6px">
+          <div style="font-size:14.5px;font-weight:700;color:var(--br-ink);margin-bottom:4px;line-height:1.5">${formatInlineMathText(mcq.question)}</div>
+          <div>
             ${mcq.options
               .map((opt, idx) => {
                 const isPicked = pickedIdx === idx;
                 const isAns = answered && idx === mcq.answerIdx;
                 const stateCls = isAns ? "is-correct" : isPicked && !right ? "is-wrong" : "";
                 return `
-                  <button data-quiz-concept="${c.id}" data-quiz-idx="${idx}" class="ui-quiz-opt ${stateCls}">
-                    <span class="ui-quiz-letter">${String.fromCharCode(65 + idx)}</span>
-                    <span>${formatInlineMathText(opt)}</span>
+                  <button type="button" data-quiz-concept="${c.id}" data-quiz-idx="${idx}" class="quiz-option-btn ${stateCls}">
+                    <span style="display:flex;align-items:center;gap:10px">
+                      <span class="br-choice-key">${String.fromCharCode(65 + idx)}</span>
+                      <span>${formatInlineMathText(opt)}</span>
+                    </span>
                   </button>
                 `;
               })
@@ -496,10 +609,8 @@ export function renderDrawerContent(data, state) {
           </div>
           ${
             answered
-              ? `<div style="margin-top:10px;padding:9px 11px;border-radius:9px;background:var(--exp-sheet);border:1px solid ${
-                  right ? "rgba(31,122,76,0.25)" : "rgba(179,61,61,0.25)"
-                };font-size:12.5px;color:${right ? "var(--pc-forest)" : "var(--pc-coral)"};line-height:1.55">
-                   <strong>${right ? "回答正确（已在三棵树点亮已掌握）：" : "再核对一下："}</strong>${formatInlineMathText(mcq.explanation)}
+              ? `<div class="ui-static-box ${right ? "ui-static-box--forest" : "ui-static-box--crimson"}" style="margin-top:12px;font-size:13px;line-height:1.58">
+                   ${formatInlineMathText(mcq.explanation)}
                  </div>`
               : ""
           }
@@ -508,231 +619,130 @@ export function renderDrawerContent(data, state) {
     }
 
     const aiPromptToUse = isBeginner && hs.askAi ? hs.askAi : c.askAiPrompt;
+    const lesson = getConceptLesson(c);
+    const khanLessonHtml = renderKhanAcademyLessonHtml(lesson, c, isBeginner);
 
     return {
       headerHtml: `
-        <div class="wb-breadcrumb">
-          <button class="crumb" data-back-welcome="1">起始页</button>
-          <span>/</span>
-          <button class="crumb" data-switch-view="kg-mindmap">${escapeHtml(c.branch)}</button>
-          <span>/</span>
-          <span>${escapeHtml(c.module)}</span>
-        </div>
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px">
-          <div>
-            <h3 style="margin:0;font-size:18px;font-weight:600;color:var(--clay-ink);letter-spacing:-0.015em">${escapeHtml(c.name)}</h3>
-            ${
-              isBeginner && hs.subtitle
-                ? `<div style="font-size:12.5px;font-weight:500;color:var(--pc-jade-teal);margin-top:3px">直觉概括：${escapeHtml(hs.subtitle)}</div>`
-                : ""
-            }
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <div class="wb-breadcrumb" style="margin:0">
+            <button type="button" class="crumb" data-back-welcome="1">← 返回</button>
+            <span>/</span>
+            <button type="button" class="crumb" data-switch-view="kg-mindmap">${escapeHtml(c.branch)}</button>
           </div>
-          <div style="display:flex;gap:5px;align-items:center;flex-shrink:0">
-            ${isMastered ? `<span class="pc-badge pc-badge-forest">✓ 已掌握</span>` : ""}
-            <span class="pc-badge ${isBeginner && c.isCoreHs === false ? "" : "pc-badge-stars-2"}">${
-        isBeginner ? (c.isCoreHs === false ? "大学选学" : "中学核心") : "本科定量卡"
-      }</span>
-          </div>
+          <button type="button" data-toggle-mastery="${c.id}" class="pc-btn-secondary pc-btn-sm ${isMastered ? "is-active" : ""}" style="min-height:28px;padding:0 11px">
+            ${isMastered ? "✓ 已掌握" : "标为已掌握"}
+          </button>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:7px">
+        <h3 style="margin:0 0 6px;font-size:19px;font-weight:900;color:var(--br-ink);letter-spacing:-0.02em">${escapeHtml(c.name)}</h3>
+        ${hs.subtitle ? `<div style="font-size:12.5px;color:var(--br-muted);margin-bottom:10px">${escapeHtml(hs.subtitle)}</div>` : `<div style="height:4px"></div>`}
+        <div class="wb-action-row">
           ${
             calcObj
-              ? `<button class="pc-btn-primary pc-btn-sm" data-open-calc="${calcObj.id}">
-                   ${uiIcon("sliders", 13)} ${isBeginner ? "拖动滑块看现象" : "打开定量计算器"} (${calcObj.id})
+              ? `<button type="button" class="pc-btn-primary pc-btn-sm" data-open-calc="${calcObj.id}">
+                   ${uiIcon("sliders", 13)} 交互模拟 (${calcObj.id})
                  </button>`
               : ""
           }
-          <button class="pc-btn-secondary pc-btn-sm" data-focus-galaxy="${c.id}">
-            ${uiIcon("network", 13)} 查看关联邻域
+          <button type="button" class="pc-btn-secondary pc-btn-sm" data-focus-galaxy="${c.id}">
+            ${uiIcon("network", 13)} 关联邻域
           </button>
         </div>
       `,
       bodyHtml: `
-        ${prereqBannerHtml}
-
         ${
-          isBeginner
-            ? `
-          ${
-            c.isCoreHs === false
-              ? `<div class="ui-static-box" style="margin-bottom:13px;font-size:12.5px;color:var(--clay-body)">
-                   此概念属于大学光学进阶内容，中学阶段不要求掌握公式推导，先用下方直觉图像建立印象即可。
-                 </div>`
-              : ""
-          }
-          <div class="ui-static-box ui-static-box--forest" style="margin-bottom:13px">
-            <div style="font-size:12px;font-weight:600;color:var(--pc-forest);margin-bottom:5px">一句话看懂它是什么</div>
-            <div style="font-size:14px;font-weight:600;color:var(--clay-ink);margin-bottom:8px;line-height:1.55">${formatInlineMathText(
-              hs.meaning || c.meaning
-            )}</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.58"><strong>实验用途：</strong>${formatInlineMathText(hs.use || c.use)}</div>
-          </div>
-
-          <div class="wb-section" style="margin-top:0;padding-top:12px;margin-bottom:13px">
-            <div style="font-size:12px;font-weight:600;color:var(--pc-prussian);margin-bottom:5px">生活比喻与高中物理图像</div>
-            <div style="font-size:13.5px;line-height:1.65;color:var(--clay-body)">${formatInlineMathText(
-              hs.analogy || c.tiers.beginner.hook
-            )}</div>
-          </div>
-
-          <div class="ui-static-box ui-static-box--amber" style="margin-bottom:14px">
-            <div style="font-size:12px;font-weight:600;color:var(--pc-ochre);margin-bottom:4px">实验易混点</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.58">${formatInlineMathText(hs.pitfall || c.limit)}</div>
-          </div>
-
-          <details class="ui-disclosure ui-disclosure--flush" style="margin-bottom:14px">
-            <summary>展开大学严谨定义与定量公式</summary>
-            <div class="ui-disclosure-body" style="padding-left:4px;padding-right:4px">
-              <p style="margin:0 0 8px"><strong>严谨定义：</strong>${formatInlineMathText(c.meaning)}</p>
-              <p style="margin:0 0 8px">${formatInlineMathText(c.tiers.undergrad.explain)}</p>
-              ${c.tiers.undergrad.math ? `<div class="math-box" style="font-size:14px">${formatInlineMathText(c.tiers.undergrad.math)}</div>` : ""}
-            </div>
-          </details>
-        `
-            : `
-          <div class="ui-static-box" style="margin-bottom:13px">
-            <div style="font-size:12px;font-weight:600;color:var(--pc-slate-teal);margin-bottom:5px">物理定义与实验功能</div>
-            <div style="font-size:14px;font-weight:600;color:var(--clay-ink);margin-bottom:8px;line-height:1.55">${formatInlineMathText(c.meaning)}</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.58"><strong>定量实验角色：</strong>${formatInlineMathText(c.use)}</div>
-          </div>
-
-          <div class="wb-section" style="margin-top:0;padding-top:12px;margin-bottom:13px">
-            <div style="font-size:12px;font-weight:600;color:var(--pc-prussian);margin-bottom:5px">物理机制与定量关系</div>
-            <div style="font-size:13.5px;margin-bottom:8px;line-height:1.65;color:var(--clay-body)">${formatInlineMathText(c.tiers.undergrad.explain)}</div>
-            ${c.tiers.undergrad.math ? `<div class="math-box" style="font-size:14.5px">${formatInlineMathText(c.tiers.undergrad.math)}</div>` : ""}
-          </div>
-
-          <div class="ui-static-box ui-static-box--amber" style="margin-bottom:14px">
-            <div style="font-size:12px;font-weight:600;color:var(--pc-ochre);margin-bottom:4px">适用前提与反例边界</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.58">${formatInlineMathText(c.limit)}</div>
-          </div>
-
-          ${
-            hs.analogy
-              ? `<details class="ui-disclosure ui-disclosure--flush" style="margin-bottom:14px">
-                   <summary>展开直觉几何类比</summary>
-                   <div class="ui-disclosure-body" style="padding-left:4px;padding-right:4px">${formatInlineMathText(hs.analogy)}</div>
-                 </details>`
-              : ""
-          }
-        `
+          prereqList.length > 0
+            ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+                 ${prereqList
+                   .map(
+                     (p) =>
+                       `<button type="button" class="wiki-chip" data-select-concept="${p.id}">前置：${escapeHtml(p.name)}</button>`
+                   )
+                   .join("")}
+               </div>`
+            : ""
         }
+
+        ${khanLessonHtml}
 
         ${interactiveQuizHtml}
 
-        <!-- Backlinks to Experiments -->
-        <div class="wb-section">
-          <div class="wb-section-heading">应用本概念的实验</div>
+        <div class="wb-section" style="padding-top:6px">
+          <details class="ui-disclosure ui-disclosure--flush">
+            <summary>适用边界与课程补充</summary>
+            <div class="ui-disclosure-body" style="padding:8px 0 12px;display:grid;gap:8px">
+              <div><strong>边界限制：</strong>${formatInlineMathText(c.limit || hs.pitfall || "")}</div>
+              ${!isBeginner && c.tiers?.undergrad?.action ? `<div><strong>实验行动：</strong>${formatInlineMathText(c.tiers.undergrad.action)}</div>` : ""}
+              ${!isBeginner && c.tiers?.research?.deep ? `<div><strong>进阶延伸：</strong>${formatInlineMathText(c.tiers.research.deep)}</div>` : ""}
+            </div>
+          </details>
+
           ${
             c.usedInQuestions.length
-              ? `<div style="display:grid;gap:2px">
-                   ${c.usedInQuestions
-                     .map(
-                       (uq) => `
-                     <div class="ui-list-row" data-open-question="${uq.questionId}">
-                       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px">
-                         <strong style="font-size:13px;font-weight:600;color:var(--clay-ink)"><span style="font-family:var(--font-mono);color:var(--pc-jade-teal)">${uq.questionId}</span> · ${escapeHtml(uq.questionTitle)}</strong>
-                         <span style="font-size:12px;color:var(--pc-jade-teal);flex-shrink:0">查看 →</span>
+              ? `<details class="ui-disclosure ui-disclosure--flush">
+                   <summary>相关实验 (${c.usedInQuestions.length})</summary>
+                   <div class="ui-disclosure-body" style="display:grid;gap:2px;padding:6px 0">
+                     ${c.usedInQuestions
+                       .map(
+                         (uq) => `
+                       <div class="ui-list-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px" data-open-question="${uq.questionId}">
+                         <strong style="font-size:13px">${uq.questionId} · ${escapeHtml(uq.questionTitle)}</strong>
+                         <span style="font-size:12px;color:var(--br-cobalt);flex-shrink:0">→</span>
                        </div>
-                       <div style="color:var(--clay-muted);font-size:12px;line-height:1.48">${escapeHtml(uq.role)}</div>
-                     </div>
-                   `
-                     )
-                     .join("")}
-                 </div>`
-              : `<div style="font-size:12.5px;color:var(--clay-muted)">本概念作为上层光学共同基础支撑保留。</div>`
-          }
-        </div>
-
-        <!-- Related Neighboring Concepts -->
-        ${
-          semEdges.length
-            ? `<div class="wb-section">
-                 <div class="wb-section-heading">关联概念跳转</div>
-                 <div style="display:flex;flex-wrap:wrap;gap:4px">
-                   ${semEdges
-                     .map((ed) => {
-                       const otherId = ed.source === c.id ? ed.target : ed.source;
-                       const other = conceptMap.get(otherId);
-                       return `<button class="wiki-chip" data-select-concept="${otherId}" title="${escapeHtml(ed.reason)}">
-                         <span>${escapeHtml(ed.type)}：${escapeHtml(other ? other.name : otherId)}</span><span>→</span>
-                       </button>`;
-                     })
-                     .join("")}
-                 </div>
-               </div>`
-            : ""
-        }
-
-        ${
-          theoryMatch && !isBeginner
-            ? `<div class="wb-section">
-                 <details class="ui-disclosure ui-disclosure--flush">
-                   <summary>展开公式推导：《${escapeHtml(theoryMatch.title)}》</summary>
-                   <div class="ui-disclosure-body" style="display:grid;gap:8px;padding-left:4px;padding-right:4px">
-                     ${theoryMatch.blocks
-                       .filter((b) => b.type === "p" || b.type === "eq")
-                       .slice(0, 6)
-                       .map((b) =>
-                         b.type === "eq"
-                           ? `<div class="math-box">${renderLatexToHtml(b.tex)}<div class="math-caption">${formatInlineMathText(b.plain)}</div></div>`
-                           : `<p style="margin:0;line-height:1.6">${formatInlineMathText(b.text)}</p>`
+                     `
                        )
                        .join("")}
                    </div>
-                 </details>
-               </div>`
-            : ""
-        }
+                 </details>`
+              : ""
+          }
 
-        ${
-          !isBeginner
-            ? `<div class="wb-section" style="font-size:12.5px;color:var(--clay-muted)">
-                 <strong style="color:var(--clay-body)">衔接高校课程：</strong>
-                 ${(c.courseEntries || ["大学物理", "光学"]).map((ce) => `《${escapeHtml(ce)}》`).join("、")}
-               </div>`
-            : ""
-        }
+          ${
+            semEdges.length
+              ? `<details class="ui-disclosure ui-disclosure--flush">
+                   <summary>关联概念 (${semEdges.length})</summary>
+                   <div class="ui-disclosure-body" style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 12px">
+                     ${semEdges
+                       .map((ed) => {
+                         const otherId = ed.source === c.id ? ed.target : ed.source;
+                         const other = conceptMap.get(otherId);
+                         return `<button type="button" class="wiki-chip" data-select-concept="${otherId}">${escapeHtml(other ? other.name : otherId)}</button>`;
+                       })
+                       .join("")}
+                   </div>
+                 </details>`
+              : ""
+          }
 
-        <!-- Copy AI Prompt (Flat tonal inset, zero card-in-card) -->
-        <div class="wb-section">
-          <div class="ui-static-box">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-              <span style="font-size:12px;font-weight:600;color:var(--clay-ink)">${
-                isBeginner ? "AI 助教对话提示词（高中视角）" : "AI 深度推演提问词"
-              }</span>
-              <button class="pc-btn-primary pc-btn-sm" data-copy-prompt="${escapeHtml(aiPromptToUse)}">
-                ${uiIcon("copy", 12)} 复制
+          ${
+            theoryMatch
+              ? `<details class="ui-disclosure ui-disclosure--flush">
+                   <summary>完整公式推导（${escapeHtml(theoryMatch.title || "理论讲义")}）</summary>
+                   <div class="ui-disclosure-body" style="display:grid;gap:8px;padding:8px 0 12px">
+                     ${theoryMatch.blocks
+                       .filter((b) => b.type === "p" || b.type === "eq")
+                       .slice(0, 8)
+                       .map((b) =>
+                         b.type === "eq"
+                           ? `<div class="math-box">${renderLatexToHtml(b.tex, true)}<div class="math-caption">${formatInlineMathText(b.plain)}</div></div>`
+                           : `<p style="margin:0;line-height:1.65">${formatInlineMathText(b.text)}</p>`
+                       )
+                       .join("")}
+                   </div>
+                 </details>`
+              : ""
+          }
+
+          <details class="ui-disclosure ui-disclosure--flush">
+            <summary>AI 助教提问词</summary>
+            <div class="ui-disclosure-body" style="padding:8px 0 12px">
+              <div style="font-size:12.5px;color:var(--br-body);line-height:1.6;margin-bottom:10px">“${escapeHtml(aiPromptToUse)}”</div>
+              <button type="button" class="pc-btn-secondary pc-btn-sm" data-copy-prompt="${escapeHtml(aiPromptToUse)}">
+                ${uiIcon("copy", 12)} 复制提问词
               </button>
             </div>
-            <div style="font-size:12.5px;color:var(--clay-body);line-height:1.6">
-              “${escapeHtml(aiPromptToUse)}”
-            </div>
-          </div>
+          </details>
         </div>
-
-        <!-- Extra Open-Ended Self-Check Questions -->
-        ${
-          !isBeginner && c.quizzes && c.quizzes.length
-            ? `<div class="wb-section">
-                 <div class="wb-section-heading">进阶开放思考题</div>
-                 <div>
-                   ${c.quizzes
-                     .map(
-                       (qz) => `
-                     <details class="ui-disclosure ui-disclosure--flush">
-                       <summary>Q${qz.index}. ${formatInlineMathText(qz.question)}</summary>
-                       <div class="ui-disclosure-body" style="color:var(--pc-forest);padding-left:4px;padding-right:4px">
-                         <strong>参考要点：</strong>${formatInlineMathText(qz.answer)}
-                       </div>
-                     </details>
-                   `
-                     )
-                     .join("")}
-                 </div>
-               </div>`
-            : ""
-        }
       `,
     };
   }
@@ -745,7 +755,7 @@ export function renderDrawerContent(data, state) {
         headerHtml: `
           <div class="wb-breadcrumb"><button class="crumb" data-back-welcome="1">起始页</button> <span>/</span> <span>开放探索小课题</span></div>
           <h3 style="margin:0 0 8px;font-size:17px;font-weight:600;color:var(--clay-ink)">${escapeHtml(g.id)} · ${escapeHtml(g.title)}</h3>
-          <span class="pc-badge pc-badge-forest">开放候选小课题 · 无预设标准答案</span>
+          <span class="pc-badge pc-badge-forest">开放探究课题</span>
         `,
         bodyHtml: `
           <div class="ui-static-box ui-static-box--forest" style="margin-bottom:15px">
@@ -784,10 +794,10 @@ export function renderDrawerContent(data, state) {
             <span class="pc-badge ${isPublic ? "pc-badge-forest" : isReturned ? "pc-badge-crimson" : ""}">
               ${
                 isPublic
-                  ? "已核准全站公开"
+                  ? "已公开"
                   : isReturned
-                  ? "已退回指正 · 仅己见"
-                  : "私人待验草稿 · 仅己见"
+                  ? "已退回修改 · 仅本人可见"
+                  : "个人草稿 · 仅本人可见"
               }
             </span>
             <span style="font-size:12px;color:var(--clay-muted)">提出人：${escapeHtml(sp.proposer || "同学")}</span>
@@ -798,14 +808,14 @@ export function renderDrawerContent(data, state) {
             ${
               sp.aiCheckHint
                 ? `<div class="ui-static-box ui-static-box--amber">
-                     <strong style="color:var(--pc-ochre)">物理误区预检提醒：</strong><br/>${escapeHtml(sp.aiCheckHint)}
+                     <strong style="color:var(--pc-ochre)">物理核查提示：</strong><br/>${escapeHtml(sp.aiCheckHint)}
                    </div>`
                 : ""
             }
             ${
               sp.teacherFeedback
                 ? `<div class="ui-static-box ui-static-box--crimson">
-                     <strong style="color:var(--pc-coral)">教师私密批注：</strong><br/>${escapeHtml(sp.teacherFeedback)}
+                     <strong style="color:var(--pc-coral)">教师反馈：</strong><br/>${escapeHtml(sp.teacherFeedback)}
                    </div>`
                 : ""
             }
@@ -938,120 +948,155 @@ function renderCalciteFallbackDiagram(qId) {
 
 export function renderStudentGuideTab(data, state = {}) {
   const isBeginner = state.audience === "beginner";
-  const photoMap = data.labPhotos || {};
   const calciteCases = data.questionCases.filter((q) => q.unit === "冰洲石");
+  const masteredSet = state.masteredSet || new Set();
+  const targetConcepts = isBeginner ? data.concepts.filter((c) => c.isCoreHs !== false) : data.concepts;
+  const masteredCount = targetConcepts.filter((c) => masteredSet.has(c.id)).length;
+  const totalTargetCount = targetConcepts.length;
+  const pct = Math.min(100, Math.round((masteredCount / Math.max(1, totalTargetCount)) * 100));
+
+  const coreCourses = [
+    ["冰洲石", "I1", "冰洲石双折射", "12 步", true, `<polygon points="28,8 48,28 28,48 8,28" fill="#eef2ff" stroke="#2e5bff" stroke-width="3"/><line x1="10" y1="28" x2="46" y2="22" stroke="#2e5bff" stroke-width="3"/><line x1="10" y1="28" x2="46" y2="36" stroke="#f5a623" stroke-width="3"/>`],
+    ["反射偏振", "R1", "反射偏振", "2 步", false, `<line x1="8" y1="42" x2="48" y2="42" stroke="#111" stroke-width="3"/><polyline points="12,14 28,42 44,14" fill="none" stroke="#26b84c" stroke-width="3.5" stroke-linecap="round"/>`],
+    ["色偏振", "C1", "色偏振与应力", "4 步", false, `<rect x="10" y="12" width="22" height="32" rx="5" fill="#ffe4e6" stroke="#e03e3e" stroke-width="2.8"/><rect x="24" y="12" width="22" height="32" rx="5" fill="#fef3c7" stroke="#f59e0b" stroke-width="2.8" fill-opacity="0.85"/>`],
+    ["旋光", "O1", "糖水旋光", "4 步", false, `<circle cx="28" cy="28" r="18" fill="#f3f0ff" stroke="#6b4eff" stroke-width="3"/><path d="M28 10 A18 18 0 0 1 44 36" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="28" r="4" fill="#6b4eff"/>`],
+  ];
+
+  const extCourses = [
+    ["散射", "S1", "颗粒与天光散射", "3 步", false, `<circle cx="28" cy="28" r="9" fill="#0ea5e9"/><line x1="28" y1="8" x2="28" y2="15" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/><line x1="28" y1="41" x2="28" y2="48" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/><line x1="8" y1="28" x2="15" y2="28" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/><line x1="41" y1="28" x2="48" y2="28" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>`],
+    ["研究进阶", "A1", "前沿偏振仪器", "2 步", false, `<rect x="11" y="30" width="8" height="16" rx="2" fill="#2e5bff"/><rect x="24" y="20" width="8" height="26" rx="2" fill="#26b84c"/><rect x="37" y="10" width="8" height="36" rx="2" fill="#f5a623"/>`],
+  ];
 
   return `
     <div class="bc-container">
-      <!-- Section 1: 30-Second Visual Guide (Editorial Hairline Columns) -->
-      <section class="bc-section">
-        <div class="bc-page-head">
-          <div>
-            <h2 class="pc-display-md" style="margin:0">按需查图，顺着「观察 → 预测 → 原理 → 模拟」四步探索</h2>
-            <p class="pc-subtitle">无需死记硬背公式，先从你手头正在做的实验现象切入，随时按学段切换深度。</p>
-          </div>
-          <span class="pc-badge pc-badge-stars-2">${isBeginner ? "当前：中学直觉版" : "当前：本科定量版"}</span>
+      <!-- Section 1: Brilliant Centered Path Hero + Horizontal Connected Level Cards (b_path1.jpg) -->
+      <section class="br-path-hero">
+        <div class="br-path-emblem" aria-hidden="true">
+          <svg viewBox="0 0 72 72" width="68" height="68">
+            <polygon points="36,8 62,56 10,56" fill="#eef2ff" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+            <line x1="4" y1="38" x2="25" y2="38" stroke="#111111" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="25" y1="38" x2="52" y2="31" stroke="#2e5bff" stroke-width="3.2"/>
+            <line x1="25" y1="38" x2="54" y2="44" stroke="#f5a623" stroke-width="3.2"/>
+            <line x1="52" y1="31" x2="68" y2="25" stroke="#2e5bff" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="54" y1="44" x2="68" y2="50" stroke="#26b84c" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
         </div>
+        <h1 class="br-path-title">偏振光学</h1>
+        <div class="br-path-meta tabular-nums">${calciteCases.length} 阶实证 · 6 大专题 · 已掌握 ${pct}%</div>
 
-        <div class="editorial-hairline-grid" style="margin-bottom:18px">
-          <div class="editorial-hairline-cell">
-            <div style="font-family:var(--font-mono);font-size:12px;color:var(--pc-slate-teal);font-weight:600;margin-bottom:7px">01</div>
-            <div style="font-size:15.5px;font-weight:600;color:var(--clay-ink);margin-bottom:6px">点开现象先猜一猜</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.65">在关联图或脑图里点开正在做的实验，先花 10 秒完成右侧顶部的直觉预测，再往下查看物理揭秘。</div>
-          </div>
-          <div class="editorial-hairline-cell">
-            <div style="font-family:var(--font-mono);font-size:12px;color:var(--pc-jade-teal);font-weight:600;margin-bottom:7px">02</div>
-            <div style="font-size:15.5px;font-weight:600;color:var(--clay-ink);margin-bottom:6px">按学段阅读概念卡</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.65">右上角随时切换「中学版（30 个核心骨架）」与「本科定量版（66 个完整概念）」，遇到跳跃可点前置卡补齐。</div>
-          </div>
-          <div class="editorial-hairline-cell">
-            <div style="font-family:var(--font-mono);font-size:12px;color:var(--pc-ochre);font-weight:600;margin-bottom:7px">03</div>
-            <div style="font-size:15.5px;font-weight:600;color:var(--clay-ink);margin-bottom:6px">自测点亮与延伸探究</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.65">答对卡片自测题即可在三棵树点亮「已掌握」，在模拟器里拉动滑块验证，有新观察可种下自己的实验分支。</div>
-          </div>
-        </div>
-
-        <div class="ui-static-box" style="font-size:13px;color:var(--clay-body);line-height:1.65">
-          <strong style="color:var(--pc-slate-teal)">动手实验前三问：</strong>
-          （1）我把「亲眼看到的现象」和「猜测的原因」分开写了吗？
-          （2）我画清楚光源、样品和观察角度了吗？
-          （3）对比拍摄时做到「锁定自动曝光、每次只改一个变量」了吗？
-        </div>
-      </section>
-
-      <!-- Section 2: Visual Storyline of Calcite 7 Stages (Media-Unified Gallery) -->
-      <section class="bc-section">
-        <div class="bc-page-head">
-          <div>
-            <h2 class="pc-display-md" style="margin:0">冰洲石实验 7 步演进路线</h2>
-            <p class="pc-subtitle">从肉眼双影出发，经水浸消散射与绿光激发，一路推进至 260ms 余晖测量与同步快门光路。</p>
-          </div>
-          <button class="pc-btn-primary" data-goto-tab="sandbox">${uiIcon("sliders", 14)} 打开冰洲石动态光路台</button>
-        </div>
-
-        <div class="guide-story-grid">
-          ${calciteCases
-            .map((q, idx) => {
-              const firstPhoto = q.photoIds && q.photoIds[0] ? photoMap[q.photoIds[0]] : null;
-              const t = isBeginner && q.hs ? q.hs.title : q.title;
-              const qtxt = isBeginner && q.hs ? q.hs.question : q.question;
-              return `
-                <div class="guide-story-card" data-open-question="${q.id}">
-                  <div class="guide-story-media ${firstPhoto ? "" : "guide-story-media--diagram"}">
-                    <span class="guide-story-step-tag tabular-nums">0${idx + 1} · ${q.id}</span>
-                    ${
-                      firstPhoto
-                        ? `<img src="${firstPhoto.dataUri}" alt="${escapeHtml(t)}" />`
-                        : renderCalciteFallbackDiagram(q.id)
-                    }
-                  </div>
-                  <div class="guide-story-body">
-                    <div style="font-weight:600;font-size:14.5px;color:var(--clay-ink);margin-bottom:6px;line-height:1.4">${escapeHtml(t)}</div>
-                    <p style="margin:0 0 12px;font-size:12.5px;color:var(--clay-muted);line-height:1.58;flex:1">${escapeHtml(qtxt)}</p>
-                    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--clay-surface-card);font-size:12px">
-                      <span class="tabular-nums" style="color:var(--clay-muted)">${q.links.length} 个关联概念</span>
-                      <span style="color:var(--pc-jade-teal);font-weight:600">进入图谱详解 →</span>
-                    </div>
-                  </div>
-                </div>
-              `;
-            })
-            .join("")}
-        </div>
-      </section>
-
-      <!-- Section 3: All 6 Experiment Themes (Architectural 3x2 Hairline Matrix) -->
-      <section>
-        <div class="bc-page-head">
-          <div>
-            <h2 class="pc-display-md" style="margin:0">全课程六大实验主题</h2>
-            <p class="pc-subtitle">点击任一主题，直接在工作台实验学习树中展开对应分支与实拍案例。</p>
-          </div>
-        </div>
-        <div class="editorial-matrix-grid">
-          ${[
-            ["冰洲石", "I1", "冰洲石实验", "12步", "双像重演、正交检偏、激光分束与浸水匹配、绿光激发四束红光、260ms余晖与快门光路改造"],
-            ["反射偏振", "R1", "反射偏振", "2步", "玻璃与水面反光的偏振特性、布儒斯特角消光与偏振墨镜去眩光原理"],
-            ["色偏振", "C1", "色偏振与鲁伯特之泪", "4步", "透明薄膜显色、钢化与受热玻璃热应力条纹、鲁伯特之泪断尾高速观测"],
-            ["旋光", "O1", "糖水旋光与彩虹管", "4步", "手性糖溶液旋光角测浓度、长管侧面周期彩虹带与旋光色散"],
-            ["散射", "S1", "颗粒物散射与天光", "3步", "纳米微球粒径与瑞利/米氏散射光谱、90°天空偏振带与仿生导航"],
-            ["研究进阶", "A1", "颗粒物前沿仪器入口", "2步", "衔接进阶课：水体微塑料/海藻偏振荧光单颗粒检测与缪勒显微成像"],
-          ]
-            .map(
-              ([br, qid, title, steps, desc]) => `
-            <div class="editorial-matrix-cell editorial-matrix-cell--interactive" data-expand-family="${br}" data-open-q="${qid}">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                <strong style="font-size:15px;font-weight:600;color:var(--clay-ink);display:inline-flex;align-items:center;gap:8px">
-                  <span class="pc-dot" style="width:8px;height:8px;background:${UNIT_COLORS[br] || "#1a3a3a"}"></span>
-                  <span>${title}</span>
-                </strong>
-                <span class="pc-badge tabular-nums">${steps} →</span>
-              </div>
-              <p style="margin:0;font-size:13px;color:var(--clay-muted);line-height:1.6">${desc}</p>
+        <!-- Horizontal Connected Level Track with explicit scroll cue & navigation controls -->
+        <div class="br-level-track-section">
+          <div class="br-level-track-bar">
+            <span class="br-level-track-hint tabular-nums">冰洲石主线 · 共 ${calciteCases.length} 阶（左右滑动查看全部）</span>
+            <div class="br-level-scroll-controls" role="group" aria-label="浏览阶段卡片">
+              <button type="button" class="br-level-scroll-btn" data-level-scroll="prev" aria-label="向左查看前置阶段">
+                ${uiIcon("arrowLeft", 14)}
+              </button>
+              <button type="button" class="br-level-scroll-btn" data-level-scroll="next" aria-label="向右查看后续阶段">
+                ${uiIcon("arrowRight", 14)}
+              </button>
             </div>
-          `
-            )
-            .join("")}
+          </div>
+          <div class="br-level-track-wrap" data-can-prev="false" data-can-next="true">
+            <div class="br-level-track" id="br-level-track">
+              ${calciteCases
+                .map((q, idx) => {
+                  const t = (isBeginner && q.hs ? q.hs.title : q.title).split("：")[0];
+                  const shortQ = isBeginner && q.hs ? q.hs.question : q.question;
+                  const isFirst = idx === 0;
+                  return `
+                    <div class="br-level-node">
+                      ${idx > 0 ? `<div class="br-level-connector" aria-hidden="true"></div>` : ""}
+                      <button type="button" class="br-level-card ${isFirst ? "is-active" : ""}" data-open-question="${q.id}">
+                        <div>
+                          <div class="br-level-label">LEVEL ${idx + 1}</div>
+                          <div class="br-level-card-title">${escapeHtml(t)}</div>
+                          <div class="br-level-card-sub">${escapeHtml(shortQ)}</div>
+                        </div>
+                        <div class="pc-progress-track" style="height:5px;margin-top:14px">
+                          <div class="pc-progress-fill" style="width:${isFirst ? Math.max(12, pct) : 0}%"></div>
+                        </div>
+                      </button>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        </div>
+
+        <div class="br-path-cta-wrap">
+          <button type="button" class="br-btn-black br-path-cta" data-open-question="I1">
+            继续学习
+          </button>
+        </div>
+      </section>
+
+      <!-- Section 2: Brilliant Course Shelf Trays (b_courses2.jpg) -->
+      <section class="bc-section">
+        <div class="br-shelf-group">
+          <div class="br-shelf-head">
+            <h2 class="br-shelf-title">核心专题</h2>
+          </div>
+          <div class="br-shelf-tray">
+            ${coreCourses
+              .map(
+                ([br, qid, title, steps, isCore, svgInner]) => `
+              <button type="button" class="br-course-square" data-expand-family="${br}" data-open-q="${qid}">
+                ${isCore ? `<span class="br-course-tag">主线</span>` : ""}
+                <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">${svgInner}</svg>
+                <div>
+                  <div class="br-course-square-name">${title}</div>
+                  <div class="br-course-square-meta tabular-nums">${steps}</div>
+                </div>
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+
+        <div class="br-shelf-group">
+          <div class="br-shelf-head">
+            <h2 class="br-shelf-title">拓展与实践</h2>
+          </div>
+          <div class="br-shelf-tray">
+            ${extCourses
+              .map(
+                ([br, qid, title, steps, _isCore, svgInner]) => `
+              <button type="button" class="br-course-square" data-expand-family="${br}" data-open-q="${qid}">
+                <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">${svgInner}</svg>
+                <div>
+                  <div class="br-course-square-name">${title}</div>
+                  <div class="br-course-square-meta tabular-nums">${steps}</div>
+                </div>
+              </button>
+            `
+              )
+              .join("")}
+            <button type="button" class="br-course-square" data-goto-tab="sandbox">
+              <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+                <rect x="8" y="14" width="40" height="28" rx="6" fill="#11131a"/>
+                <line x1="14" y1="28" x2="42" y2="22" stroke="#26b84c" stroke-width="3"/>
+                <line x1="14" y1="28" x2="42" y2="35" stroke="#f5a623" stroke-width="3"/>
+              </svg>
+              <div>
+                <div class="br-course-square-name">交互实验沙盘</div>
+                <div class="br-course-square-meta tabular-nums">12 组模型</div>
+              </div>
+            </button>
+            <button type="button" class="br-course-square" data-goto-tab="growth">
+              <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+                <circle cx="28" cy="24" r="12" fill="#fff8e1" stroke="#d97706" stroke-width="3"/>
+                <line x1="22" y1="42" x2="34" y2="42" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+                <line x1="25" y1="47" x2="31" y2="47" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+              <div>
+                <div class="br-course-square-name">自主探究提案</div>
+                <div class="br-course-square-meta">3 个开放课题</div>
+              </div>
+            </button>
+          </div>
         </div>
       </section>
     </div>
@@ -1071,23 +1116,23 @@ export function renderAdminReviewTab(data, state) {
       <section class="bc-section">
         <div class="bc-page-head">
           <div style="max-width:740px">
-            <h2 class="pc-display-md" style="margin:0">课件自动双版本入图引擎</h2>
+            <h2 class="pc-display-md" style="margin:0">课件导入与图谱同步</h2>
             <p class="pc-subtitle">
-              后台脚本 <code style="font-family:var(--font-mono);font-size:12px;background:var(--clay-surface-card);padding:1px 5px;border-radius:4px">sync_new_experiment_pipeline.py</code> 自动执行词表防重归并、双学段字段补齐与三树同步上架，并支持事后一键回滚。
+              通过脚本 <code style="font-family:var(--font-mono);font-size:12px;background:var(--clay-surface-card);padding:1px 5px;border-radius:4px">sync_new_experiment_pipeline.py</code> 对新课件执行词表归并、双学段字段整理并同步到图谱与两棵树，支持按版本撤回。
             </p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <label class="pc-btn-secondary" style="border-style:dashed;border-color:var(--pc-slate-teal)">
-              ${uiIcon("upload", 14)} 选择本地课件实测自动入图
+              ${uiIcon("upload", 14)} 选择本地课件测试导入
               <input id="admin-zero-click-file" type="file" accept=".pptx,.pdf,.md,.txt,.docx,.mp4" style="display:none" />
             </label>
             ${
               !hasDemoPatch
                 ? `<button id="admin-sim-patch-btn" class="pc-btn-primary">
-                     ${uiIcon("zap", 14)} 模拟上传《液晶电光效应.pptx》
+                     ${uiIcon("zap", 14)} 导入示例《液晶电光效应.pptx》
                    </button>`
                 : `<button id="admin-revert-patch-btn" class="pc-btn-secondary" style="border-color:var(--pc-coral);color:var(--pc-coral)">
-                     ${uiIcon("rotate", 14)} 撤回全部模拟入图 (${patches.length})
+                     ${uiIcon("rotate", 14)} 撤回示例导入 (${patches.length})
                    </button>`
             }
           </div>
@@ -1096,18 +1141,18 @@ export function renderAdminReviewTab(data, state) {
         <div class="editorial-hairline-grid">
           <div class="editorial-hairline-cell">
             <div style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--pc-slate-teal);margin-bottom:6px">01</div>
-            <div style="font-weight:600;font-size:14.5px;color:var(--clay-ink);margin-bottom:5px">词表锁死与同义归并</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.6">锁死顶层学科目录；提取的新概念自动与 66 个标准概念及别名库比对，近义词自动合并到已有 ID。</div>
+            <div style="font-weight:600;font-size:14.5px;color:var(--clay-ink);margin-bottom:5px">词表校验与同义归并</div>
+            <div style="font-size:13px;color:var(--clay-body);line-height:1.6">保持顶层学科目录结构不变；提取的概念与现有 66 个概念及别名比对，重复条目自动归并到已有节点。</div>
           </div>
           <div class="editorial-hairline-cell">
             <div style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--pc-jade-teal);margin-bottom:6px">02</div>
-            <div style="font-weight:600;font-size:14.5px;color:var(--clay-ink);margin-bottom:5px">双学段字段自动补齐</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.6">同步生成中学生活类比、白话副标题、前置概念梯次，以及本科定量公式、10 秒预测题与 15 秒自测题。</div>
+            <div style="font-weight:600;font-size:14.5px;color:var(--clay-ink);margin-bottom:5px">双学段字段补全</div>
+            <div style="font-size:13px;color:var(--clay-body);line-height:1.6">同步整理中学直观说明、前置概念与实验前预测，以及本科定量公式与概念自测题。</div>
           </div>
           <div class="editorial-hairline-cell">
             <div style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--pc-ochre);margin-bottom:6px">03</div>
-            <div style="font-weight:600;font-size:14.5px;color:var(--clay-ink);margin-bottom:5px">秒级上架与版本回滚</div>
-            <div style="font-size:13px;color:var(--clay-body);line-height:1.6">上传完成即刻同步至 Obsidian 关联图、实验学习树与 4 层知识树，同时留存快照支持随时撤回。</div>
+            <div style="font-weight:600;font-size:14.5px;color:var(--clay-ink);margin-bottom:5px">即时同步与版本撤回</div>
+            <div style="font-size:13px;color:var(--clay-body);line-height:1.6">导入后同步更新关联图、实验学习树与 4 层知识树，同时保留导入记录以便随时撤回。</div>
           </div>
         </div>
 
@@ -1177,16 +1222,16 @@ export function renderAdminReviewTab(data, state) {
       <section class="bc-section">
         <div class="bc-page-head">
           <div>
-            <h2 class="pc-display-md" style="margin:0">学生新实验点子隔离审核池 <span class="tabular-nums" style="color:var(--clay-muted);font-weight:500">(${customSprouts.length})</span></h2>
-            <p class="pc-subtitle">学生提交的新点子默认物理隔离，批准全站公开前仅提交者本人与管理员可见。</p>
+            <h2 class="pc-display-md" style="margin:0">学生实验提案审阅队列 <span class="tabular-nums" style="color:var(--clay-muted);font-weight:500">(${customSprouts.length})</span></h2>
+            <p class="pc-subtitle">学生提交的实验提案默认仅提交者本人与教师可见，审核通过后对全班展示。</p>
           </div>
-          <span class="pc-badge">隔离审核队列</span>
+          <span class="pc-badge">待审队列</span>
         </div>
 
         ${
           customSprouts.length === 0
             ? `<div class="ui-static-box" style="font-size:13px;color:var(--clay-muted);line-height:1.6">
-                 当前暂无学生提交的点子。学生在「卡壳锦囊与新点子」提交后默认仅本人可见，在此供教师审核是否全站公开或私密退回指正。
+                 当前暂无学生提交的提案。学生在「实验探究」页提交后，教师可在此审核公开或附反馈退回。
                </div>`
             : `<div class="clay-card-white" style="padding:0 22px">
                  ${customSprouts
@@ -1194,10 +1239,10 @@ export function renderAdminReviewTab(data, state) {
                      const st = sp.visibilityStatus || "private_draft";
                      const statusLabel =
                        st === "approved_public"
-                         ? "已公开展示"
+                         ? "已公开"
                          : st === "returned_with_feedback"
-                         ? "已私密退回纠偏"
-                         : "隔离待审";
+                         ? "已退回修改"
+                         : "待审阅";
                      const dotColor =
                        st === "approved_public"
                          ? "var(--pc-forest)"
@@ -1225,10 +1270,10 @@ export function renderAdminReviewTab(data, state) {
                          }
                          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
                            <button data-approve-sprout="${escapeHtml(sp.id)}" class="pc-btn-primary pc-btn-primary--forest pc-btn-sm">
-                             ${uiIcon("check", 13)} 科学无误 · 批准公开
+                             ${uiIcon("check", 13)} 批准公开
                            </button>
                            <button data-return-sprout="${escapeHtml(sp.id)}" class="pc-btn-secondary pc-btn-sm" style="color:var(--pc-coral);border-color:rgba(179,61,61,0.38)">
-                             附批注私密退回
+                             附反馈退回
                            </button>
                            <button data-delete-sprout="${escapeHtml(sp.id)}" class="pc-btn-secondary pc-btn-sm">
                              删除

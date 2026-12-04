@@ -30,7 +30,7 @@ export const DEMO_NEW_EXPERIMENT_PATCH = {
     title: "液晶盒加电压调光与手机屏检偏",
     question: "不转偏振片，只给透明液晶片加几伏电压，为什么透光强弱甚至颜色会突变？",
     action: "拆下旧计算器/3D眼镜液晶片置于正交偏振片间，调节驱动电压测透射光强曲线。",
-    status: "双版本全自动入图",
+    status: "已导入图谱",
   },
   questionCase: {
     id: "L1",
@@ -38,27 +38,27 @@ export const DEMO_NEW_EXPERIMENT_PATCH = {
     isFlagship: true,
     isCoreHs: true,
     title: "液晶电光调制：电压怎样旋转偏振与改变延迟",
-    observation: "主站新上传实验：将透明液晶盒放入正交偏振光路，施加低频方波电压后透射光在明暗间毫秒级切换。",
+    observation: "将透明液晶盒置于正交偏振光路中，施加低频方波电压后，透射光强在毫秒时间尺度内由明转暗。",
     question: "外加电场怎样改变液晶分子取向与有效双折射率，从而实现无机械运动的光开关？",
-    next: "测量液晶光阀的上升/下降响应时间，评估其作为冰洲石余晖高速门控快门的消光比极限。",
+    next: "测量液晶光阀的上升与下降响应时间，评估其作为冰洲石余晖门控快门的消光比。",
     hs: {
-      title: "通电变魔术的液晶片：为什么加几伏电就能开关光线？",
-      observation: "把旧电子表或 3D 眼镜拆下来的透明液晶片放进两片偏振片中间：不通电时透光，接上一节电池或低频信号后，镜片一瞬间变黑挡住了光！",
-      question: "没有拉窗帘也没有转偏振片，几伏电压是怎么指挥液晶分子把光挡住的？",
-      action: "拿一片偏振片对着你的手机或电脑液晶屏慢慢转一圈，再按压屏幕边缘看看水波纹变色！",
+      title: "液晶片的电压调光：为什么加几伏电压就能控制透光？",
+      observation: "把电子表或 3D 眼镜的透明液晶片放在两片偏振片中间：不通电时透光，加上几伏低频信号后变暗并挡住光线。",
+      question: "没有转动偏振片，几伏电压是怎样通过液晶分子改变透光强弱的？",
+      action: "用一片偏振片正对液晶屏幕缓慢旋转一周，观察亮暗变化，并轻按边缘观察颜色变化。",
     },
     prediction: {
-      question: "先猜一猜：如果把液晶片前后的两片偏振膜全都撕掉，只留中间的透明液晶层通电，肉眼还能看到它变黑挡光吗？",
+      question: "如果把液晶片前后的两片偏振膜全部去掉，只保留中间透明液晶层通电，肉眼还能看到它变暗挡光吗？",
       options: [
-        "看不到了！液晶本身只负责拧转光的偏振方向，必须配合偏振片当『守门员』才能把偏振变化变成明暗开关",
-        "依然会变纯黑，因为通电会生成黑墨水",
-        "会发出刺眼蓝光",
+        "看不到；液晶层只改变光的偏振状态，需配合偏振片检偏才能表现为明暗变化",
+        "依然会变黑，因为通电改变了液晶颜色",
+        "会发出蓝色荧光",
       ],
       answerIdx: 0,
-      reveal: "一语中的！曾经有同学把旧显示器表面的偏振膜当贴膜撕掉了，结果整个屏幕变成了纯白板——只有戴上偏振太阳镜才能重新看见画面！",
+      reveal: "液晶层本身只调制偏振态而不吸收可见光。去掉液晶屏外层偏振膜后，屏幕会呈现白屏，透过外部偏振片才能重新看到画面。",
     },
-    evidence: "主站上传《液晶电光效应与手机屏幕偏振实验.pptx》Webhook 双版本全自动解析",
-    state: "中学版+本科版双轨自动生成上架",
+    evidence: "导入《液晶电光效应与手机屏幕偏振实验.pptx》解析生成",
+    state: "已同步至双学段",
     links: [
       { knowledge: "lcd_electro_optic", relevance: "直接相关", stars: 3, role: "解释外加电场改变分子取向从而调控相位延迟的核心机理", status: "AI新增双轨概念" },
       { knowledge: "retarder", relevance: "直接相关", stars: 3, role: "将通电液晶盒等效为电控可变波片", status: "自动对齐存量概念" },
@@ -77,23 +77,23 @@ export const DEMO_NEW_EXPERIMENT_PATCH = {
       limit: "需交流驱动防电化学退化；响应速度受粘滞系数与盒厚平方制约（通常毫秒级）。",
       hs: {
         isCoreHs: true,
-        subtitle: "加电压拧转偏振",
+        subtitle: "电压调控偏振",
         prereqIds: ["linear", "retarder"],
-        meaning: "液晶分子像一群既能流动、又排成队的小木棍：不加电时它们扭成螺旋梯把偏振方向顺着拧过去，一加电压小木棍齐刷刷竖起来不再拧光，配合偏振片就成了超快电控光开关！",
-        analogy: "想象百叶窗不用手拉绳，只要通几伏电，里面的微观棒状分子就自动整齐站队！手机 LCD 屏幕的几百万个像素点、还有学长拍余晖用的 3D 快门眼镜，全靠这一招控制明暗。",
-        use: "看懂手机屏幕为什么是偏振光，以及 3D 液晶眼镜怎样做毫秒级拍照快门。",
-        pitfall: "液晶本身并不吞掉光变成黑墨水，必须前后贴有偏振片才能显现明暗变化！",
-        askAi: "我是高中生，刚看到给透明液晶片加几伏电压就能在偏振片间变黑。请用排队的小木棍做比喻，帮我讲明白不通电和通电时偏振光分别是怎么走的？",
+        meaning: "棒状液晶分子既能流动又能定向排列：未加电压时沿螺旋结构引导偏振方向旋转，加电压后分子沿电场重新排列，不再旋转偏振方向，配合偏振片即可实现电控开关。",
+        analogy: "可以把液晶层理解为由电压控制的微尺度光学开关：无需机械旋转偏振片，通过调节电压即可改变每个像素的透光强弱，这也是 LCD 屏幕和 3D 快门眼镜的基本原理。",
+        use: "理解液晶屏幕为何发出偏振光，以及 3D 液晶眼镜如何实现毫秒级快门。",
+        pitfall: "液晶层本身不直接吸收光线变黑，需要配合起偏器与检偏器才能呈现明暗对比。",
+        askAi: "我是高中生，刚观察到透明液晶片在两片偏振片之间加几伏电压就会变暗。请分步说明不通电与通电两种状态下，偏振光是如何通过液晶层和检偏片的。",
       },
       mcQuiz: {
-        question: "如果把普通 LCD 液晶电脑屏幕最外层的偏振膜撕掉，人眼直接看通电工作的屏幕会看到什么？",
+        question: "如果去掉普通 LCD 屏幕最外层的偏振膜，直接观察通电中的屏幕会看到什么？",
         options: [
-          "只看到一片刺眼的纯白光，但戴上偏振墨镜又能奇迹般看见电脑桌面画面！",
-          "屏幕完全漆黑不发光",
-          "画面没有任何变化",
+          "只能看到一片白光，但透过偏振片观察时仍可看清屏幕画面",
+          "屏幕完全变黑不发光",
+          "画面显示不受影响",
         ],
         answerIdx: 0,
-        explanation: "液晶层只改变各像素光的偏振态，撕掉外层检偏膜后所有偏振态光强都直接进人眼显白板；戴上偏振镜就补回了检偏器！",
+        explanation: "液晶层仅调制各像素的偏振态；去掉外层检偏膜后各像素光强相近而呈白屏，补加外部偏振片后即可恢复对比度。",
       },
       courseEntries: ["光电子技术", "物理光学", "显示工程"],
       aliases: ["LCD电光效应", "电控双折射"],
@@ -199,7 +199,7 @@ export function sanitizeAndDedupePatch(baseData, rawPatch) {
           question: `做实验用到「${nc.name}」时，最需要留心哪个适用条件？`,
           options: [nc.limit || "注意固定光源与相机曝光做控制变量对照", "任何条件下都没有误差", "不需要偏振片也能直接肉眼分辨一切偏振态"],
           answerIdx: 0,
-          explanation: `正确！实验关键边界：${nc.limit || "控制单一变量并核对适用前提"}。`,
+          explanation: `实验关键边界：${nc.limit || "控制单一变量并核对适用前提"}。`,
         };
       }
       keptNewConcepts.push(nc);
@@ -220,14 +220,14 @@ export function sanitizeAndDedupePatch(baseData, rawPatch) {
     }
     if (!qc.prediction) {
       qc.prediction = {
-        question: `先猜一猜：在《${qc.title.split("：")[0]}》实验中，如果我们旋转检偏片一圈，画面最可能发生什么变化？`,
+        question: `在《${qc.title.split("：")[0]}》实验中，旋转检偏片一周时画面最可能出现什么变化？`,
         options: [
-          "出现随角度周期变化的明暗或色彩交替，从而暴露背后的偏振方向或相位差信息！",
-          "无论怎么转画面永远一成不变",
-          "光线会突然拐成直角消失",
+          "随角度呈现周期性的明暗或色彩交替，反映偏振方向或相位差分布",
+          "无论怎样旋转，画面亮度始终不变",
+          "光束发生直角偏折并消失",
         ],
         answerIdx: 0,
-        reveal: "答对啦！旋转检偏片做角度扫描正是把看不见的偏振态转化为肉眼可见明暗/色彩规律的第一把钥匙！",
+        reveal: "旋转检偏片可将不可见的偏振方向或相位差转化为可观测的周期性明暗或干涉色变化。",
       };
     }
   }
@@ -341,18 +341,18 @@ export function buildZeroClickPatchFromUploadedFile(baseData, fileName, textSnip
       title: cleanTitle.slice(0, 18),
       question: `围绕《${cleanTitle}》的核心偏振现象与参量变化规律是什么？`,
       action: textSnippet ? textSnippet.slice(0, 65) : `主站管理员上传课件《${fileName}》后后台自动挂载入图`,
-      status: "全自动无感入图",
+      status: "已导入图谱",
     },
     questionCase: {
       id: qId,
       unit,
       isFlagship: false,
       title: `${cleanTitle}：现象观测与定量机制`,
-      observation: textSnippet ? textSnippet.slice(0, 110) : `由其他管理员上传实验文件《${fileName}》，系统已全自动完成词表去重对齐并同步至三棵树。`,
-      question: `在《${cleanTitle}》实验配置下，起偏/样品/检偏各环节怎样决定最终观测图像？`,
+      observation: textSnippet ? textSnippet.slice(0, 110) : `导入课件《${fileName}》后，已完成词表对齐并同步至图谱与两棵树。`,
+      question: `在《${cleanTitle}》实验配置下，起偏、样品与检偏各环节怎样决定最终观测图像？`,
       next: "对照基础课已有模型开展定量测量与误差边界验证。",
-      evidence: `主站新上传文件《${fileName}》全自动解析入图`,
-      state: "全自动对齐上架（支持事后一键回滚）",
+      evidence: `课件《${fileName}》解析导入`,
+      state: "已对齐同步（可撤回）",
       links,
     },
     newConcepts: [],
@@ -485,7 +485,7 @@ export function buildPatchedCourseData(baseData, patches = []) {
 
       const newExpTreeNode = {
         id: st.id,
-        name: `🆕 ${st.id} ${st.title}`,
+        name: `新增 · ${st.id} ${st.title}`,
         subtitle: st.question,
         edgeReason: "主站上传全自动挂载",
         status: st.status,
@@ -550,7 +550,7 @@ function mountConceptIntoKnowledgeTree(root, concept) {
   if (!modNode.children.some((x) => x.id === concept.id)) {
     modNode.children.push({
       id: concept.id,
-      name: `🆕 ${concept.name}`,
+      name: `新增 · ${concept.name}`,
       level: 4,
       nodeType: "concept",
       isCoreHs: concept.isCoreHs !== false,

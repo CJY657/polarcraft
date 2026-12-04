@@ -21,168 +21,122 @@ export function renderSandboxAndCalcTab(data, state) {
 
   return `
     <div class="bc-container">
-      <!-- Top Flagship Darkroom Optical Bench: Calcite 4D + Guided Missions in HS Mode -->
-      <div class="optics-stage" style="margin-bottom:32px" id="calcite-sandbox-root">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">
-          <div>
-            <div style="font-family:var(--font-mono);font-size:12px;color:#38d1a7;font-weight:500;letter-spacing:0.03em;margin-bottom:5px">
-              ${
-                isBeginner
-                  ? "中学互动光学暗室 · 旋转冰洲石、水浸消散射与红光余晖观察"
-                  : "本科四维光学推演台 · 空间 × 偏振 × 光谱 × 时间与规范化对照光路"
-              }
-            </div>
-            <h2 style="margin:0;font-size:21px;font-weight:600;color:#edf7f5;letter-spacing:-0.015em">
-              ${isBeginner ? "冰洲石虚拟实验台（按下方 3 步动手观察）" : "冰洲石动态实验与规范化光路推演沙盘"}
-            </h2>
-          </div>
-
-          <!-- 3 Optical Path Topologies Switcher -->
+      <!-- Brilliant Clean Interactive Optical Lab -->
+      <div class="optics-stage" style="margin-bottom:36px" id="calcite-sandbox-root">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px">
+          <h2 class="pc-display-md" style="margin:0">冰洲石交互光路台</h2>
           <div class="optics-seg-bar">
-            <button class="sb-topo-btn" data-topo="standard">
-              ${isBeginner ? "基础实验光路" : "① 单池四维标准光路"}
-            </button>
-            <button class="sb-topo-btn" data-topo="series-temp">
-              ${isBeginner ? "冷热同框对比光路" : "② 双温池串联对照光路 (T₁ ∥ T₂)"}
-            </button>
-            ${
-              !isBeginner
-                ? `<button class="sb-topo-btn" data-topo="parallel-wl">
-                     ③ 多波长并联 + DLP 快门同步光路
-                   </button>`
-                : ""
-            }
+            <button type="button" class="sb-topo-btn" data-topo="standard">单池光路</button>
+            <button type="button" class="sb-topo-btn" data-topo="series-temp">双温对照</button>
+            ${!isBeginner ? `<button type="button" class="sb-topo-btn" data-topo="parallel-wl">多波长快门</button>` : ""}
           </div>
         </div>
 
         ${
           isBeginner
             ? `
-          <!-- 3-Step Guided Interactive Missions for High-School / First-Time Students -->
           <div class="sb-mission-bar">
-            <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#a7ead7">
-              ${uiIcon("target", 14)} 3 步闯关观察（依次点击看光路变化）：
-            </span>
-            <div style="display:flex;flex-wrap:wrap;gap:7px">
-              <button class="sb-mission-btn" data-sb-mission="1">
-                第 1 步：空气打红光（散射雾 + 分两束）
-              </button>
-              <button class="sb-mission-btn" data-sb-mission="2">
-                第 2 步：泡进清水（毛面散射立即减弱）
-              </button>
-              <button class="sb-mission-btn sb-mission-btn--primary" data-sb-mission="3">
-                第 3 步：换绿光并断电（4 束红光与 260ms 余晖）
-              </button>
-            </div>
+            <button type="button" class="sb-mission-btn" data-sb-mission="1">1. 空气红光</button>
+            <button type="button" class="sb-mission-btn" data-sb-mission="2">2. 清水匹配</button>
+            <button type="button" class="sb-mission-btn sb-mission-btn--primary" data-sb-mission="3">3. 绿光余晖</button>
           </div>
         `
             : ""
         }
 
-        <!-- Live SVG Optical Bench + End-Screen & Decay Readout -->
-        <div style="display:grid;grid-template-columns:1.55fr 0.85fr;gap:14px;margin-bottom:14px" class="bc-hero-grid">
-          <div style="background:#070c0e;border:1px solid rgba(214,232,228,0.12);border-radius:14px;padding:12px;position:relative;min-height:330px;display:flex;flex-direction:column;justify-content:space-between">
-            <div id="sb-svg-stage" style="width:100%;height:285px"></div>
-            <div id="sb-stage-caption" style="font-size:12px;color:#93aba5;padding:6px 6px 2px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-variant-numeric:tabular-nums"></div>
+        <!-- Live Optical Chamber + Spot & Decay Readout -->
+        <div class="sb-chamber-grid">
+          <div class="sb-chamber-stage">
+            <div id="sb-svg-stage" class="sb-svg-stage"></div>
+            <div id="sb-stage-caption" class="sb-stage-caption tabular-nums"></div>
           </div>
 
-          <!-- Right Readout: 2D Spot Screen + Millisecond Afterglow Oscilloscope -->
-          <div style="display:flex;flex-direction:column;gap:12px">
-            <div class="optics-control-card" style="flex:1;display:flex;gap:14px;align-items:center">
-              <div id="sb-spot-screen" style="width:136px;height:136px;flex-shrink:0;background:#060a0c;border:1px solid rgba(214,232,228,0.14);border-radius:12px"></div>
-              <div style="min-width:0;flex:1">
-                <div style="font-size:12px;font-weight:600;color:#38d1a7;margin-bottom:5px">出射屏 / 侧视偏振图像</div>
-                <div id="sb-spot-metrics" style="font-size:12px;color:#c7dcd6;line-height:1.6;font-variant-numeric:tabular-nums"></div>
+          <div class="sb-chamber-side">
+            <div class="optics-control-card sb-spot-card">
+              <div id="sb-spot-screen" class="sb-spot-screen"></div>
+              <div class="sb-spot-info">
+                <div class="sb-card-heading">出射偏振像</div>
+                <div id="sb-spot-metrics" class="sb-spot-metrics tabular-nums"></div>
               </div>
             </div>
 
-            <div class="optics-control-card" style="flex:1">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
-                <span style="font-size:12px;font-weight:600;color:#e9b975">关光瞬态余晖与快门采样窗口</span>
-                <button id="sb-cut-laser-btn" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:7px;border:1px solid rgba(233,185,117,0.55);background:rgba(233,185,117,0.12);color:#f9deb3;font-size:12px;font-weight:500;cursor:pointer">
-                  ${uiIcon("zap", 12)} 切断激光看 260ms 余晖衰减
+            <div class="optics-control-card sb-decay-card">
+              <div class="sb-decay-head">
+                <span class="sb-card-heading">余晖衰减</span>
+                <button type="button" id="sb-cut-laser-btn" class="pc-btn-primary pc-btn-sm">
+                  ${uiIcon("zap", 12)} 切断激光
                 </button>
               </div>
-              <div id="sb-decay-svg" style="width:100%;height:112px"></div>
+              <div id="sb-decay-svg" class="sb-decay-svg"></div>
             </div>
           </div>
         </div>
 
-        <!-- Unified Darkroom Instrument Console Deck -->
+        <!-- Clean Light Tactile Controls -->
         <div class="optics-console-deck">
           <div class="optics-console-cell">
-            <div style="font-size:12px;font-weight:600;margin-bottom:9px;color:#dcebe7">1. 激发光源波长与环境介质</div>
+            <div style="font-size:12px;font-weight:800;margin-bottom:9px;color:var(--br-ink)">光源与介质</div>
             <div style="display:flex;gap:5px;margin-bottom:8px">
-              <button class="sb-wl-btn" data-wl="650">650nm 红</button>
-              <button class="sb-wl-btn" data-wl="532">532nm 绿</button>
-              <button class="sb-wl-btn" data-wl="405">405nm 紫</button>
+              <button type="button" class="sb-wl-btn" data-wl="650">650nm</button>
+              <button type="button" class="sb-wl-btn" data-wl="532">532nm</button>
+              <button type="button" class="sb-wl-btn" data-wl="405">405nm</button>
             </div>
             <div style="display:flex;gap:6px">
-              <button class="sb-env-btn" data-env="air">空气裸放 (1.00)</button>
-              <button class="sb-env-btn" data-env="water">水浸匹配 (1.33)</button>
+              <button type="button" class="sb-env-btn" data-env="air">空气</button>
+              <button type="button" class="sb-env-btn" data-env="water">水浸</button>
             </div>
           </div>
 
           <div class="optics-console-cell">
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:#c7dcd6">
-              <span>2. 旋转冰洲石方位角 φ</span>
-              <strong id="sb-val-rot" style="font-family:var(--font-mono);color:#38d1a7;font-variant-numeric:tabular-nums">35°</strong>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:var(--br-body)">
+              <span>冰洲石方位 φ</span>
+              <strong id="sb-val-rot" style="font-family:var(--font-mono);color:var(--br-cobalt);font-variant-numeric:tabular-nums">35°</strong>
             </div>
-            <input type="range" id="sb-sl-rot" class="pc-slider" min="0" max="360" step="1" value="35" style="margin-bottom:13px" />
+            <input type="range" id="sb-sl-rot" class="pc-slider" min="0" max="360" step="1" value="35" style="margin-bottom:12px" />
 
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:#c7dcd6">
-              <span>激光入射倾角 i</span>
-              <strong id="sb-val-inc" style="font-family:var(--font-mono);color:#38d1a7;font-variant-numeric:tabular-nums">14°</strong>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:var(--br-body)">
+              <span>入射角 i</span>
+              <strong id="sb-val-inc" style="font-family:var(--font-mono);color:var(--br-cobalt);font-variant-numeric:tabular-nums">14°</strong>
             </div>
             <input type="range" id="sb-sl-inc" class="pc-slider" min="-28" max="28" step="1" value="14" />
           </div>
 
           <div class="optics-console-cell">
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:#c7dcd6">
-              <span>3. 起偏器方向 α</span>
-              <strong id="sb-val-pol" style="font-family:var(--font-mono);color:#e9c46a;font-variant-numeric:tabular-nums">45°</strong>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:var(--br-body)">
+              <span>起偏角 α</span>
+              <strong id="sb-val-pol" style="font-family:var(--font-mono);color:var(--br-ink);font-variant-numeric:tabular-nums">45°</strong>
             </div>
-            <input type="range" id="sb-sl-pol" class="pc-slider" min="0" max="180" step="1" value="45" style="margin-bottom:13px" />
+            <input type="range" id="sb-sl-pol" class="pc-slider" min="0" max="180" step="1" value="45" style="margin-bottom:12px" />
 
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:#c7dcd6">
-              <span>检偏器旋转角 β</span>
-              <strong id="sb-val-ana" style="font-family:var(--font-mono);color:#e9c46a;font-variant-numeric:tabular-nums">25°</strong>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;color:var(--br-body)">
+              <span>检偏角 β</span>
+              <strong id="sb-val-ana" style="font-family:var(--font-mono);color:var(--br-ink);font-variant-numeric:tabular-nums">25°</strong>
             </div>
             <input type="range" id="sb-sl-ana" class="pc-slider" min="0" max="180" step="1" value="25" />
           </div>
 
           <div class="optics-console-cell">
-            <div style="font-size:12px;font-weight:600;margin-bottom:7px;color:#dcebe7">4. 手机帧率 / DLP 液晶快门改造</div>
-            <select id="sb-sel-shutter" style="width:100%;padding:7px 9px;border-radius:8px;background:#081013;color:#edf7f5;border:1px solid rgba(214,232,228,0.2);font-size:12px;margin-bottom:8px">
-              <option value="30">普通录像 30fps (曝光 ~33ms · 跨关光零点模糊)</option>
-              <option value="240">手机慢动作 240fps (曝光 ~4.2ms)</option>
-              <option value="960" selected>旧旗舰 960fps + 70元DLP液晶眼镜快门 (推荐DIY)</option>
-              <option value="7680">7680fps 超高速模式 / 光电二极管+示波器</option>
+            <div style="font-size:12px;font-weight:800;margin-bottom:8px;color:var(--br-ink)">快门采样</div>
+            <select id="sb-sel-shutter" class="ui-select" style="padding:7px 9px;font-size:12px">
+              <option value="30">30fps 普通录像</option>
+              <option value="240">240fps 慢动作</option>
+              <option value="960" selected>960fps + DLP 快门</option>
+              <option value="7680">7680fps 超高速</option>
             </select>
-            <div style="font-size:12px;color:#8fa8a2;line-height:1.5">
-              注：演示参数用于阐明光路设计与仪器响应原理，不替代实测寿命。
-            </div>
           </div>
         </div>
       </div>
 
-      <!-- Bottom Section: Stage-Tailored Simulators & Quantitative Calculators -->
+      <!-- Bottom Section: Brilliant Course Shelf + Centered Interactive Simulator -->
       <section id="calculators-suite-anchor">
-        <div class="bc-page-head">
-          <div>
-            <h2 class="pc-display-md" style="margin:0">${
-              isBeginner ? "拖动滑块观察偏振规律" : "全课程 12 组定量物理计算与动态曲线台"
-            }</h2>
-            <p class="pc-subtitle">${
-              isBeginner ? "精选 6 组中学核心直观模拟器，实时观察角度、折射率与光强变化" : "涵盖 C01–C12 双折射、菲涅耳反射、色偏振、旋光色散与余晖拟合模型"
-            }</p>
-          </div>
+        <div class="bc-page-head" style="margin-bottom:14px">
+          <h2 class="pc-display-md" style="margin:0">${isBeginner ? "互动模拟器" : "定量模拟器"}</h2>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             ${["ALL", "冰洲石", "共同入口", "反射偏振", "色偏振", "旋光", "散射"]
               .map(
                 (f) => `
-              <button class="pc-btn-secondary pc-btn-sm ${calcFamFilter === f ? "is-active" : ""}" data-calc-fam="${f}">
-                ${f === "ALL" ? (isBeginner ? "全部主题" : "全部 (12)") : f}
+              <button type="button" class="pc-btn-secondary pc-btn-sm ${calcFamFilter === f ? "is-active" : ""}" data-calc-fam="${f}">
+                ${f === "ALL" ? "全部" : f}
               </button>
             `
               )
@@ -190,54 +144,43 @@ export function renderSandboxAndCalcTab(data, state) {
           </div>
         </div>
 
-        <div class="studio-split-panel">
-          <!-- Left List of Simulators (Unified Split Sidebar Rail) -->
-          <div class="studio-split-rail">
-            ${primaryCalcs
-              .map((c) => {
-                const dispT = isBeginner && c.hsTitle ? c.hsTitle : c.title;
-                return `
-                  <div class="calc-rail-item ${c.id === activeCalcId ? "is-active" : ""}" data-pick-calc="${c.id}">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px">
-                      <span style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--pc-jade-teal)">${c.code} · ${escapeHtml(c.family)}</span>
-                      <span class="pc-badge ${isBeginner ? "pc-badge-stars-2" : c.isFlagship ? "pc-badge-stars-3" : ""}">${
-                  isBeginner ? "直观模拟" : c.isFlagship ? "核心" : "定量"
-                }</span>
-                    </div>
-                    <div style="font-weight:500;font-size:13.5px;line-height:1.4;color:var(--clay-ink)">${escapeHtml(dispT)}</div>
-                  </div>
-                `;
-              })
-              .join("")}
-
-            ${
-              advancedCalcs.length
-                ? `<div style="margin-top:8px;padding:4px 4px 0">
-                     <details class="ui-disclosure ui-disclosure--flush" ${advancedCalcs.some((x) => x.id === activeCalcId) ? "open" : ""}>
-                       <summary style="font-size:12.5px;color:var(--clay-body)">
-                         展开另外 ${advancedCalcs.length} 个大学选学计算器
-                       </summary>
-                       <div style="padding:6px 0 2px">
-                         ${advancedCalcs
-                           .map(
-                             (c) => `
-                           <div class="calc-rail-item ${c.id === activeCalcId ? "is-active" : ""}" data-pick-calc="${c.id}">
-                             <div style="font-family:var(--font-mono);font-size:12px;font-weight:500;color:var(--clay-muted)">${c.code} · 大学选学</div>
-                             <div style="font-weight:500;font-size:13px;margin-top:2px;color:var(--clay-ink)">${escapeHtml(c.hsTitle || c.title)}</div>
-                           </div>
-                         `
-                           )
-                           .join("")}
-                       </div>
-                     </details>
-                   </div>`
-                : ""
-            }
-          </div>
-
-          <!-- Right Interactive Calculator Stage -->
-          <div class="studio-split-stage" id="active-calc-panel"></div>
+        <!-- Responsive Shelf Tray of Simulators -->
+        <div class="br-calc-shelf">
+          ${primaryCalcs
+            .map((c) => {
+              const dispT = isBeginner && c.hsTitle ? c.hsTitle : c.title;
+              return `
+                <button type="button" class="br-calc-tile ${c.id === activeCalcId ? "is-active" : ""}" data-pick-calc="${c.id}">
+                  <span class="br-calc-code">${c.code} · ${escapeHtml(c.family)}</span>
+                  <span class="br-calc-title">${escapeHtml(dispT)}</span>
+                </button>
+              `;
+            })
+            .join("")}
         </div>
+
+        ${
+          advancedCalcs.length
+            ? `<details class="ui-disclosure" style="margin-bottom:18px" ${advancedCalcs.some((x) => x.id === activeCalcId) ? "open" : ""}>
+                 <summary>大学进阶模拟器 (${advancedCalcs.length})</summary>
+                 <div class="br-calc-shelf br-calc-shelf--nested">
+                   ${advancedCalcs
+                     .map(
+                       (c) => `
+                     <button type="button" class="br-calc-tile ${c.id === activeCalcId ? "is-active" : ""}" data-pick-calc="${c.id}">
+                       <span class="br-calc-code br-calc-code--muted">${c.code}</span>
+                       <span class="br-calc-title">${escapeHtml(c.hsTitle || c.title)}</span>
+                     </button>
+                   `
+                     )
+                     .join("")}
+                 </div>
+               </details>`
+            : ""
+        }
+
+        <!-- Spacious Centered Brilliant Interactive Lab Card -->
+        <div class="studio-split-stage" id="active-calc-panel"></div>
       </section>
     </div>
   `;
@@ -276,26 +219,25 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
       sandboxEl.querySelectorAll(".sb-topo-btn").forEach((b) => {
         const on = b.getAttribute("data-topo") === sb.topo;
         b.classList.toggle("is-active", on);
-        b.style.background = on ? "#38d1a7" : "transparent";
-        b.style.color = on ? "#071214" : "#b8cdc7";
-        b.style.fontWeight = on ? "600" : "500";
+        b.style.background = on ? "#222222" : "transparent";
+        b.style.color = on ? "#ffffff" : "#6e6e73";
+        b.style.fontWeight = on ? "700" : "600";
       });
       sandboxEl.querySelectorAll(".sb-wl-btn").forEach((b) => {
         const w = Number(b.getAttribute("data-wl"));
         const on = w === sb.wl;
-        const borderC = w === 650 ? "rgba(239,68,68,0.58)" : w === 532 ? "rgba(34,197,94,0.58)" : "rgba(168,85,247,0.58)";
-        const fillC = w === 650 ? "#dc2626" : w === 532 ? "#16a34a" : "#7e22ce";
-        b.style.borderColor = on ? fillC : borderC;
-        b.style.background = on ? fillC : "rgba(255,255,255,0.03)";
-        b.style.color = on ? "#ffffff" : "#d3e4df";
-        b.style.fontWeight = on ? "600" : "500";
+        const fillC = w === 650 ? "#e03e3e" : w === 532 ? "#26b84c" : "#6b4eff";
+        b.style.borderColor = on ? fillC : "#d4d4d8";
+        b.style.background = on ? fillC : "#ffffff";
+        b.style.color = on ? "#ffffff" : "#3c3c43";
+        b.style.fontWeight = on ? "800" : "600";
       });
       sandboxEl.querySelectorAll(".sb-env-btn").forEach((b) => {
         const on = b.getAttribute("data-env") === sb.env;
-        b.style.borderColor = on ? "#38d1a7" : "rgba(214,232,228,0.22)";
-        b.style.background = on ? "rgba(56,209,167,0.2)" : "rgba(255,255,255,0.03)";
-        b.style.color = on ? "#a9f4dc" : "#c7dcd6";
-        b.style.fontWeight = on ? "600" : "500";
+        b.style.borderColor = on ? "#2e5bff" : "#d4d4d8";
+        b.style.background = on ? "#eef2ff" : "#ffffff";
+        b.style.color = on ? "#2e5bff" : "#3c3c43";
+        b.style.fontWeight = on ? "800" : "600";
       });
     };
 
@@ -426,7 +368,7 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
           <svg viewBox="0 0 680 280" width="100%" height="100%">
             <line x1="24" y1="252" x2="656" y2="252" stroke="#334155" stroke-width="4" />
             <text x="30" y="24" fill="#38d1a7" font-size="12" font-weight="700">
-              马老师规范化光路①：双温水浴串联同框测温法（避免单块先后扔热水炸裂 & 彻底消除功率/关光零点漂移！）
+              规范化光路①：双温水浴串联同框测温（减少热冲击并消除激光功率与关光零点漂移）
             </text>
             <rect x="28" y="126" width="66" height="28" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="1.6" />
             <text x="61" y="144" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">532nm</text>
@@ -452,7 +394,7 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
           </svg>
         `;
         captionEl.innerHTML = `
-          <span>核心优势：<strong style="color:#e9c46a">同一束激光、同一次快门关断、同一帧传感器曝光</strong>，直接差分比较 T₁ 与 T₂ 余晖曲线！</span>
+          <span>设计要点：<strong style="color:#e9c46a">同一束激光、同一次快门关断、同一帧传感器曝光</strong>，便于直接差分比较 T₁ 与 T₂ 的余晖曲线。</span>
         `;
       } else {
         // Multi-wavelength parallel synchronized bench
@@ -495,7 +437,7 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
           </svg>
         `;
         captionEl.innerHTML = `
-          <span>直接衔接候选新芽 <strong style="color:#38d1a7">G1（谱窗分辨衰减曲线）</strong>：严格对齐关断零点并调节光强使起始幅度一致，检验真实动力学！</span>
+          <span>对应开放课题 <strong style="color:#38d1a7">G1（谱窗分辨衰减曲线）</strong>：对齐关断零点并匹配初始亮度，以检验衰减动力学差异。</span>
         `;
       }
 
@@ -686,58 +628,44 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
     const dispTitle = isBeginner && calcMeta.hsTitle ? calcMeta.hsTitle : calcMeta.title;
     const dispSum = isBeginner && calcMeta.hsSummary ? calcMeta.hsSummary : calcMeta.summary;
 
-    const missionBanner = calcMeta.hsMission
-      ? `<div class="ui-static-box ui-static-box--forest" style="margin-bottom:14px;padding:10px 14px;font-size:13px;font-weight:500;color:#145233">
-           ${escapeHtml(calcMeta.hsMission.replace(/^[🎯🔍💡🧪✨]+\s*/, ""))}
-         </div>`
-      : "";
-
-    const formulaBlock = isBeginner
-      ? `<details class="ui-disclosure ui-disclosure--flush" style="margin-bottom:16px">
-           <summary>查看数学公式与适用边界</summary>
-           <div class="ui-disclosure-body">
-             <div class="math-box" style="margin:0">
-               ${renderLatexToHtml(calcMeta.formulaLatex)}
-               <div class="math-caption">物理假设与边界：${formatInlineMathText(calcMeta.caveat)}</div>
-             </div>
-           </div>
-         </details>`
-      : `<div class="math-box" style="margin-bottom:16px">
-           ${renderLatexToHtml(calcMeta.formulaLatex)}
-           <div class="math-caption">物理假设与边界：${formatInlineMathText(calcMeta.caveat)}</div>
-         </div>`;
+    const formulaBlock = `<details class="ui-disclosure ui-disclosure--flush" style="margin-bottom:16px">
+      <summary>公式与边界</summary>
+      <div class="ui-disclosure-body" style="padding:8px 0">
+        <div class="math-box" style="margin:0">
+          ${renderLatexToHtml(calcMeta.formulaLatex)}
+          <div class="math-caption">${formatInlineMathText(calcMeta.caveat)}</div>
+        </div>
+      </div>
+    </details>`;
 
     const headerBlock = `
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-        <div>
-          <span class="pc-badge pc-badge-solid" style="margin-bottom:7px">${calcMeta.code} · ${escapeHtml(calcMeta.family)}</span>
-          <h3 style="margin:0;font-size:19px;font-weight:600;color:var(--clay-ink);letter-spacing:-0.015em">${escapeHtml(dispTitle)}</h3>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="pc-badge pc-badge-solid">${calcMeta.code}</span>
+          <h3 style="margin:0;font-size:20px;font-weight:900;color:var(--br-ink);letter-spacing:-0.02em">${escapeHtml(dispTitle)}</h3>
         </div>
-        <span class="pc-badge pc-badge-stars-2">${isBeginner ? "实时交互观察" : "教学模型复算 · 参数可调"}</span>
       </div>
-      <p style="margin:0 0 12px;font-size:14px;color:var(--clay-body);line-height:1.65">${formatInlineMathText(dispSum)}</p>
-      ${missionBanner}
+      <p style="margin:0 0 12px;font-size:14px;color:var(--br-body);line-height:1.6">${formatInlineMathText(dispSum)}</p>
       ${formulaBlock}
     `;
 
     const footerLinks = `
-      <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--clay-line);display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-        <span style="font-size:12px;font-weight:500;color:var(--clay-muted);margin-right:4px">双向跳转：</span>
+      <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--br-border);display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         ${calcMeta.linkedConcepts
           .map((kid) => {
             const kc = conceptMap.get(kid);
-            return `<button class="wiki-chip" data-jump-concept="${kid}">${uiIcon("book", 12)} ${escapeHtml(kc ? kc.name : kid)} →</button>`;
+            return `<button type="button" class="wiki-chip" data-jump-concept="${kid}">${escapeHtml(kc ? kc.name : kid)} →</button>`;
           })
           .join("")}
         ${calcMeta.linkedQuestions
-          .map((qid) => `<button class="wiki-chip wiki-chip--warm" data-open-question="${qid}">实验问题 ${qid} →</button>`)
+          .map((qid) => `<button type="button" class="wiki-chip" data-open-question="${qid}">${qid} →</button>`)
           .join("")}
       </div>
     `;
 
     calcPanel.innerHTML = `
       ${headerBlock}
-      <div id="calc-dynamic-controls" style="display:grid;grid-template-columns:1fr 1.25fr;gap:18px;align-items:center" class="bc-hero-grid"></div>
+      <div id="calc-dynamic-controls" class="calc-workspace-grid"></div>
       ${footerLinks}
     `;
 
@@ -955,7 +883,7 @@ function mountSpecificCalculator(calcId, host) {
   if (calcId === "C03") {
     const p = { h: 60, v: 40, p45: 70, m45: 30, l: 50, r: 50 };
     host.innerHTML = `
-      <div class="calc-ctrl-box" style="grid-template-columns:1fr 1fr;gap:9px">
+      <div class="calc-ctrl-box calc-ctrl-box--two-col">
         <label style="font-size:12px;color:var(--clay-body)">I<sub>H</sub> (水平): <strong id="vh" style="font-family:var(--font-mono);color:var(--clay-ink)">60</strong><input type="range" id="sh" class="pc-slider" min="0" max="100" value="60"/></label>
         <label style="font-size:12px;color:var(--clay-body)">I<sub>V</sub> (竖直): <strong id="vv" style="font-family:var(--font-mono);color:var(--clay-ink)">40</strong><input type="range" id="sv" class="pc-slider" min="0" max="100" value="40"/></label>
         <label style="font-size:12px;color:var(--clay-body)">I<sub>45°</sub>: <strong id="vp" style="font-family:var(--font-mono);color:var(--clay-ink)">70</strong><input type="range" id="sp" class="pc-slider" min="0" max="100" value="70"/></label>
@@ -1091,7 +1019,7 @@ function mountSpecificCalculator(calcId, host) {
       const r = PhysicsSolvers.solveThickPlateShift(p.iDeg, p.dMm, 1.0, p.n2);
       host.querySelector("#out-c01").innerHTML = `
         <div>• 折射角 r = <strong>${r.rDeg.toFixed(2)}°</strong></div>
-        <div>• 单像侧向平移量 Δx = <strong>${r.shiftMm.toFixed(3)} mm</strong>（法线入射 i=0° 时 Δx=0，平转玻璃像绝不绕转）</div>
+        <div>• 单像侧向平移量 Δx = <strong>${r.shiftMm.toFixed(3)} mm</strong>（法线入射 i=0° 时 Δx=0，水平旋转玻璃时像不绕转）</div>
       `;
       const shiftPx = r.shiftMm * 8;
       host.querySelector("#plot-c01").innerHTML = `

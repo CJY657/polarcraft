@@ -1,7 +1,10 @@
 // ============================================================================
-// Always-Visible Full Branched Exploration Trail ("来时的路") V3.0
-// Preserves 100% of deduplication, loop-back detection, branch pruning,
-// 2D viewport pan & active-node auto-centering logic with sleek editorial UI.
+// Always-Visible Docked Click-Path Tree Map (Workbench Stage Bottom Dock)
+// Inspired by Mobbin n8n Execution Canvas & LangChain Studio bottom panels:
+// - Permanently docked beneath the graph canvas inside .wb-stage
+// - Zero obstruction of graph toolbar, Obsidian controls, zoom HUD, or right lesson drawer
+// - Always renders the interactive 2D SVG click-path tree (1-node, linear, or multi-branch)
+// - Slim return pill in Sandbox when navigated from a Workbench graph node
 // ============================================================================
 
 import { escapeHtml, uiIcon } from "./mathAndHelpers.js";
@@ -9,14 +12,14 @@ import { escapeHtml, uiIcon } from "./mathAndHelpers.js";
 const TRAIL_STORAGE_KEY = "polarcraft_bc_trail_tree_v24";
 
 const KIND_DOT_COLOR = {
-  question: "#1a3a3a",
-  step: "#1d6b63",
-  concept: "#1f4e79",
-  calculator: "#a86c12",
-  sandbox: "#1d6b63",
-  sprout: "#1f7a4c",
-  "custom-sprout": "#1f7a4c",
-  welcome: "#686660",
+  question: "#2e5bff",
+  step: "#2e5bff",
+  concept: "#4e7ab5",
+  calculator: "#d97706",
+  sandbox: "#26b84c",
+  sprout: "#26b84c",
+  "custom-sprout": "#26b84c",
+  welcome: "#6e6e73",
 };
 
 export class TrailTreeManager {
@@ -25,7 +28,6 @@ export class TrailTreeManager {
     this.nodes = [];
     this.currentUid = null;
     this.lastLoopBack = null;
-    this.onlyMainTrunk = false;
     this._load();
   }
 
@@ -66,7 +68,7 @@ export class TrailTreeManager {
         parentUid: null,
         kind: "question",
         id: "I4",
-        label: "I4 绿光激发四束红光",
+        label: "I4 绿光激发红光",
         icon: "",
         tab: "workbench",
         visits: 1,
@@ -74,7 +76,6 @@ export class TrailTreeManager {
     ];
     this.currentUid = rootUid;
     this.lastLoopBack = null;
-    this.onlyMainTrunk = false;
     this._save();
   }
 
@@ -98,10 +99,10 @@ export class TrailTreeManager {
       return { label: c ? `${c.code} ${c.title.slice(0, 10)}…` : id, icon: "" };
     }
     if (kind === "sandbox") {
-      return { label: "冰洲石动态光路台", icon: "" };
+      return { label: "冰洲石光路台", icon: "" };
     }
     if (kind === "sprout" || kind === "custom-sprout") {
-      return { label: extraTitle || `${id} 探索新点子`, icon: "" };
+      return { label: extraTitle || `${id} 实验想法`, icon: "" };
     }
     return { label: extraTitle || id, icon: "" };
   }
@@ -116,7 +117,6 @@ export class TrailTreeManager {
       return { status: "same", node: cur };
     }
 
-    // GLOBAL DEDUPLICATION: Check if this (kind, id) was visited ANYWHERE earlier in the tree!
     const existingAny = this.nodes.find((n) => n.kind === kind && n.id === id);
     if (existingAny) {
       existingAny.visits = (existingAny.visits || 1) + 1;
@@ -160,7 +160,6 @@ export class TrailTreeManager {
     const keepSet = new Set(chain.map((n) => n.uid));
     this.nodes = this.nodes.filter((n) => keepSet.has(n.uid));
     this.lastLoopBack = null;
-    this.onlyMainTrunk = false;
     this._save();
   }
 
@@ -204,141 +203,123 @@ export class TrailTreeManager {
     return chain;
   }
 
+  getLastWorkbenchNode() {
+    const chain = this.getActiveChain();
+    for (let i = chain.length - 1; i >= 0; i--) {
+      if (chain[i].tab === "workbench" && chain[i].kind !== "sandbox" && chain[i].kind !== "calculator") {
+        return chain[i];
+      }
+    }
+    for (let i = this.nodes.length - 1; i >= 0; i--) {
+      const n = this.nodes[i];
+      if (n.tab === "workbench" && n.kind !== "sandbox" && n.kind !== "calculator") {
+        return n;
+      }
+    }
+    return null;
+  }
+
   countBranches() {
     const parentSet = new Set(this.nodes.map((n) => n.parentUid).filter(Boolean));
     const leaves = this.nodes.filter((n) => !parentSet.has(n.uid));
     return Math.max(1, leaves.length);
   }
 
-  renderTrailBarHtml() {
-    const cur = this.getNode(this.currentUid);
-    const canBack = Boolean(cur && cur.parentUid);
-    const branchCount = this.countBranches();
-    const totalSteps = this.nodes.length;
-    const showLinearOnly = branchCount <= 1 || this.onlyMainTrunk;
-
-    const controlsHtml = `
-      <div class="bc-trail-controls">
-        <span class="bc-trail-label">
-          ${uiIcon("compass", 13)}
-          <span>探索足迹</span>
-          <span class="bc-trail-count">${totalSteps}${branchCount > 1 ? ` · ${branchCount}分支` : ""}</span>
-        </span>
-        <button id="trail-back-btn" class="bc-trail-btn" ${!canBack ? "disabled" : ""}>
-          ${uiIcon("arrowLeft", 12)} 上一步
-        </button>
-        ${
-          totalSteps > 1
-            ? `<button id="trail-origin-btn" class="bc-trail-btn">回到起点</button>`
-            : ""
-        }
-        ${
-          branchCount >= 2
-            ? `<button id="trail-toggle-trunk-btn" class="bc-trail-btn ${this.onlyMainTrunk ? "is-active" : ""}">
-                 ${this.onlyMainTrunk ? `全部 ${branchCount} 条分支` : "仅看当前主线"}
-               </button>
-               <button id="trail-prune-btn" class="bc-trail-btn" title="删掉不用的历史岔路，仅保留从起点到当前节点的主线">
-                 ${uiIcon("scissors", 12)} 清理旁支
-               </button>`
-            : ""
-        }
-        ${
-          totalSteps > 1
-            ? `<button id="trail-reset-btn" class="bc-trail-btn">重置</button>`
-            : ""
-        }
-      </div>
-    `;
-
-    // Case 1: Single linear chain (or user toggled "仅看当前主线")
-    if (showLinearOnly) {
-      let chain = this.getActiveChain();
-      const activeSet = new Set(chain.map((n) => n.uid));
-      if (!this.onlyMainTrunk && branchCount <= 1 && chain.length > 0) {
-        let tail = chain[chain.length - 1];
-        const guard = new Set(activeSet);
-        while (tail) {
-          const kids = this.getChildren(tail.uid);
-          if (kids.length === 1 && !guard.has(kids[0].uid)) {
-            guard.add(kids[0].uid);
-            chain.push(kids[0]);
-            tail = kids[0];
-          } else {
-            break;
-          }
-        }
-      }
-
-      const linearHtml = chain
-        .map((node, idx) => {
-          const isCurrent = node.uid === this.currentUid;
-          const isOrigin = idx === 0;
-          const isDownstream = !activeSet.has(node.uid);
-          const dotColor = isCurrent ? "#fffaf0" : KIND_DOT_COLOR[node.kind] || "#1a3a3a";
-          const revisitTag =
-            (node.visits || 1) > 1
-              ? `<span class="bc-trail-revisit" title="回看过 ${node.visits} 次">↺${node.visits}</span>`
-              : "";
-          const cls = [
-            "bc-trail-chip",
-            isOrigin ? "is-origin" : "",
-            isCurrent ? "is-current" : "",
-            isDownstream ? "is-downstream" : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
-          return `
-            ${idx > 0 ? `<span class="bc-trail-sep" aria-hidden="true">/</span>` : ""}
-            <button data-trail-jump="${node.uid}" ${isCurrent ? 'data-trail-active="1"' : ""} class="${cls}">
-              <span class="pc-dot" style="background:${dotColor}"></span>
-              <span>${escapeHtml(node.label)}</span>
-              ${revisitTag}
-            </button>
-          `;
-        })
-        .join("");
-
-      return `
-        <div class="bc-trail-ribbon">
-          <div class="bc-trail-inner">
-            ${controlsHtml}
-            <div class="bc-trail-divider" aria-hidden="true"></div>
-            <div id="trail-scroll-viewport" class="bc-trail-steps">
-              ${linearHtml}
-              ${
-                totalSteps === 1
-                  ? `<span style="font-size:12px;color:var(--clay-faint);margin-left:6px;white-space:nowrap">点击任意节点自动记录路径，重访节点自动归位并分叉</span>`
-                  : ""
-              }
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // Case 2: Multi-branch forked history -> clean inline SVG tree inside slim ribbon
+  /**
+   * Slim return pill shown inside Sandbox when the user navigated from a Workbench graph node.
+   */
+  renderSandboxReturnHtml() {
+    const lastWb = this.getLastWorkbenchNode();
+    if (!lastWb) return "";
     return `
-      <div class="bc-trail-ribbon">
-        <div class="bc-trail-inner bc-trail-inner--branched">
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-            ${controlsHtml}
-            <span style="font-size:12px;color:var(--clay-muted)">
-              深色连线为当前主线；重访节点自动归位不重复建点${branchCount >= 4 ? " · 支持拖拽漫游" : ""}
-            </span>
-          </div>
-          ${this._renderInlineBranchedSvg(branchCount)}
+      <div class="bc-trail-ribbon bc-trail-ribbon--return">
+        <div class="bc-trail-inner">
+          <button type="button" class="bc-trail-return-pill" data-trail-jump="${lastWb.uid}">
+            ${uiIcon("arrowLeft", 12)}
+            <span>返回图谱节点</span>
+            <span class="bc-trail-return-sep">·</span>
+            <span class="pc-dot" style="background:${KIND_DOT_COLOR[lastWb.kind] || "#1a3a3a"}"></span>
+            <strong>${escapeHtml(lastWb.label)}</strong>
+          </button>
         </div>
       </div>
     `;
   }
 
-  _renderInlineBranchedSvg(branchCount) {
+  /**
+   * Permanently visible bottom-docked 2D click-path tree diagram for Workbench.
+   * Lives strictly inside .wb-stage below the graph viewport so it never covers any canvas HUD or right drawer.
+   */
+  renderTrailBarHtml(options = {}) {
+    const isDark = options.canvasTheme === "dark";
+    const isTall = Boolean(options.dockTall);
+    const cur = this.getNode(this.currentUid);
+    const canBack = Boolean(cur && cur.parentUid);
+    const branchCount = this.countBranches();
+    const totalSteps = this.nodes.length;
+    const countMeta = branchCount > 1 ? `${totalSteps} 节点 · ${branchCount} 分支` : `${totalSteps} 节点`;
+
+    return `
+      <section id="trail-dock-panel" class="bc-trail-dock" aria-label="探索路径导图">
+        <div
+          id="trail-dock-resizer"
+          class="bc-trail-dock-resizer"
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="拖拽调整探索路径导图高度"
+          title="拖拽调整路径导图高度（双击恢复默认）"
+          tabindex="0"
+        ></div>
+        <div class="bc-trail-dock-head">
+          <div class="bc-trail-dock-head-left">
+            <span class="bc-trail-label">
+              ${uiIcon("branch", 13)}
+              <span>探索路径导图</span>
+            </span>
+            <span class="bc-trail-count tabular-nums">${countMeta}</span>
+            <span class="bc-trail-dock-hint">点击节点回溯并分叉 · 拖拽空白平移</span>
+          </div>
+          <div class="bc-trail-dock-actions">
+            <button type="button" id="trail-back-btn" class="bc-trail-btn" ${!canBack ? "disabled" : ""} title="返回上一节点">
+              ${uiIcon("arrowLeft", 12)} 上一步
+            </button>
+            ${
+              totalSteps > 1
+                ? `<button type="button" id="trail-origin-btn" class="bc-trail-btn" title="回到起点">起点</button>`
+                : ""
+            }
+            ${
+              branchCount >= 2
+                ? `<button type="button" id="trail-prune-btn" class="bc-trail-btn" title="仅保留起点到当前节点的主线">
+                     ${uiIcon("scissors", 12)} 清理旁支
+                   </button>`
+                : ""
+            }
+            ${
+              totalSteps > 1
+                ? `<button type="button" id="trail-reset-btn" class="bc-trail-btn" title="清空路径">重置</button>`
+                : ""
+            }
+            <button type="button" id="trail-dock-size-btn" class="bc-trail-btn bc-trail-btn--size" aria-pressed="${isTall}" title="${isTall ? "恢复标准高度" : "加高导图区域"}">
+              ${uiIcon(isTall ? "chevronDown" : "chevronUp", 12)}
+              <span>${isTall ? "标准" : "加高"}</span>
+            </button>
+          </div>
+        </div>
+        ${this._renderAlwaysVisiblePathSvg({ branchCount, isDark })}
+      </section>
+    `;
+  }
+
+  _renderAlwaysVisiblePathSvg({ branchCount, isDark }) {
     const root = this.nodes[0];
-    const isCompact = branchCount >= 4;
-    const STEP_X = isCompact ? 206 : 220;
-    const ROW_H = isCompact ? 34 : 38;
-    const BOX_W = isCompact ? 182 : 194;
-    const BOX_H = isCompact ? 26 : 29;
+    const isCompact = branchCount >= 3;
+    const STEP_X = isCompact ? 196 : 210;
+    const ROW_H = isCompact ? 34 : 40;
+    const BOX_W = isCompact ? 168 : 182;
+    const BOX_H = isCompact ? 26 : 30;
+    const PAD_X = 16;
+    const PAD_Y = 18;
 
     let leafIdx = 0;
     const laidOut = [];
@@ -347,11 +328,11 @@ export class TrailTreeManager {
 
     const visit = (node, depth, parentItem) => {
       const children = this.getChildren(node.uid);
-      const item = { node, depth, x: 8 + depth * STEP_X, y: 0, w: BOX_W, h: BOX_H };
+      const item = { node, depth, x: PAD_X + depth * STEP_X, y: 0, w: BOX_W, h: BOX_H };
       laidOut.push(item);
       posMap.set(node.uid, item);
       if (children.length === 0) {
-        item.y = 18 + leafIdx * ROW_H;
+        item.y = PAD_Y + BOX_H / 2 + leafIdx * ROW_H;
         leafIdx++;
       } else {
         const cYs = children.map((ch) => visit(ch, depth + 1, item));
@@ -362,10 +343,16 @@ export class TrailTreeManager {
     };
     visit(root, 0, null);
 
-    const svgW = Math.max(640, Math.max(...laidOut.map((x) => x.x + x.w)) + 28);
-    const svgH = Math.max(42, leafIdx * ROW_H + 8);
+    const isSingleNode = this.nodes.length === 1;
+    const ghostEndX = isSingleNode ? PAD_X + BOX_W + 218 : 0;
+    const maxNodeRight = Math.max(...laidOut.map((x) => x.x + x.w), ghostEndX);
+    const svgW = Math.max(520, maxNodeRight + 32);
+    const svgH = Math.max(76, PAD_Y * 2 + Math.max(1, leafIdx - 1) * ROW_H + BOX_H);
     const activeChainSet = new Set(this.getActiveChain().map((n) => n.uid));
     const curItem = posMap.get(this.currentUid) || laidOut[0];
+
+    const activeStroke = isDark ? "#a78bfa" : "#111111";
+    const passiveStroke = isDark ? "rgba(255, 255, 255, 0.22)" : "#cbd5e1";
 
     const edgeSvg = edges
       .map((e) => {
@@ -374,11 +361,43 @@ export class TrailTreeManager {
         const tx = e.t.x;
         const ty = e.t.y;
         const onActive = activeChainSet.has(e.s.node.uid) && activeChainSet.has(e.t.node.uid);
-        return `<path d="M ${sx} ${sy} C ${sx + 18} ${sy}, ${tx - 18} ${ty}, ${tx} ${ty}" fill="none" stroke="${
-          onActive ? "#1a3a3a" : "#c5bca8"
-        }" stroke-width="${onActive ? 2.1 : 1.3}" stroke-opacity="${onActive ? 1.0 : 0.85}" />`;
+        const cx1 = sx + (tx - sx) * 0.45;
+        const cx2 = tx - (tx - sx) * 0.45;
+        const stroke = onActive ? activeStroke : passiveStroke;
+        return `
+          <path d="M ${sx} ${sy} C ${cx1} ${sy}, ${cx2} ${ty}, ${tx} ${ty}"
+                fill="none" stroke="${stroke}"
+                stroke-width="${onActive ? 2 : 1.35}"
+                stroke-opacity="${onActive ? 0.92 : 0.85}" />
+          <circle cx="${sx}" cy="${sy}" r="2.2" fill="${stroke}" fill-opacity="${onActive ? 0.9 : 0.65}" />
+          <circle cx="${tx}" cy="${ty}" r="2.4" fill="${stroke}" fill-opacity="${onActive ? 0.95 : 0.7}" />
+        `;
       })
       .join("");
+
+    // When only the origin node exists, draw a calm dashed continuation ghost pill (n8n/LangChain style)
+    let ghostGuideSvg = "";
+    if (isSingleNode && laidOut[0]) {
+      const origin = laidOut[0];
+      const sx = origin.x + origin.w;
+      const sy = origin.y;
+      const gx = sx + 34;
+      const gw = 178;
+      const gh = BOX_H;
+      ghostGuideSvg = `
+        <path d="M ${sx} ${sy} L ${gx} ${sy}" fill="none"
+              stroke="${isDark ? "rgba(255,255,255,0.22)" : "#cbd5e1"}"
+              stroke-width="1.4" stroke-dasharray="4 4" />
+        <g transform="translate(${gx}, ${sy - gh / 2})" style="pointer-events:none">
+          <rect width="${gw}" height="${gh}" rx="9"
+                fill="${isDark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.72)"}"
+                stroke="${isDark ? "rgba(255,255,255,0.16)" : "#d4d4d8"}"
+                stroke-width="1.2" stroke-dasharray="4 3" />
+          <text x="${gw / 2}" y="${gh / 2 + 4}" text-anchor="middle" font-size="11.5" font-weight="500"
+                fill="${isDark ? "#9b9ba4" : "#6e6e73"}">点击图谱节点延伸路径…</text>
+        </g>
+      `;
+    }
 
     let loopArcSvg = "";
     if (this.lastLoopBack && posMap.has(this.lastLoopBack.fromUid) && posMap.has(this.lastLoopBack.toUid)) {
@@ -388,10 +407,10 @@ export class TrailTreeManager {
       const sy = src.y - src.h / 2;
       const tx = dst.x + dst.w / 2;
       const ty = dst.y - dst.h / 2;
-      const ctrlY = Math.max(4, Math.min(sy, ty) - 18);
+      const ctrlY = Math.max(4, Math.min(sy, ty) - 16);
       loopArcSvg = `
         <path d="M ${sx} ${sy} Q ${(sx + tx) / 2} ${ctrlY}, ${tx} ${ty}"
-              fill="none" stroke="#b4432a" stroke-width="1.6" stroke-dasharray="4 3" />
+              fill="none" stroke="${isDark ? "#f87171" : "#b4432a"}" stroke-width="1.5" stroke-dasharray="4 3" />
       `;
     }
 
@@ -401,21 +420,70 @@ export class TrailTreeManager {
         const isOrig = idx === 0;
         const onActive = activeChainSet.has(it.node.uid);
         const visits = it.node.visits || 1;
-        const maxChars = visits > 1 ? 10 : 12;
+        const maxChars = visits > 1 ? 9 : 11;
         const shortTxt = it.node.label.length > maxChars ? it.node.label.slice(0, maxChars - 1) + "…" : it.node.label;
         const visitSuffix = visits > 1 ? ` ↺${visits}` : "";
-        const dotColor = isCur ? "#fffaf0" : KIND_DOT_COLOR[it.node.kind] || "#1a3a3a";
+
+        const fill = isCur
+          ? isDark
+            ? "#7c3aed"
+            : "#111111"
+          : isOrig
+          ? isDark
+            ? "#242836"
+            : "#eef2ff"
+          : isDark
+          ? "#27272a"
+          : "#ffffff";
+
+        const stroke = isCur
+          ? isDark
+            ? "#a78bfa"
+            : "#111111"
+          : isOrig
+          ? isDark
+            ? "#60a5fa"
+            : "#93c5fd"
+          : onActive
+          ? isDark
+            ? "#52525b"
+            : "#a1a1aa"
+          : isDark
+          ? "#3f3f46"
+          : "#e4e4e7";
+
+        const textColor = isCur
+          ? "#ffffff"
+          : isDark
+          ? "#f4f4f5"
+          : "#111111";
+
+        const dotColor = isCur
+          ? "#ffffff"
+          : KIND_DOT_COLOR[it.node.kind] || (isDark ? "#a78bfa" : "#2e5bff");
+
+        const focusRing = isCur
+          ? `<rect x="-2.5" y="-2.5" width="${it.w + 5}" height="${it.h + 5}" rx="11" fill="none" stroke="${
+              isDark ? "rgba(167,139,250,0.34)" : "rgba(17,17,17,0.14)"
+            }" stroke-width="2" />`
+          : "";
+
         return `
-          <g transform="translate(${it.x}, ${it.y - it.h / 2})" data-trail-jump="${it.node.uid}"
-             style="cursor:pointer;opacity:${onActive || isOrig ? "1" : "0.7"}">
-            <rect width="${it.w}" height="${it.h}" rx="7"
-                  fill="${isCur ? "#0a0a0a" : isOrig ? "#edf6f4" : "#ffffff"}"
-                  stroke="${isCur ? "#0a0a0a" : isOrig ? "#1d6b63" : onActive ? "#8e8a80" : "#d5ccb8"}"
-                  stroke-width="${isCur ? 1.5 : 1}" />
-            <circle cx="12" cy="${it.h / 2}" r="3.2" fill="${dotColor}" />
-            <text x="21" y="${it.h / 2 + 4}" font-size="12" font-weight="${isCur ? 600 : 500}" fill="${
-          isCur ? "#ffffff" : "#111110"
-        }">
+          <g class="bc-trail-svg-node ${isCur ? "is-current" : ""} ${onActive ? "is-active-chain" : "is-side-branch"}"
+             transform="translate(${it.x}, ${it.y - it.h / 2})"
+             data-trail-jump="${it.node.uid}"
+             ${isCur ? 'data-trail-active="1"' : ""}
+             role="button"
+             tabindex="0"
+             aria-label="跳转到 ${escapeHtml(it.node.label)}">
+            <title>${escapeHtml(it.node.label)}${visits > 1 ? `（访问 ${visits} 次）` : ""}</title>
+            ${focusRing}
+            <rect width="${it.w}" height="${it.h}" rx="9"
+                  fill="${fill}"
+                  stroke="${stroke}"
+                  stroke-width="${isCur ? 1.5 : 1.15}" />
+            <circle cx="13" cy="${it.h / 2}" r="3.4" fill="${dotColor}" />
+            <text x="23" y="${it.h / 2 + 4}" font-size="12" font-weight="${isCur ? 600 : 500}" fill="${textColor}">
               ${escapeHtml(shortTxt)}${escapeHtml(visitSuffix)}
             </text>
           </g>
@@ -424,8 +492,10 @@ export class TrailTreeManager {
       .join("");
 
     return `
-      <div id="trail-scroll-viewport" class="bc-trail-svg-frame" data-active-x="${Math.round(curItem.x)}" data-active-y="${Math.round(curItem.y)}">
-        <svg width="${svgW}" height="${svgH}" style="display:block">${edgeSvg}${loopArcSvg}${nodeSvg}</svg>
+      <div id="trail-svg-viewport" class="bc-trail-dock-viewport" data-active-x="${Math.round(curItem.x)}" data-active-y="${Math.round(curItem.y)}">
+        <div class="bc-trail-svg-center">
+          <svg class="bc-trail-svg" width="${svgW}" height="${svgH}" style="display:block">${edgeSvg}${ghostGuideSvg}${loopArcSvg}${nodeSvg}</svg>
+        </div>
       </div>
     `;
   }

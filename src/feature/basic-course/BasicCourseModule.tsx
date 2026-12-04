@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import courseGraphData from "./data/courseGraphData.json";
 import type { BasicCourseModuleProps } from "./types";
+import "katex/dist/katex.min.css";
 import "./styles/polarcraft-theme.css";
 import { mountBasicCourseApp } from "./offline_runtime/appBootstrap";
 

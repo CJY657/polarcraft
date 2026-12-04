@@ -3,31 +3,33 @@
 // Guarantees 0 raw LaTeX tokens (\frac, \sqrt, \mathrm, ^\circ, _, ^, {, }) leak
 // ============================================================================
 
+import katex from "katex";
+
 export const DEG = Math.PI / 180;
 export const RAD = 180 / Math.PI;
 
 export const BRANCH_COLORS = {
-  "几何与波动光学": "#1f4e79",
-  "偏振与晶体光学": "#1a3a3a",
-  "界面光学": "#1d6b63",
-  "材料偏振效应": "#b4432a",
-  "电磁散射": "#2b6cb0",
-  "原子与凝聚态物理": "#6b4c9a",
-  "发光与光谱": "#9b3a72",
-  "光学检测": "#b87c14",
-  "实验设计与分析": "#1f7a4c",
+  "几何与波动光学": "#2e5bff",
+  "偏振与晶体光学": "#111111",
+  "界面光学": "#26b84c",
+  "材料偏振效应": "#e03e3e",
+  "电磁散射": "#0ea5e9",
+  "原子与凝聚态物理": "#6b4eff",
+  "发光与光谱": "#db2777",
+  "光学检测": "#d97706",
+  "实验设计与分析": "#059669",
 };
 
 export const UNIT_COLORS = {
-  "冰洲石": "#1a3a3a",
-  "共同入口": "#57544d",
-  "反射偏振": "#1d6b63",
-  "色偏振": "#b4432a",
-  "色偏振与玻璃应力": "#b4432a",
-  "旋光": "#b87c14",
-  "散射": "#1f4e79",
-  "研究进阶": "#6b5426",
-  "仪器进阶入口": "#6b5426",
+  "冰洲石": "#2e5bff",
+  "共同入口": "#6e6e73",
+  "反射偏振": "#26b84c",
+  "色偏振": "#e03e3e",
+  "色偏振与玻璃应力": "#e03e3e",
+  "旋光": "#6b4eff",
+  "散射": "#0ea5e9",
+  "研究进阶": "#d97706",
+  "仪器进阶入口": "#d97706",
 };
 
 const UI_ICON_PATHS = {
@@ -61,6 +63,13 @@ const UI_ICON_PATHS = {
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
   zap: '<polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/>',
   download: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  chevronUp: '<path d="m18 15-6-6-6 6"/>',
+  chevronRight: '<path d="m9 6 6 6-6 6"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+  sparkles: '<path d="m15 4-1 2.5L11.5 7.5 14 8.5 15 11l1-2.5 2.5-1L16 6.5 15 4Z"/><path d="m5 19 9-9"/><path d="M19 14l-.7 1.8-1.8.7 1.8.7.7 1.8.7-1.8 1.8-.7-1.8-.7-.7-1.8Z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.6"/><circle cx="12" cy="17.2" r="0.7" fill="currentColor"/>',
+  keyboard: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.2"/><path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17 9.5h.01M7.5 14h9"/>',
 };
 
 export function uiIcon(name, size = 14) {
@@ -77,210 +86,194 @@ export function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-const LATEX_SYMBOLS = {
-  "\\alpha": "α", "\\beta": "β", "\\gamma": "γ", "\\delta": "δ", "\\epsilon": "ε", "\\varepsilon": "ε",
-  "\\theta": "θ", "\\Theta": "Θ", "\\lambda": "λ", "\\kappa": "κ", "\\mu": "μ", "\\nu": "ν",
-  "\\pi": "π", "\\rho": "ρ", "\\sigma": "σ", "\\tau": "τ", "\\phi": "φ", "\\varphi": "φ",
-  "\\chi": "χ", "\\psi": "ψ", "\\omega": "ω", "\\Omega": "Ω",
-  "\\Gamma": "Γ", "\\Delta": "Δ", "\\Lambda": "Λ", "\\Sigma": "Σ", "\\Phi": "Φ",
-  "\\nabla": "∇", "\\partial": "∂", "\\infty": "∞", "\\propto": "∝",
-  "\\parallel": "∥", "\\perp": "⊥", "\\approx": "≈", "\\sim": "∼", "\\equiv": "≡", "\\neq": "≠",
-  "\\le": "≤", "\\leq": "≤", "\\ge": "≥", "\\geq": "≥", "\\ll": "≪", "\\gg": "≫",
-  "\\cdot": "·", "\\times": "×", "\\pm": "±", "\\mp": "∓", "\\to": "→", "\\rightarrow": "→",
-  "\\langle": "⟨", "\\rangle": "⟩", "\\int": "∫", "\\sum": "∑", "\\circ": "°",
-  "\\cos": '<span class="m-op">cos</span>',
-  "\\sin": '<span class="m-op">sin</span>',
-  "\\tan": '<span class="m-op">tan</span>',
-  "\\arctan": '<span class="m-op">arctan</span>',
-  "\\arcsin": '<span class="m-op">arcsin</span>',
-  "\\ln": '<span class="m-op">ln</span>',
-  "\\exp": '<span class="m-op">exp</span>',
-  "\\max": '<span class="m-op">max</span>',
-  "\\min": '<span class="m-op">min</span>',
+const UNICODE_TO_TEX = [
+  [/−/g, "-"],
+  [/·/g, "\\cdot "],
+  [/×/g, "\\times "],
+  [/±/g, "\\pm "],
+  [/∓/g, "\\mp "],
+  [/≤/g, "\\le "],
+  [/≥/g, "\\ge "],
+  [/≠/g, "\\neq "],
+  [/≈/g, "\\approx "],
+  [/∝/g, "\\propto "],
+  [/≡/g, "\\equiv "],
+  [/∼/g, "\\sim "],
+  [/→/g, "\\to "],
+  [/∥/g, "\\parallel "],
+  [/⊥/g, "\\perp "],
+  [/∞/g, "\\infty "],
+  [/∂/g, "\\partial "],
+  [/∇/g, "\\nabla "],
+  [/∫/g, "\\int "],
+  [/∑/g, "\\sum "],
+  [/°/g, "^\\circ"],
+  [/α/g, "\\alpha "],
+  [/β/g, "\\beta "],
+  [/γ/g, "\\gamma "],
+  [/δ/g, "\\delta "],
+  [/ε/g, "\\varepsilon "],
+  [/θ/g, "\\theta "],
+  [/κ/g, "\\kappa "],
+  [/λ/g, "\\lambda "],
+  [/μ/g, "\\mu "],
+  [/ν/g, "\\nu "],
+  [/π/g, "\\pi "],
+  [/ρ/g, "\\rho "],
+  [/σ/g, "\\sigma "],
+  [/τ/g, "\\tau "],
+  [/φ/g, "\\varphi "],
+  [/ϕ/g, "\\phi "],
+  [/χ/g, "\\chi "],
+  [/ψ/g, "\\psi "],
+  [/ω/g, "\\omega "],
+  [/Γ/g, "\\Gamma "],
+  [/Δ/g, "\\Delta "],
+  [/Θ/g, "\\Theta "],
+  [/Λ/g, "\\Lambda "],
+  [/Π/g, "\\Pi "],
+  [/Σ/g, "\\Sigma "],
+  [/Φ/g, "\\Phi "],
+  [/Ω/g, "\\Omega "],
+];
+
+const UNICODE_SUBS = {
+  "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4",
+  "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9",
+  "ₒ": "o", "ₑ": "e", "ₓ": "x", "ᵧ": "y", "ᵢ": "i", "ᵣ": "r",
 };
 
-function readBracedGroup(src, startIdx) {
-  // startIdx points right at '{'
-  let depth = 0;
-  for (let i = startIdx; i < src.length; i++) {
-    if (src[i] === "{" && src[i - 1] !== "\\") depth++;
-    else if (src[i] === "}" && src[i - 1] !== "\\") {
-      depth--;
-      if (depth === 0) {
-        return { content: src.slice(startIdx + 1, i), nextIdx: i + 1 };
-      }
-    }
+const UNICODE_SUPS = {
+  "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4",
+  "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
+  "⁺": "+", "⁻": "-", "ᵀ": "T",
+};
+
+function normalizeTexForKatex(tex) {
+  let s = String(tex ?? "").trim();
+  if (!s) return "";
+  // Group contiguous unicode subscripts/superscripts cleanly
+  s = s.replace(/[₀₁₂₃₄₅₆₇₈₉ₒₑₓᵧᵢᵣ]+/g, (m) => `_{${[...m].map((c) => UNICODE_SUBS[c] || c).join("")}}`);
+  s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ᵀ]+/g, (m) => `^{${[...m].map((c) => UNICODE_SUPS[c] || c).join("")}}`);
+  for (const [re, rep] of UNICODE_TO_TEX) {
+    s = s.replace(re, rep);
   }
-  return { content: src.slice(startIdx + 1), nextIdx: src.length };
-}
-
-function readAtom(src, idx) {
-  while (idx < src.length && src[idx] === " ") idx++;
-  if (idx >= src.length) return { html: "", nextIdx: idx };
-  if (src[idx] === "{") {
-    const g = readBracedGroup(src, idx);
-    return { html: parseLatexSegment(g.content), nextIdx: g.nextIdx };
-  }
-  if (src[idx] === "\\") {
-    const m = src.slice(idx).match(/^\\[a-zA-Z]+/);
-    if (m) {
-      const cmd = m[0];
-      return { html: LATEX_SYMBOLS[cmd] || cmd.slice(1), nextIdx: idx + cmd.length };
-    }
-    return { html: escapeHtml(src[idx + 1] || ""), nextIdx: idx + 2 };
-  }
-  return { html: escapeHtml(src[idx]), nextIdx: idx + 1 };
-}
-
-function parseLatexSegment(src) {
-  let out = "";
-  let i = 0;
-  while (i < src.length) {
-    const ch = src[i];
-
-    if (ch === "{") {
-      const g = readBracedGroup(src, i);
-      out += parseLatexSegment(g.content);
-      i = g.nextIdx;
-      continue;
-    }
-
-    if (ch === "_" || ch === "^") {
-      const tag = ch === "_" ? "sub" : "sup";
-      const atom = readAtom(src, i + 1);
-      // Special case: ^\circ -> degree symbol ° directly (no tiny superscript needed if °)
-      if (tag === "sup" && atom.html === "°") {
-        out += "°";
-      } else {
-        out += `<${tag}>${atom.html}</${tag}>`;
-      }
-      i = atom.nextIdx;
-      continue;
-    }
-
-    if (ch === "\\") {
-      // Spacing & sizing commands
-      if (src.startsWith("\\qquad", i)) { out += "&emsp;&emsp;"; i += 6; continue; }
-      if (src.startsWith("\\quad", i)) { out += "&emsp;"; i += 5; continue; }
-      if (src.startsWith("\\,", i) || src.startsWith("\\;", i) || src.startsWith("\\:", i)) { out += "&thinsp;"; i += 2; continue; }
-      if (src.startsWith("\\!", i)) { i += 2; continue; }
-      if (src.startsWith("\\left", i)) { i += 5; continue; }
-      if (src.startsWith("\\right", i)) { i += 6; continue; }
-      if (src.startsWith("\\tfrac12", i)) {
-        out += '<span class="m-frac"><span>1</span><span>2</span></span>';
-        i += 8;
-        continue;
-      }
-
-      const cmdMatch = src.slice(i).match(/^\\[a-zA-Z]+/);
-      if (cmdMatch) {
-        const cmd = cmdMatch[0];
-        let cursor = i + cmd.length;
-        while (cursor < src.length && src[cursor] === " ") cursor++;
-
-        if ((cmd === "\\frac" || cmd === "\\dfrac" || cmd === "\\tfrac") && src[cursor] === "{") {
-          const num = readBracedGroup(src, cursor);
-          let c2 = num.nextIdx;
-          while (c2 < src.length && src[c2] === " ") c2++;
-          if (src[c2] === "{") {
-            const den = readBracedGroup(src, c2);
-            out += `<span class="m-frac"><span>${parseLatexSegment(num.content)}</span><span>${parseLatexSegment(den.content)}</span></span>`;
-            i = den.nextIdx;
-            continue;
-          }
-        }
-
-        if (cmd === "\\sqrt" && src[cursor] === "{") {
-          const rad = readBracedGroup(src, cursor);
-          out += `<span class="m-sqrt">&radic;<span class="m-radicand">${parseLatexSegment(rad.content)}</span></span>`;
-          i = rad.nextIdx;
-          continue;
-        }
-
-        if ((cmd === "\\mathrm" || cmd === "\\text") && src[cursor] === "{") {
-          const grp = readBracedGroup(src, cursor);
-          out += `<span class="m-rm">${parseLatexSegment(grp.content)}</span>`;
-          i = grp.nextIdx;
-          continue;
-        }
-
-        if (cmd === "\\mathbf" && src[cursor] === "{") {
-          const grp = readBracedGroup(src, cursor);
-          out += `<strong>${parseLatexSegment(grp.content)}</strong>`;
-          i = grp.nextIdx;
-          continue;
-        }
-
-        if (cmd === "\\hat") {
-          const inner = readAtom(src, cursor);
-          out += `<span class="m-hat">${inner.html}&#770;</span>`;
-          i = inner.nextIdx;
-          continue;
-        }
-
-        if (LATEX_SYMBOLS[cmd]) {
-          out += LATEX_SYMBOLS[cmd];
-          i += cmd.length;
-          continue;
-        }
-
-        // Fallback: strip leading backslash cleanly
-        out += escapeHtml(cmd.slice(1));
-        i += cmd.length;
-        continue;
-      }
-
-      // Escaped literal like \{ \|
-      out += escapeHtml(src[i + 1] || "");
-      i += 2;
-      continue;
-    }
-
-    if (ch === "-") {
-      out += "−";
-      i++;
-      continue;
-    }
-
-    out += escapeHtml(ch);
-    i++;
-  }
-  return out;
+  return s;
 }
 
 /**
- * Render display or inline LaTeX expression to crisp zero-dependency HTML
+ * Render display or inline LaTeX expression using genuine KaTeX.
+ * Guarantees crisp TeX typography with zero raw LaTeX leaks.
  */
-export function renderLatexToHtml(tex) {
+export function renderLatexToHtml(tex, displayMode = true) {
   if (!tex) return "";
-  return `<span class="m-expr">${parseLatexSegment(String(tex).trim())}</span>`;
+  const normalized = normalizeTexForKatex(tex);
+  if (!normalized) return "";
+  try {
+    return katex.renderToString(normalized, {
+      displayMode: Boolean(displayMode),
+      throwOnError: false,
+      strict: "ignore",
+      trust: false,
+    });
+  } catch (_) {
+    return `<span class="m-expr">${escapeHtml(String(tex))}</span>`;
+  }
 }
 
-/**
- * Format mixed Chinese + inline scientific math prose (e.g., "I_parallel/I₀=1−I_cross, σ_ext, [α]ᵀ_λ, x_e")
- * Converts scientific subscripts/superscripts cleanly without touching normal text!
- */
-export function formatInlineMathText(rawText) {
-  if (rawText == null) return "";
-  let s = escapeHtml(String(rawText));
+function formatPlainTextSegment(segment) {
+  let s = escapeHtml(segment);
 
-  // Convert Unicode superscripts like ᵀ if followed by _
+  // Bold emphasis **text** and inline code `text`
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/`([^`]+)`/g, '<code class="ka-inline-code">$1</code>');
+
+  // Legacy plain-text scientific notation support (when not wrapped in $...$)
   s = s.replace(/ᵀ_([a-zA-Zα-ωΑ-Ω0-9]+)/g, "<sup>T</sup><sub>$1</sub>");
-
-  // Convert explicit _{...} and ^{...}
   s = s.replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>");
   s = s.replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>");
-
-  // Convert scientific identifier subscripts: e.g. I_parallel, σ_ext, τ_ext, n_eff, k_nr, S_th, t_vis, I_45, I_135, n_o, x_e
   s = s.replace(
     /([A-Za-zα-ωΑ-Ω\])])_([A-Za-z0-9α-ωΑ-Ω\/+\-]{1,10})/g,
     "$1<sub>$2</sub>"
   );
-
-  // Convert caret exponents like λ^-4 or 10^-12
   s = s.replace(/\^([+\-−]?[0-9a-zA-Z]+)/g, "<sup>$1</sup>");
 
+  // Preserve intentional line breaks and compact bullet items inside rich lessons
+  s = s.replace(/\r?\n-\s+/g, '<br/><span class="ka-inline-bullet">•</span> ');
+  s = s.replace(/\r?\n/g, "<br/>");
+
   return s;
+}
+
+/**
+ * Format mixed Chinese prose + LaTeX math ($...$ inline and $$...$$ display)
+ * via KaTeX, while safely formatting **bold** and legacy scientific notation.
+ */
+export function formatInlineMathText(rawText) {
+  if (rawText == null) return "";
+  const src = String(rawText);
+  if (!src) return "";
+
+  const mathSlots = [];
+  const pushSlot = (html) => {
+    const id = mathSlots.length;
+    mathSlots.push(html);
+    return `\uE000MATH${id}\uE001`;
+  };
+
+  let tokenized = "";
+  let i = 0;
+
+  while (i < src.length) {
+    // Escaped literal dollar sign \$
+    if (src[i] === "\\" && src[i + 1] === "$") {
+      tokenized += pushSlot("$");
+      i += 2;
+      continue;
+    }
+
+    // Display math $$ ... $$
+    if (src[i] === "$" && src[i + 1] === "$") {
+      const closeIdx = src.indexOf("$$", i + 2);
+      if (closeIdx !== -1) {
+        const expr = src.slice(i + 2, closeIdx).trim();
+        tokenized += pushSlot(`<div class="ka-math-block">${renderLatexToHtml(expr, true)}</div>`);
+        i = closeIdx + 2;
+        continue;
+      }
+    }
+
+    // Inline math $ ... $
+    if (src[i] === "$" && src[i + 1] !== "$") {
+      let closeIdx = -1;
+      for (let j = i + 1; j < src.length; j++) {
+        if (src[j] === "\n") break;
+        if (src[j] === "$" && src[j - 1] !== "\\") {
+          closeIdx = j;
+          break;
+        }
+      }
+      if (closeIdx > i + 1) {
+        const expr = src.slice(i + 1, closeIdx);
+        if (expr.trim().length > 0 && !/^\s|\s$/.test(expr)) {
+          tokenized += pushSlot(renderLatexToHtml(expr, false));
+          i = closeIdx + 1;
+          continue;
+        }
+      }
+    }
+
+    tokenized += src[i];
+    i++;
+  }
+
+  let out = formatPlainTextSegment(tokenized);
+  out = out.replace(/\uE000MATH(\d+)\uE001/g, (_, idx) => mathSlots[Number(idx)] ?? "");
+
+  // Clean extraneous <br/> right next to block display math containers
+  return out
+    .replace(/(?:<br\/>)+\s*(<div class="ka-math-block">)/g, "$1")
+    .replace(/(<\/div>)\s*(?:<br\/>)+/g, "$1");
 }
 
 export const PhysicsSolvers = {
