@@ -57,8 +57,13 @@ jobs:
           : "${DEPLOY_KNOWN_HOSTS:?Set production secret DEPLOY_KNOWN_HOSTS}"
           umask 077
           mkdir -p "$RUNNER_TEMP/polarcraft-ssh"
-          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/polarcraft-ssh/key"
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/polarcraft-ssh/known_hosts"
+          # Secrets pasted from Windows may carry CRLF, which OpenSSH rejects.
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/polarcraft-ssh/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$RUNNER_TEMP/polarcraft-ssh/known_hosts"
+          if ! ssh-keygen -y -f "$RUNNER_TEMP/polarcraft-ssh/key" > /dev/null 2>&1; then
+            echo "::error::DEPLOY_SSH_KEY is not a valid unencrypted private key. Re-paste the full file, including the BEGIN/END lines."
+            exit 1
+          fi
 
       - name: Upload and deploy artifacts
         env:
