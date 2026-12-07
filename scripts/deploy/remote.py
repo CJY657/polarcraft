@@ -21,6 +21,8 @@ PUBLIC = "https://polarcraft.fun"
 OWNED_MARKER = "polarcraft-artifact-deploy-v1"
 REPLACE = ("dist", "server/dist", "server/node_modules",
            "server/package.json", "server/package-lock.json")
+# Manual deployments never shipped the lockfile, so it may be absent live.
+OPTIONAL_LIVE = {"server/package-lock.json"}
 
 
 def require(condition, message):
@@ -164,8 +166,11 @@ def main():
                 "Less than 512 MiB disk space available before dependency installation")
         for rel in REPLACE:
             live = ROOT / rel
+            if rel in OPTIONAL_LIVE and not live.exists() and not live.is_symlink():
+                continue
             require(live.exists() and not live.is_symlink()
-                    and live.resolve() == live, "Unexpected live artifact layout")
+                    and live.resolve() == live,
+                    f"Unexpected live artifact layout: {rel}")
         verify_pm2()
         verify_config()
         check_health(ROOT / "dist/index.html")
@@ -195,12 +200,16 @@ def main():
             state_file.write_text(json.dumps({"owner": OWNED_MARKER, "status": status}) + "\n")
 
         switched = []
+        absent = set()
         state("activating")
         try:
             for rel in REPLACE:
                 live, old, new = ROOT / rel, backup / rel, payload / rel
                 old.parent.mkdir(parents=True, exist_ok=True)
-                live.rename(old)
+                if rel in OPTIONAL_LIVE and not live.exists():
+                    absent.add(rel)
+                else:
+                    live.rename(old)
                 switched.append(rel)
                 new.rename(live)
             run(["sudo", "-n", "pm2", "restart", APP], timeout=60)
@@ -215,7 +224,8 @@ def main():
                     saved.parent.mkdir(parents=True, exist_ok=True)
                     if live.exists():
                         live.rename(saved)
-                    old.rename(live)
+                    if rel not in absent:
+                        old.rename(live)
                 run(["sudo", "-n", "pm2", "restart", APP], timeout=60)
                 check_health(ROOT / "dist/index.html", attempts=10)
                 verify_pm2()
