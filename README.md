@@ -1,5 +1,7 @@
 # PolariScope 开发指南
 
+Production automation: see [GitHub Actions deployment setup](./scripts/deploy/README.md) for automatic `main` deployments, secrets, upload exclusions and rollback.
+
 ## 项目概述
 
 PolariScope 是一款由零一学院开发的偏振光学习与研究平台。它结合真实的光学原理、交互模拟、实验内容与项目协作，让学生通过可视化体验理解偏振光束与光学组件。

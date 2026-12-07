@@ -1,0 +1,73 @@
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polarcraft-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install frontend dependencies
+        run: |
+          npm install --global pnpm@10.33.2
+          pnpm install --frozen-lockfile
+
+      - name: Install backend dependencies
+        run: npm ci --prefix server --no-audit --no-fund
+
+      - name: Build frontend and backend
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_PUBLIC_POSTHOG_KEY: ${{ vars.VITE_PUBLIC_POSTHOG_KEY }}
+          VITE_PUBLIC_POSTHOG_HOST: ${{ vars.VITE_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com' }}
+          VITE_PUBLIC_POSTHOG_SESSION_RECORDING: ${{ vars.VITE_PUBLIC_POSTHOG_SESSION_RECORDING || 'false' }}
+        run: |
+          pnpm build
+          npm run build --prefix server
+
+      - name: Configure deployment SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_SSH_KEY:?Set production secret DEPLOY_SSH_KEY}"
+          : "${DEPLOY_KNOWN_HOSTS:?Set production secret DEPLOY_KNOWN_HOSTS}"
+          umask 077
+          mkdir -p "$RUNNER_TEMP/polarcraft-ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/polarcraft-ssh/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/polarcraft-ssh/known_hosts"
+
+      - name: Upload and deploy artifacts
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST || '43.161.250.206' }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER || 'ubuntu' }}
+          DEPLOY_ID: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          DEPLOY_SSH_DIR: ${{ runner.temp }}/polarcraft-ssh
+        run: bash scripts/deploy/upload.sh
+
+      - name: Remove runner SSH material
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/polarcraft-ssh/key" "$RUNNER_TEMP/polarcraft-ssh/known_hosts"
