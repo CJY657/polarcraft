@@ -19,7 +19,7 @@ These settings were checked read-only on 2026-12-07. The deployer rejects a diff
 
 ## One-time GitHub setup
 
-1. In repository **Settings → Environments**, create `production`. Restrict deployment branches to `main`. Optional reviewers add a manual approval gate; omit them for fully automatic deployment.
+1. In repository **Settings → Environments**, create `polarcraft-deploy` (the name the workflow's `environment:` key uses). Restrict deployment branches to `main`. Optional reviewers add a manual approval gate; omit them for fully automatic deployment.
 2. Under that environment's **Secrets**, add:
    - `DEPLOY_SSH_KEY`: the complete unencrypted SSH private key, including header/footer and line breaks. Prefer a dedicated deployment key. Its public key must already be authorized for the deployment account. Never commit either credentials or dotenv files.
    - `DEPLOY_KNOWN_HOSTS`: verified OpenSSH known-hosts entries for the host. Obtain its fingerprint through a trusted channel and compare it before copying entries from a trusted local `known_hosts`. Do not trust an unchecked `ssh-keyscan` result, and never disable host checking.
