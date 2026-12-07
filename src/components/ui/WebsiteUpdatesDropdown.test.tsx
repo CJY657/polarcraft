@@ -6,14 +6,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { WebsiteUpdatesDropdown } from './WebsiteUpdatesDropdown';
 
 const LAST_SEEN_STORAGE_KEY = 'polariscope.websiteUpdates.lastSeenId';
-const NEWEST_ID = '2026-12-02-basic-course-launch';
+const NEWEST_ID = '2026-12-07-home-logged-in-layout';
 
 const ENTRIES: Array<[string, string]> = [
-  ['基础课模块上线：研究型学习知识图谱', '/basic-course'],
-  ['基础课新实验点子可一键带入虚拟课题组', '/lab/explore'],
-  ['课题议题详情与成果画廊升级', '/gallery'],
-  ['个人中心改版，新增学习记录', '/profile'],
-  ['公开课题筛选与成员展示优化', '/lab/explore'],
+  ['登录后首页同样先看到模块导览与基础课', '/'],
+  ['首页回归六大模块导览，基础课单独成栏', '/'],
+  ['首页焕新：可交互的偏振剧场主视觉', '/'],
+  ['基础课学习台版式优化，阅读与画布更专注', '/basic-course'],
+  ['基础课概念详情升级为结构化微课', '/basic-course'],
 ];
 
 function LocationProbe() {

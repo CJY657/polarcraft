@@ -200,12 +200,11 @@ describe('HomePage', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it('renders modules in the requested order with Chinese and English names in a compact grid', () => {
+  it('renders six modules in the requested order with Chinese and English names in a two-column grid', () => {
     render(<HomePage />);
 
-    const grid = screen.getByLabelText('PolariScope 平台的七个模块');
+    const grid = screen.getByLabelText('PolariScope 平台的六个模块');
     expect(grid.className).toContain('grid-cols-2');
-    expect(grid.className).toContain('lg:grid-cols-3');
     expect(screen.queryByText('进入探索')).toBeNull();
 
     const moduleIds = screen
@@ -213,7 +212,6 @@ describe('HomePage', () => {
       .map((module) => module.getAttribute('data-testid'));
 
     expect(moduleIds).toEqual([
-      'home-module-basic-course',
       'home-module-courses',
       'home-module-applications',
       'home-module-demos',
@@ -223,7 +221,6 @@ describe('HomePage', () => {
     ]);
 
     const expectedNames = [
-      ['home-module-basic-course', '基础课', 'Basic Course'],
       ['home-module-courses', '经典实验', 'Classic Experiments'],
       ['home-module-applications', '前沿应用', 'Frontier Applications'],
       ['home-module-demos', '计算模拟', 'Computational Simulation'],
@@ -244,7 +241,6 @@ describe('HomePage', () => {
     render(<HomePage />);
 
     const expectedClasses = [
-      ['basic-course', 'bg-[#1a3a3a]'],
       ['courses', 'bg-[#264653]'],
       ['applications', 'bg-[#2a9d8f]'],
       ['demos', 'bg-[#e9c46a]'],
@@ -261,7 +257,7 @@ describe('HomePage', () => {
   it('opens the frontier applications module', () => {
     render(<HomePage />);
 
-    for (const moduleId of ['basic-course', 'courses', 'applications', 'demos', 'devices', 'gallery', 'lab']) {
+    for (const moduleId of ['courses', 'applications', 'demos', 'devices', 'gallery', 'lab']) {
       expect(screen.getByTestId(`home-module-${moduleId}`).getAttribute('aria-disabled')).toBe('false');
     }
 
@@ -280,40 +276,35 @@ describe('HomePage', () => {
     expect(screen.queryByText('平台热度')).toBeNull();
   });
 
-  it('renders the interactive polarization theater hero with actions and optical view switcher', () => {
+  it('shows the six modules beside real optics photos as the visitor hero', () => {
     render(<HomePage />);
 
     expect(screen.queryByTestId('home-continue-dashboard')).toBeNull();
-    const hero = screen.getByTestId('home-visitor-hero');
-    expect(within(hero).getByRole('heading', { level: 1, name: '偏振光下的新世界' })).toBeTruthy();
-
-    expect(screen.queryByRole('button', { name: /先看一个模拟/ })).toBeNull();
-
-    fireEvent.click(within(hero).getByRole('button', { name: /开启实验之旅/ }));
-    expect(mockNavigate).toHaveBeenCalledWith('/experiments');
-
-    fireEvent.click(within(hero).getByRole('button', { name: '体验交互模拟' }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/demos');
-
-    const lensBtn = within(hero).getByRole('button', { name: '检偏镜透视' });
-    const crossedBtn = within(hero).getByRole('button', { name: '正交偏振' });
-    const naturalBtn = within(hero).getByRole('button', { name: '自然光' });
-    expect(lensBtn.getAttribute('aria-pressed')).toBe('true');
-
-    fireEvent.click(crossedBtn);
-    expect(crossedBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(within(hero).getByTestId('home-hero-telemetry').textContent).toContain('90° CROSSED');
-
-    fireEvent.click(naturalBtn);
-    expect(naturalBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(within(hero).getByTestId('home-hero-telemetry').textContent).toContain('UNPOLARIZED');
+    const showcase = screen.getByTestId('home-modules-showcase');
+    expect(within(showcase).getByRole('heading', { level: 1, name: '偏振光下的新世界' })).toBeTruthy();
+    expect(within(showcase).getAllByTestId(/^home-module-/)).toHaveLength(6);
+    expect(within(showcase).getByAltText('正交偏振下的钢化玻璃应力纹理')).toBeTruthy();
+    expect(within(showcase).getByAltText('冰洲石双折射成像')).toBeTruthy();
+    expect(within(showcase).getByAltText('旋光实验中的红绿激光')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '检偏镜透视' })).toBeNull();
   });
 
-  it('navigates to the module route when a card is clicked', () => {
+  it('features the basic course in its own band below the module hero', () => {
     render(<HomePage />);
 
-    fireEvent.click(screen.getByTestId('home-module-basic-course'));
+    const band = screen.getByTestId('home-basic-course');
+    expect(within(band).getByRole('heading', { level: 2, name: /基础课/ })).toBeTruthy();
+    expect(band.textContent).toContain('需登录后使用');
+    expect(
+      screen.getByTestId('home-modules-showcase').compareDocumentPosition(band) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(within(band).getByRole('button', { name: /进入基础课/ }));
     expect(mockNavigate).toHaveBeenLastCalledWith('/basic-course');
+  });
+  it('navigates to the module route when a card is clicked', () => {
+    render(<HomePage />);
 
     fireEvent.click(screen.getByTestId('home-module-courses'));
     expect(mockNavigate).toHaveBeenLastCalledWith('/experiments');
@@ -427,9 +418,22 @@ describe('HomePage', () => {
 
     render(<HomePage />);
 
-    expect(screen.queryByTestId('home-visitor-hero')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1, name: '偏振光下的新世界' })).toBeNull();
+    expect(screen.getByLabelText('PolariScope 平台的六个模块')).toBeTruthy();
+    expect(within(screen.getByTestId('home-basic-course')).queryByText('需登录后使用')).toBeNull();
     const dashboard = screen.getByTestId('home-continue-dashboard');
     expect(dashboard.textContent).toContain('欢迎回来，林晓');
+    expect(
+      within(dashboard).getByRole('heading', { level: 2, name: '欢迎回来，林晓' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId('home-basic-course').compareDocumentPosition(dashboard) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen.getByTestId('home-modules-showcase').compareDocumentPosition(dashboard) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     const continueCard = screen.getByTestId('home-continue-card');
     await waitFor(() => {

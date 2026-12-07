@@ -9,16 +9,18 @@ import {
   GitFork,
   Globe,
   Library,
+  Lightbulb,
   LockKeyhole,
+  Network,
   Play,
   Rocket,
+  SlidersHorizontal,
   Sparkles,
   Users,
 } from "lucide-react";
 
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { PolarizationTheaterHero } from "@/components/home/PolarizationTheaterHero";
 import { PersistentHeader } from "@/components/shared";
 import {
   findAdjacentExperiments,
@@ -58,7 +60,7 @@ interface QuickLink {
   path: string;
 }
 
-type ModulePalette = "teal" | "pine" | "jungle" | "saffron" | "sand" | "terracotta";
+type ModulePalette = "pine" | "jungle" | "saffron" | "sand" | "terracotta";
 
 interface ModuleConfig {
   id: string;
@@ -68,13 +70,8 @@ interface ModuleConfig {
   quickLinks: QuickLink[];
   workspaceLabel: string;
   variant: ModulePalette;
-  featured?: boolean;
   status?: "available" | "unavailable";
   statusLabel?: string;
-}
-
-function BasicCourseModuleIcon({ className, size = 20 }: { className?: string; size?: number }) {
-  return <GitFork className={className} size={size} aria-hidden="true" />;
 }
 
 const MODULE_CARD_STYLE: Record<
@@ -88,14 +85,6 @@ const MODULE_CARD_STYLE: Record<
     iconFg: string;
   }
 > = {
-  teal: {
-    card: "bg-[#1a3a3a]",
-    title: "text-white",
-    body: "text-white/90",
-    caption: "text-white/80",
-    iconBg: "bg-white/20",
-    iconFg: "text-white",
-  },
   pine: {
     card: "bg-[#264653]",
     title: "text-white",
@@ -138,7 +127,26 @@ const MODULE_CARD_STYLE: Record<
   },
 };
 
+const HERO_IMAGE = {
+  src: "/images/chromatic-polarization/钢化玻璃-正交偏振系统-正视图.jpg",
+  alt: "正交偏振下的钢化玻璃应力纹理",
+};
+const SUPPORTING_IMAGES = [
+  {
+    src: "/images/calcite/双折射成像.jpg",
+    alt: "冰洲石双折射成像",
+  },
+  {
+    src: "/images/optical-rotation/关闭室内照明、开启绿色激光和红色激光并使光经过偏振片后的正视图.jpg",
+    alt: "旋光实验中的红绿激光",
+  },
+];
 
+const BASIC_COURSE_FEATURES = [
+  { Icon: Network, labelKey: "home.modules.basicCourse.link1", fallback: "知识图谱工作台" },
+  { Icon: SlidersHorizontal, labelKey: "home.modules.basicCourse.link2", fallback: "交互光路沙盘" },
+  { Icon: Lightbulb, labelKey: "home.modules.basicCourse.link3", fallback: "研究课题孵化" },
+];
 
 const TOPIC_NOTIFICATION_TYPES = new Set<NotificationType>([
   "project_invite",
@@ -156,20 +164,6 @@ function isTopicActivityNotification(notification: UserNotification): boolean {
 }
 
 const MODULES: ModuleConfig[] = [
-  {
-    id: "basic-course",
-    i18nNamespace: "home.modules.basicCourse",
-    path: "/basic-course",
-    IconComponent: BasicCourseModuleIcon,
-    quickLinks: [
-      { labelKey: "home.modules.basicCourse.link1", path: "/basic-course" },
-      { labelKey: "home.modules.basicCourse.link2", path: "/basic-course" },
-      { labelKey: "home.modules.basicCourse.link3", path: "/basic-course" },
-    ],
-    workspaceLabel: "Basic Course",
-    variant: "teal",
-    featured: true,
-  },
   {
     id: "courses",
     i18nNamespace: "home.modules.courses",
@@ -549,24 +543,215 @@ export function HomePage() {
   const resolvedHeroTitle =
     heroTitleText === "home.hero.title" ? "偏振光下的新世界" : heroTitleText;
   const displayName = user?.nickname || user?.real_name || user?.username || "";
+  const translateOr = (key: string, fallback: string) => {
+    const value = t(key);
+    return value === key ? fallback : value;
+  };
 
   return (
     <div className="clay-canvas min-h-screen">
       <PersistentHeader variant="solid" showBreadcrumb={false} />
 
       <main className="mx-auto flex max-w-7xl flex-col gap-8 px-4 pb-12 pt-6 sm:gap-12 sm:px-6 sm:pb-16 sm:pt-8 lg:gap-14 lg:px-8 lg:pb-20 lg:pt-8">
-        {/* ============ TOP HERO OR CONTINUE LEARNING ============ */}
+        {/* The basic-course band sits tight under the hero so its top edge stays inside the first viewport. */}
+        <div className="flex flex-col gap-4 lg:gap-5">
+          {/* ============ SIX MODULES + OPTICS PHOTOS ============ */}
+          <section
+            data-testid="home-modules-showcase"
+            aria-labelledby="home-modules-heading"
+            className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,0.9fr)] lg:gap-6"
+          >
+            <h1 id="home-modules-heading" className="sr-only">
+              {isLoggedIn ? "平台模块导航" : resolvedHeroTitle}
+            </h1>
+
+            <div
+              aria-label="PolariScope 平台的六个模块"
+              className="grid grid-cols-2 gap-3 sm:gap-4"
+            >
+              {MODULES.map((module) => {
+                const IconComponent = module.IconComponent;
+                const isUnavailable = module.status === "unavailable";
+                const variantStyle = MODULE_CARD_STYLE[module.variant];
+
+                return (
+                  <button
+                    key={module.id}
+                    type="button"
+                    data-testid={`home-module-${module.id}`}
+                    aria-disabled={isUnavailable}
+                    onClick={() => {
+                      if (!isUnavailable) {
+                        navigate(module.path);
+                      }
+                    }}
+                    className={cn(
+                      "group relative flex min-h-[8.5rem] flex-col rounded-2xl p-4 text-left transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--clay-ink)] motion-reduce:transition-none sm:min-h-[10.5rem] sm:rounded-[1.25rem] sm:p-5",
+                      variantStyle.card,
+                      isUnavailable
+                        ? "cursor-default opacity-90"
+                        : "hover:-translate-y-1 hover:shadow-[0_10px_24px_-14px_rgba(10,10,10,0.45)] motion-reduce:hover:translate-y-0",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div
+                        className={cn(
+                          "flex h-10 w-10 items-center justify-center rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl",
+                          variantStyle.iconBg,
+                          variantStyle.iconFg,
+                        )}
+                      >
+                        <IconComponent size={22} theme={theme} />
+                      </div>
+                      {isUnavailable ? (
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+                            variantStyle.iconBg,
+                            variantStyle.iconFg,
+                          )}
+                        >
+                          <LockKeyhole className="h-3.5 w-3.5" />
+                          {module.statusLabel}
+                        </span>
+                      ) : (
+                        <ArrowRight
+                          aria-hidden="true"
+                          className={cn(
+                            "h-4 w-4 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100 motion-reduce:transition-none",
+                            variantStyle.title,
+                          )}
+                        />
+                      )}
+                    </div>
+
+                    <p
+                      className={cn(
+                        "mt-auto truncate pt-4 text-xs font-medium tracking-wide",
+                        variantStyle.caption,
+                      )}
+                    >
+                      {module.workspaceLabel}
+                    </p>
+                    <h3
+                      className={cn(
+                        "mt-0.5 text-base font-bold leading-snug sm:text-xl",
+                        variantStyle.title,
+                      )}
+                      style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.015em" }}
+                    >
+                      {t(`${module.i18nNamespace}.title`)}
+                    </h3>
+                    <p
+                      className={cn(
+                        "mt-1.5 hidden text-sm leading-relaxed sm:line-clamp-2",
+                        variantStyle.body,
+                      )}
+                    >
+                      {t(`${module.i18nNamespace}.description`)}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <figure className="flex flex-col gap-3 sm:gap-4">
+              <div className="flex-1 overflow-hidden rounded-[1.5rem] border border-clay-surface-strong bg-clay-surface-card p-2">
+                {/* On desktop the photo is positioned out of flow so its portrait ratio cannot stretch the module grid. */}
+                <div className="h-full overflow-hidden rounded-[1.1rem] lg:relative lg:min-h-[12rem]">
+                  <SafeOpticsPhoto
+                    src={HERO_IMAGE.src}
+                    alt={HERO_IMAGE.alt}
+                    aspectClass="aspect-[2/1] sm:aspect-[16/9] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full"
+                  />
+                </div>
+              </div>
+              <div className="hidden grid-cols-2 gap-3 sm:grid sm:gap-4">
+                {SUPPORTING_IMAGES.map((image) => (
+                  <div
+                    key={image.src}
+                    className="overflow-hidden rounded-[1.1rem] border border-clay-surface-strong bg-clay-surface-card p-1.5"
+                  >
+                    <div className="overflow-hidden rounded-[0.8rem]">
+                      <SafeOpticsPhoto src={image.src} alt={image.alt} aspectClass="aspect-[3/2]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </figure>
+          </section>
+
+          {/* ============ BASIC COURSE BAND ============ */}
+          <section
+            data-testid="home-basic-course"
+            aria-labelledby="home-basic-course-title"
+            className="grid gap-5 rounded-[1.5rem] border border-white/10 bg-[#1a3a3a] px-5 py-5 text-white sm:px-8 sm:py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-10 lg:px-10"
+          >
+            <div className="flex items-start gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15">
+                <GitFork className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2
+                  id="home-basic-course-title"
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-2xl font-semibold"
+                  style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.02em" }}
+                >
+                  {translateOr("home.modules.basicCourse.title", "基础课")}
+                  <span lang="en" className="text-sm font-medium tracking-normal text-white/70">
+                    Basic Course
+                  </span>
+                </h2>
+                <p className="mt-2 max-w-[34em] text-sm leading-6 text-white/85 sm:text-base sm:leading-7">
+                  {translateOr(
+                    "home.modules.basicCourse.description",
+                    "研究型学习知识图谱工作台，联动光路沙盘、定量计算与课题孵化。",
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <ul className="grid gap-2 text-sm text-white/90 sm:grid-cols-3 sm:gap-4 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-white/15">
+              {BASIC_COURSE_FEATURES.map(({ Icon, labelKey, fallback }) => (
+                <li key={labelKey} className="flex items-center gap-2.5 lg:py-2.5">
+                  <Icon className="h-4 w-4 shrink-0 text-[#a4d4c5]" aria-hidden="true" />
+                  {translateOr(labelKey, fallback)}
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-col items-start gap-2 lg:items-end">
+              <button
+                type="button"
+                onClick={() => navigate("/basic-course")}
+                className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 text-sm font-semibold text-[#1a3a3a] transition-colors duration-150 hover:bg-[#faf5e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                进入基础课
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              {!isLoggedIn ? (
+                <span className="text-xs text-white/70">需登录后使用</span>
+              ) : null}
+            </div>
+          </section>
+        </div>
+
+        {/* ============ LEARNING DASHBOARD (logged-in, below basic course) ============ */}
         {isLoggedIn ? (
           <section
             data-testid="home-continue-dashboard"
-            aria-label="个人学习进度概览"
+            aria-labelledby="home-continue-dashboard-heading"
             className="space-y-4"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-medium text-clay-muted">
+              <h2
+                id="home-continue-dashboard-heading"
+                className="text-lg font-semibold text-clay-ink"
+                style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.015em" }}
+              >
                 {displayName ? `欢迎回来，${displayName}` : "欢迎回来"}
-              </p>
-              <span className="text-xs text-clay-muted">学习工作台概览</span>
+              </h2>
+              <span className="text-sm text-clay-muted">学习工作台概览</span>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.85fr)]">
@@ -585,12 +770,12 @@ export function HomePage() {
                     ) : null}
                   </div>
 
-                  <h1
+                  <h3
                     className="mt-4 text-2xl font-semibold text-clay-ink sm:text-3xl"
                     style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.02em" }}
                   >
                     {continueSummary.title}
-                  </h1>
+                  </h3>
                   <p className="mt-2 max-w-xl text-sm leading-6 text-clay-body sm:text-base">
                     {continueSummary.helperText}
                   </p>
@@ -758,112 +943,8 @@ export function HomePage() {
               </div>
             </div>
           </section>
-        ) : (
-          <PolarizationTheaterHero
-            title={resolvedHeroTitle}
-            onStartExperiments={() => navigate("/experiments")}
-            onOpenSimulations={() => navigate("/demos")}
-          />
-        )}
+        ) : null}
 
-        {/* ============ COMPACT 7-MODULE GRID ============ */}
-        <section data-testid="home-modules-showcase" className="space-y-3 sm:space-y-4">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold text-clay-muted">平台模块导航</h2>
-            <span className="text-xs text-clay-muted">共 7 个学习与协作空间</span>
-          </div>
-
-          <div
-            aria-label="PolariScope 平台的七个模块"
-            className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
-          >
-            {MODULES.map((module) => {
-              const IconComponent = module.IconComponent;
-              const isUnavailable = module.status === "unavailable";
-              const variantStyle = MODULE_CARD_STYLE[module.variant];
-
-              return (
-                <button
-                  key={module.id}
-                  type="button"
-                  data-testid={`home-module-${module.id}`}
-                  aria-disabled={isUnavailable}
-                  onClick={() => {
-                    if (!isUnavailable) {
-                      navigate(module.path);
-                    }
-                  }}
-                  className={cn(
-                    "group relative flex flex-col rounded-2xl p-3.5 text-left transition-all duration-200 sm:rounded-[1.35rem] sm:p-5",
-                    module.featured && "col-span-2 lg:col-span-3",
-                    variantStyle.card,
-                    isUnavailable
-                      ? "cursor-default opacity-90"
-                      : "hover:-translate-y-1 hover:shadow-md",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div
-                      className={cn(
-                        "flex h-9 w-9 items-center justify-center rounded-xl transition-colors duration-200 sm:h-10 sm:w-10 sm:rounded-2xl",
-                        variantStyle.iconBg,
-                        variantStyle.iconFg,
-                      )}
-                    >
-                      <IconComponent size={20} theme={theme} />
-                    </div>
-                    {isUnavailable ? (
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
-                          variantStyle.iconBg,
-                          variantStyle.iconFg,
-                        )}
-                      >
-                        <LockKeyhole className="h-3.5 w-3.5" />
-                        {module.statusLabel}
-                      </span>
-                    ) : (
-                      <ArrowRight
-                        aria-hidden="true"
-                        className={cn(
-                          "h-4 w-4 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100",
-                          variantStyle.title,
-                        )}
-                      />
-                    )}
-                  </div>
-
-                  <p
-                    className={cn(
-                      "mt-3 truncate text-xs font-medium tracking-wide",
-                      variantStyle.caption,
-                    )}
-                  >
-                    {module.workspaceLabel}
-                  </p>
-                  <h3
-                    className={cn(
-                      "mt-0.5 text-base font-bold leading-snug sm:text-lg",
-                      variantStyle.title,
-                    )}
-                    style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.015em" }}
-                  >
-                    {t(`${module.i18nNamespace}.title`)}
-                  </h3>
-                  <p
-                    className={cn(
-                      "mt-1.5 hidden text-sm leading-relaxed sm:line-clamp-2",
-                      variantStyle.body,
-                    )}
-                  >
-                    {t(`${module.i18nNamespace}.description`)}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
 
         {/* ============ COURSE PHILOSOPHY BAND ============ */}
         <section className="rounded-[1.5rem] bg-clay-surface-soft px-6 py-10 text-center sm:rounded-[2rem] sm:px-10 sm:py-14 lg:px-16 lg:py-16">
