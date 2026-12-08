@@ -26,6 +26,14 @@ interface WebsiteUpdate {
 // 每次发布用户可见的新功能时，都必须在最前面添加通知，并使用新的 id（id 变化才会重新出现小圆点）。
 const WEBSITE_UPDATES: WebsiteUpdate[] = [
   {
+    id: '2026-12-08-home-seven-modules',
+    date: '2026年12月8日',
+    title: '首页首屏同时展示七大模块',
+    description:
+      '基础课移入首页首屏，与经典实验、前沿应用、计算模拟、偏振挑战、成果展示、虚拟课题组并列展示：右侧上方保留偏振实验实拍图，下方即为基础课入口，打开首页即可一眼看到全部七个模块。',
+    href: '/',
+  },
+  {
     id: '2026-12-07-home-logged-in-layout',
     date: '2026年12月7日',
     title: '登录后首页同样先看到模块导览与基础课',

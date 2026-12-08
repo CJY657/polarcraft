@@ -9,12 +9,9 @@ import {
   GitFork,
   Globe,
   Library,
-  Lightbulb,
   LockKeyhole,
-  Network,
   Play,
   Rocket,
-  SlidersHorizontal,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -131,22 +128,6 @@ const HERO_IMAGE = {
   src: "/images/chromatic-polarization/钢化玻璃-正交偏振系统-正视图.jpg",
   alt: "正交偏振下的钢化玻璃应力纹理",
 };
-const SUPPORTING_IMAGES = [
-  {
-    src: "/images/calcite/双折射成像.jpg",
-    alt: "冰洲石双折射成像",
-  },
-  {
-    src: "/images/optical-rotation/关闭室内照明、开启绿色激光和红色激光并使光经过偏振片后的正视图.jpg",
-    alt: "旋光实验中的红绿激光",
-  },
-];
-
-const BASIC_COURSE_FEATURES = [
-  { Icon: Network, labelKey: "home.modules.basicCourse.link1", fallback: "知识图谱工作台" },
-  { Icon: SlidersHorizontal, labelKey: "home.modules.basicCourse.link2", fallback: "交互光路沙盘" },
-  { Icon: Lightbulb, labelKey: "home.modules.basicCourse.link3", fallback: "研究课题孵化" },
-];
 
 const TOPIC_NOTIFICATION_TYPES = new Set<NotificationType>([
   "project_invite",
@@ -553,190 +534,170 @@ export function HomePage() {
       <PersistentHeader variant="solid" showBreadcrumb={false} />
 
       <main className="mx-auto flex max-w-7xl flex-col gap-8 px-4 pb-12 pt-6 sm:gap-12 sm:px-6 sm:pb-16 sm:pt-8 lg:gap-14 lg:px-8 lg:pb-20 lg:pt-8">
-        {/* The basic-course band sits tight under the hero so its top edge stays inside the first viewport. */}
-        <div className="flex flex-col gap-4 lg:gap-5">
-          {/* ============ SIX MODULES + OPTICS PHOTOS ============ */}
-          <section
-            data-testid="home-modules-showcase"
-            aria-labelledby="home-modules-heading"
-            className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(340px,0.9fr)] lg:gap-6"
+        {/* ============ SEVEN MODULES: six-module grid + optics photo + basic course ============ */}
+        {/* On desktop both columns are row subgrids of one 3-row grid, so the basic course and photo align with the module rows. */}
+        <section
+          data-testid="home-modules-showcase"
+          aria-labelledby="home-modules-heading"
+          className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.12fr)] lg:grid-rows-3"
+        >
+          <h1 id="home-modules-heading" className="sr-only">
+            {isLoggedIn ? "平台模块导航" : resolvedHeroTitle}
+          </h1>
+
+          <div
+            aria-label="PolariScope 平台的六个模块"
+            className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-2 lg:row-span-3 lg:grid-rows-subgrid"
           >
-            <h1 id="home-modules-heading" className="sr-only">
-              {isLoggedIn ? "平台模块导航" : resolvedHeroTitle}
-            </h1>
+            {MODULES.map((module) => {
+              const IconComponent = module.IconComponent;
+              const isUnavailable = module.status === "unavailable";
+              const variantStyle = MODULE_CARD_STYLE[module.variant];
 
-            <div
-              aria-label="PolariScope 平台的六个模块"
-              className="grid grid-cols-2 gap-3 sm:gap-4"
-            >
-              {MODULES.map((module) => {
-                const IconComponent = module.IconComponent;
-                const isUnavailable = module.status === "unavailable";
-                const variantStyle = MODULE_CARD_STYLE[module.variant];
-
-                return (
-                  <button
-                    key={module.id}
-                    type="button"
-                    data-testid={`home-module-${module.id}`}
-                    aria-disabled={isUnavailable}
-                    onClick={() => {
-                      if (!isUnavailable) {
-                        navigate(module.path);
-                      }
-                    }}
-                    className={cn(
-                      "group relative flex min-h-[8.5rem] flex-col rounded-2xl p-4 text-left transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--clay-ink)] motion-reduce:transition-none sm:min-h-[10.5rem] sm:rounded-[1.25rem] sm:p-5",
-                      variantStyle.card,
-                      isUnavailable
-                        ? "cursor-default opacity-90"
-                        : "hover:-translate-y-1 hover:shadow-[0_10px_24px_-14px_rgba(10,10,10,0.45)] motion-reduce:hover:translate-y-0",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div
+              return (
+                <button
+                  key={module.id}
+                  type="button"
+                  data-testid={`home-module-${module.id}`}
+                  aria-disabled={isUnavailable}
+                  onClick={() => {
+                    if (!isUnavailable) {
+                      navigate(module.path);
+                    }
+                  }}
+                  className={cn(
+                    "group relative flex min-h-[8.5rem] flex-col rounded-2xl p-4 text-left transition-[transform,box-shadow] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--clay-ink)] motion-reduce:transition-none sm:min-h-[10.5rem] sm:rounded-[1.25rem] sm:p-5",
+                    variantStyle.card,
+                    isUnavailable
+                      ? "cursor-default opacity-90"
+                      : "hover:-translate-y-1 hover:shadow-[0_10px_24px_-14px_rgba(10,10,10,0.45)] motion-reduce:hover:translate-y-0",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className={cn(
+                        "flex h-10 w-10 items-center justify-center rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl",
+                        variantStyle.iconBg,
+                        variantStyle.iconFg,
+                      )}
+                    >
+                      <IconComponent size={22} theme={theme} />
+                    </div>
+                    {isUnavailable ? (
+                      <span
                         className={cn(
-                          "flex h-10 w-10 items-center justify-center rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl",
+                          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
                           variantStyle.iconBg,
                           variantStyle.iconFg,
                         )}
                       >
-                        <IconComponent size={22} theme={theme} />
-                      </div>
-                      {isUnavailable ? (
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
-                            variantStyle.iconBg,
-                            variantStyle.iconFg,
-                          )}
-                        >
-                          <LockKeyhole className="h-3.5 w-3.5" />
-                          {module.statusLabel}
-                        </span>
-                      ) : (
-                        <ArrowRight
-                          aria-hidden="true"
-                          className={cn(
-                            "h-4 w-4 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100 motion-reduce:transition-none",
-                            variantStyle.title,
-                          )}
-                        />
-                      )}
-                    </div>
+                        <LockKeyhole className="h-3.5 w-3.5" />
+                        {module.statusLabel}
+                      </span>
+                    ) : (
+                      <ArrowRight
+                        aria-hidden="true"
+                        className={cn(
+                          "h-4 w-4 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-1 group-hover:opacity-100 motion-reduce:transition-none",
+                          variantStyle.title,
+                        )}
+                      />
+                    )}
+                  </div>
 
-                    <p
-                      className={cn(
-                        "mt-auto truncate pt-4 text-xs font-medium tracking-wide",
-                        variantStyle.caption,
-                      )}
-                    >
-                      {module.workspaceLabel}
+                  <p
+                    className={cn(
+                      "mt-auto truncate pt-4 text-xs font-medium tracking-wide",
+                      variantStyle.caption,
+                    )}
+                  >
+                    {module.workspaceLabel}
+                  </p>
+                  <h3
+                    className={cn(
+                      "mt-0.5 text-base font-bold leading-snug sm:text-xl",
+                      variantStyle.title,
+                    )}
+                    style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.015em" }}
+                  >
+                    {t(`${module.i18nNamespace}.title`)}
+                  </h3>
+                  <p
+                    className={cn(
+                      "mt-1.5 hidden text-sm leading-relaxed sm:line-clamp-2",
+                      variantStyle.body,
+                    )}
+                  >
+                    {t(`${module.i18nNamespace}.description`)}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-col gap-3 sm:gap-4 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:grid lg:grid-rows-subgrid">
+            {/* ============ BASIC COURSE (seventh module, one row tall) ============ */}
+            <section
+              data-testid="home-basic-course"
+              aria-labelledby="home-basic-course-title"
+              className="order-1 flex min-h-[8.5rem] flex-col gap-3 rounded-2xl bg-[#1a3a3a] p-4 text-white sm:min-h-[10.5rem] sm:rounded-[1.25rem] sm:p-5 lg:order-none lg:row-start-3"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 sm:h-11 sm:w-11 sm:rounded-2xl">
+                    <GitFork className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p lang="en" className="truncate text-xs font-medium tracking-wide text-white/75">
+                      Basic Course
                     </p>
-                    <h3
-                      className={cn(
-                        "mt-0.5 text-base font-bold leading-snug sm:text-xl",
-                        variantStyle.title,
-                      )}
+                    <h2
+                      id="home-basic-course-title"
+                      className="text-base font-bold leading-snug sm:text-xl"
                       style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.015em" }}
                     >
-                      {t(`${module.i18nNamespace}.title`)}
-                    </h3>
-                    <p
-                      className={cn(
-                        "mt-1.5 hidden text-sm leading-relaxed sm:line-clamp-2",
-                        variantStyle.body,
-                      )}
-                    >
-                      {t(`${module.i18nNamespace}.description`)}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-
-            <figure className="flex flex-col gap-3 sm:gap-4">
-              <div className="flex-1 overflow-hidden rounded-[1.5rem] border border-clay-surface-strong bg-clay-surface-card p-2">
-                {/* On desktop the photo is positioned out of flow so its portrait ratio cannot stretch the module grid. */}
-                <div className="h-full overflow-hidden rounded-[1.1rem] lg:relative lg:min-h-[12rem]">
-                  <SafeOpticsPhoto
-                    src={HERO_IMAGE.src}
-                    alt={HERO_IMAGE.alt}
-                    aspectClass="aspect-[2/1] sm:aspect-[16/9] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full"
-                  />
-                </div>
-              </div>
-              <div className="hidden grid-cols-2 gap-3 sm:grid sm:gap-4">
-                {SUPPORTING_IMAGES.map((image) => (
-                  <div
-                    key={image.src}
-                    className="overflow-hidden rounded-[1.1rem] border border-clay-surface-strong bg-clay-surface-card p-1.5"
-                  >
-                    <div className="overflow-hidden rounded-[0.8rem]">
-                      <SafeOpticsPhoto src={image.src} alt={image.alt} aspectClass="aspect-[3/2]" />
-                    </div>
+                      {translateOr("home.modules.basicCourse.title", "基础课")}
+                    </h2>
                   </div>
-                ))}
-              </div>
-            </figure>
-          </section>
-
-          {/* ============ BASIC COURSE BAND ============ */}
-          <section
-            data-testid="home-basic-course"
-            aria-labelledby="home-basic-course-title"
-            className="grid gap-5 rounded-[1.5rem] border border-white/10 bg-[#1a3a3a] px-5 py-5 text-white sm:px-8 sm:py-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-10 lg:px-10"
-          >
-            <div className="flex items-start gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15">
-                <GitFork className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <h2
-                  id="home-basic-course-title"
-                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-2xl font-semibold"
-                  style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.02em" }}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate("/basic-course")}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-white px-4 text-sm font-semibold text-[#1a3a3a] transition-colors duration-150 hover:bg-[#faf5e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  {translateOr("home.modules.basicCourse.title", "基础课")}
-                  <span lang="en" className="text-sm font-medium tracking-normal text-white/70">
-                    Basic Course
-                  </span>
-                </h2>
-                <p className="mt-2 max-w-[34em] text-sm leading-6 text-white/85 sm:text-base sm:leading-7">
-                  {translateOr(
-                    "home.modules.basicCourse.description",
-                    "研究型学习知识图谱工作台，联动光路沙盘、定量计算与课题孵化。",
-                  )}
-                </p>
+                  进入基础课
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
-            </div>
 
-            <ul className="grid gap-2 text-sm text-white/90 sm:grid-cols-3 sm:gap-4 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-white/15">
-              {BASIC_COURSE_FEATURES.map(({ Icon, labelKey, fallback }) => (
-                <li key={labelKey} className="flex items-center gap-2.5 lg:py-2.5">
-                  <Icon className="h-4 w-4 shrink-0 text-[#a4d4c5]" aria-hidden="true" />
-                  {translateOr(labelKey, fallback)}
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-col items-start gap-2 lg:items-end">
-              <button
-                type="button"
-                onClick={() => navigate("/basic-course")}
-                className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 text-sm font-semibold text-[#1a3a3a] transition-colors duration-150 hover:bg-[#faf5e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                进入基础课
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <p className="mt-auto line-clamp-2 text-sm leading-relaxed text-white/85">
+                {translateOr(
+                  "home.modules.basicCourse.description",
+                  "研究型学习知识图谱工作台，联动光路沙盘、定量计算与课题孵化。",
+                )}
+              </p>
               {!isLoggedIn ? (
-                <span className="text-xs text-white/70">需登录后使用</span>
+                <p className="-mt-1 inline-flex items-center gap-1 text-xs font-medium text-white/75">
+                  <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+                  需登录后使用
+                </p>
               ) : null}
-            </div>
-          </section>
-        </div>
+            </section>
 
-        {/* ============ LEARNING DASHBOARD (logged-in, below basic course) ============ */}
+            <figure className="order-2 overflow-hidden rounded-2xl border border-clay-surface-strong bg-clay-surface-card p-1.5 sm:rounded-[1.25rem] lg:order-none lg:row-span-2 lg:row-start-1">
+              {/* On desktop the photo is positioned out of flow so its portrait ratio cannot stretch the module rows. */}
+              <div className="h-full overflow-hidden rounded-[0.9rem] lg:relative">
+                <SafeOpticsPhoto
+                  src={HERO_IMAGE.src}
+                  alt={HERO_IMAGE.alt}
+                  aspectClass="aspect-[2/1] sm:aspect-[5/2] lg:absolute lg:inset-0 lg:aspect-auto lg:h-full"
+                  imgClassName="object-[50%_56%]"
+                />
+              </div>
+            </figure>          </div>
+        </section>
+
+        {/* ============ LEARNING DASHBOARD (logged-in, below the module hero) ============ */}
         {isLoggedIn ? (
           <section
             data-testid="home-continue-dashboard"

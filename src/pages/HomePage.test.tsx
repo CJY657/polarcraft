@@ -276,7 +276,7 @@ describe('HomePage', () => {
     expect(screen.queryByText('平台热度')).toBeNull();
   });
 
-  it('shows the six modules beside real optics photos as the visitor hero', () => {
+  it('shows the six modules beside a real optics photo as the visitor hero', () => {
     render(<HomePage />);
 
     expect(screen.queryByTestId('home-continue-dashboard')).toBeNull();
@@ -284,21 +284,16 @@ describe('HomePage', () => {
     expect(within(showcase).getByRole('heading', { level: 1, name: '偏振光下的新世界' })).toBeTruthy();
     expect(within(showcase).getAllByTestId(/^home-module-/)).toHaveLength(6);
     expect(within(showcase).getByAltText('正交偏振下的钢化玻璃应力纹理')).toBeTruthy();
-    expect(within(showcase).getByAltText('冰洲石双折射成像')).toBeTruthy();
-    expect(within(showcase).getByAltText('旋光实验中的红绿激光')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '检偏镜透视' })).toBeNull();
   });
 
-  it('features the basic course in its own band below the module hero', () => {
+  it('places the basic course inside the module hero as the seventh module', () => {
     render(<HomePage />);
 
-    const band = screen.getByTestId('home-basic-course');
+    const showcase = screen.getByTestId('home-modules-showcase');
+    const band = within(showcase).getByTestId('home-basic-course');
     expect(within(band).getByRole('heading', { level: 2, name: /基础课/ })).toBeTruthy();
     expect(band.textContent).toContain('需登录后使用');
-    expect(
-      screen.getByTestId('home-modules-showcase').compareDocumentPosition(band) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
 
     fireEvent.click(within(band).getByRole('button', { name: /进入基础课/ }));
     expect(mockNavigate).toHaveBeenLastCalledWith('/basic-course');
