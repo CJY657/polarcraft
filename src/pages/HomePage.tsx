@@ -128,6 +128,10 @@ const HERO_IMAGE = {
   src: "/images/chromatic-polarization/钢化玻璃-正交偏振系统-正视图.jpg",
   alt: "正交偏振下的钢化玻璃应力纹理",
 };
+const SUPPORTING_IMAGE = {
+  src: "/images/calcite/双折射成像.jpg",
+  alt: "冰洲石双折射成像",
+};
 
 const TOPIC_NOTIFICATION_TYPES = new Set<NotificationType>([
   "project_invite",
@@ -636,54 +640,60 @@ export function HomePage() {
           </div>
 
           <div className="flex flex-col gap-3 sm:gap-4 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:grid lg:grid-rows-subgrid">
-            {/* ============ BASIC COURSE (seventh module, one row tall) ============ */}
-            <section
-              data-testid="home-basic-course"
-              aria-labelledby="home-basic-course-title"
-              className="order-1 flex min-h-[8.5rem] flex-col gap-3 rounded-2xl bg-[#1a3a3a] p-4 text-white sm:min-h-[10.5rem] sm:rounded-[1.25rem] sm:p-5 lg:order-none lg:row-start-3"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 sm:h-11 sm:w-11 sm:rounded-2xl">
-                    <GitFork className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p lang="en" className="truncate text-xs font-medium tracking-wide text-white/75">
-                      Basic Course
-                    </p>
-                    <h2
-                      id="home-basic-course-title"
-                      className="text-base font-bold leading-snug sm:text-xl"
-                      style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.015em" }}
-                    >
-                      {translateOr("home.modules.basicCourse.title", "基础课")}
-                    </h2>
-                  </div>
+            {/* ============ BASIC COURSE EXPLORE: a quiet light entry (not a seventh module card) beside the calcite photo ============ */}
+            <div className="order-1 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] sm:gap-4 lg:order-none lg:row-start-3">
+              <section
+                data-testid="home-basic-course"
+                aria-labelledby="home-basic-course-title"
+                className="flex min-h-[8.5rem] flex-col gap-3 rounded-2xl border border-[var(--paper-border)] bg-[var(--clay-surface-soft)] p-4 text-[var(--clay-ink)] sm:min-h-[10.5rem]"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <GitFork className="h-5 w-5 shrink-0 text-[var(--clay-muted)]" aria-hidden="true" />
+                  <h2
+                    id="home-basic-course-title"
+                    className="truncate text-base font-semibold leading-snug"
+                    style={{ fontFamily: "var(--font-ui-display)", letterSpacing: "-0.015em" }}
+                  >
+                    {translateOr("home.modules.basicCourse.title", "基础课探索")}
+                  </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => navigate("/basic-course")}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-white px-4 text-sm font-semibold text-[#1a3a3a] transition-colors duration-150 hover:bg-[#faf5e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  进入基础课
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
 
-              <p className="mt-auto line-clamp-2 text-sm leading-relaxed text-white/85">
-                {translateOr(
-                  "home.modules.basicCourse.description",
-                  "研究型学习知识图谱工作台，联动光路沙盘、定量计算与课题孵化。",
-                )}
-              </p>
-              {!isLoggedIn ? (
-                <p className="-mt-1 inline-flex items-center gap-1 text-xs font-medium text-white/75">
-                  <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
-                  需登录后使用
+                <p className="line-clamp-2 text-sm leading-relaxed text-[var(--clay-body)] lg:hidden">
+                  {translateOr(
+                    "home.modules.basicCourse.description",
+                    "研究型学习知识图谱工作台，联动光路沙盘、定量计算与课题孵化。",
+                  )}
                 </p>
-              ) : null}
-            </section>
 
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  {!isLoggedIn ? (
+                    <p className="inline-flex items-center gap-1 text-xs font-medium text-[var(--clay-muted)]">
+                      <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+                      需登录后使用
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => navigate("/basic-course")}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[var(--paper-border)] bg-[var(--clay-canvas)] px-4 text-sm font-medium text-[var(--clay-ink)] transition-colors duration-150 hover:bg-[var(--clay-surface-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--clay-ink)] motion-reduce:transition-none lg:w-full"
+                  >
+                    进入基础课探索
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </section>
+
+              <figure className="hidden overflow-hidden rounded-2xl border border-clay-surface-strong bg-clay-surface-card p-1.5 sm:block sm:rounded-[1.25rem]">
+                {/* Positioned out of flow so the photo fills whatever height the basic-course card sets for the row. */}
+                <div className="relative h-full overflow-hidden rounded-[0.9rem]">
+                  <SafeOpticsPhoto
+                    src={SUPPORTING_IMAGE.src}
+                    alt={SUPPORTING_IMAGE.alt}
+                    aspectClass="absolute inset-0 h-full"
+                  />
+                </div>
+              </figure>
+            </div>
             <figure className="order-2 overflow-hidden rounded-2xl border border-clay-surface-strong bg-clay-surface-card p-1.5 sm:rounded-[1.25rem] lg:order-none lg:row-span-2 lg:row-start-1">
               {/* On desktop the photo is positioned out of flow so its portrait ratio cannot stretch the module rows. */}
               <div className="h-full overflow-hidden rounded-[0.9rem] lg:relative">
@@ -694,7 +704,8 @@ export function HomePage() {
                   imgClassName="object-[50%_56%]"
                 />
               </div>
-            </figure>          </div>
+            </figure>
+          </div>
         </section>
 
         {/* ============ LEARNING DASHBOARD (logged-in, below the module hero) ============ */}

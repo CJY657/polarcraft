@@ -29,7 +29,7 @@ vi.mock('react-i18next', () => ({
         'home.hero.title': '偏振光下的新世界',
         'home.hero.subtitle': '聚焦偏振光学现象与实验探究',
         'home.hero.platformIntro': '让偏振光走进真实探索',
-        'home.modules.basicCourse.title': '基础课',
+        'home.modules.basicCourse.title': '基础课探索',
         'home.modules.basicCourse.description': '研究型学习知识图谱工作台，联动光路沙盘、定量计算与课题孵化',
         'home.modules.courses.title': '经典实验',
         'home.modules.courses.description': '围绕偏振光学经典实验开展观察与记录',
@@ -284,6 +284,7 @@ describe('HomePage', () => {
     expect(within(showcase).getByRole('heading', { level: 1, name: '偏振光下的新世界' })).toBeTruthy();
     expect(within(showcase).getAllByTestId(/^home-module-/)).toHaveLength(6);
     expect(within(showcase).getByAltText('正交偏振下的钢化玻璃应力纹理')).toBeTruthy();
+    expect(within(showcase).getByAltText('冰洲石双折射成像')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '检偏镜透视' })).toBeNull();
   });
 
