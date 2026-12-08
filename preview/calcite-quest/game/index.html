@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title">方解石工坊：寻光迷局</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="graybox.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="ga-kernel.js"></script>
+  <script defer src="rules.js"></script>
+  <script defer src="boot.js"></script>
+  <script defer src="i18n.js"></script>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main id="app">
+    <span hidden data-ga-copy="title" data-i18n="title">方解石工坊：寻光迷局</span>
+    <span hidden data-ga-goal data-i18n="ready.goal">用 WASD / 方向键或点击场地移动小人，靠近光学底座按 Q / E 旋转器件或按 F 切换晶体，点亮传感器升起体素石桥并步入通关光门。</span>
+
+    <div id="stage" data-ga-world data-ga-art-stage>
+      <canvas id="arena" tabindex="0" data-i18n-label="a11y.stage"></canvas>
+    </div>
+
+    <header class="top-bar">
+      <section class="paper-card mission-strip" aria-live="polite">
+        <div class="mission-head">
+          <span class="stage-pill tabular" id="stage-badge">第 1/4 关</span>
+          <div class="stage-dots" id="stage-dots" aria-hidden="true">
+            <span class="stage-dot active"></span>
+            <span class="stage-dot"></span>
+            <span class="stage-dot"></span>
+            <span class="stage-dot"></span>
+          </div>
+          <h1 class="mission-title" id="stage-title">第一关 · 马吕斯之门</h1>
+        </div>
+        <p class="mission-goal" id="stage-goal">正在载入光学工坊...</p>
+        <div class="formula-bar tabular" id="formula-bar">I = I₀ cos²(Δθ)</div>
+      </section>
+
+      <section class="paper-card meters-group">
+        <span class="meter-chip tabular" id="charge-meter" data-ga-hud="critical">光源蓄能 155/220</span>
+        <span class="meter-chip perf-chip tabular" id="perf-meter">-- DC · -- tri</span>
+        <button class="ga-button" id="camera-btn" type="button" aria-keyshortcuts="C">工坊俯视</button>
+        <button class="ga-button" id="eco-btn" type="button" aria-keyshortcuts="L">省电按需</button>
+        <button class="ga-button" id="sound-btn" type="button">音效</button>
+        <button class="ga-button" id="lang-btn" type="button" data-ga-locale-switch>EN</button>
+        <button class="ga-button" id="pause" type="button">暂停</button>
+        <button class="ga-button" id="restart-btn" type="button" data-ga-ui="restart">重来</button>
+      </section>
+    </header>
+
+    <div class="paper-card insight-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <section class="bottom-dock" data-i18n-label="a11y.controls">
+      <div class="paper-card dpad-card" role="group" aria-label="移动控制">
+        <button class="ga-button north" type="button" data-ga-action="move-north" aria-keyshortcuts="W ArrowUp">↑</button>
+        <button class="ga-button west"  type="button" data-ga-action="move-west"  aria-keyshortcuts="A ArrowLeft">←</button>
+        <button class="ga-button south" type="button" data-ga-action="move-south" aria-keyshortcuts="S ArrowDown">↓</button>
+        <button class="ga-button east"  type="button" data-ga-action="move-east"  aria-keyshortcuts="D ArrowRight">→</button>
+      </div>
+
+      <div class="paper-card inspector-card">
+        <div class="inspector-row">
+          <p class="pedestal-label" id="pedestal-label" role="status" data-ga-feedback>走向黄铜底座进行交互</p>
+          <div class="device-actions">
+            <button class="ga-button ga-button-brass" id="btn-ccw" type="button" data-ga-action="rotate-ccw" aria-keyshortcuts="Q">↺ -15°</button>
+            <button class="ga-button ga-button-brass" id="btn-cw" type="button" data-ga-action="rotate-cw" aria-keyshortcuts="E">↻ +15°</button>
+            <button class="ga-button ga-button-primary" id="btn-interact" type="button" data-ga-action="interact" aria-keyshortcuts="F Space" hidden>推入冰洲石 (F)</button>
+            <button class="ga-button" id="btn-wait" type="button" data-ga-action="wait" aria-keyshortcuts="X" hidden>观察</button>
+          </div>
+        </div>
+        <div class="pol-legend" aria-label="偏振态物理色标">
+          <span class="pol-swatch"><i class="pol-dot" style="background:#fff6dc"></i><span data-i18n="legend.unpolarized">自然光</span></span>
+          <span class="pol-swatch"><i class="pol-dot" style="background:#ff4444"></i>0°</span>
+          <span class="pol-swatch"><i class="pol-dot" style="background:#ffaa00"></i>45°</span>
+          <span class="pol-swatch"><i class="pol-dot" style="background:#44ff44"></i>90°</span>
+          <span class="pol-swatch"><i class="pol-dot" style="background:#4444ff"></i>135°</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="overlay-backdrop" id="ready-overlay" data-ga-run-ready>
+      <div class="modal-card">
+        <p class="modal-kicker">PolariScope × Game-Anything · 3D 偏振挑战</p>
+        <h2 data-i18n="title">方解石工坊：寻光迷局</h2>
+        <p data-ga-goal data-i18n="ready.goal">用 WASD / 方向键或点击场地移动小人，靠近光学底座按 Q / E 旋转器件或按 F 切换晶体，点亮传感器升起体素石桥并步入通关光门。</p>
+        <div class="modal-keys" id="rules" data-i18n="ready.keys">WASD 移动 · Q/E 旋转 ±15° · F 切换器件 · C 切换视角 · 拖拽画面环绕观察</div>
+        <div class="modal-actions">
+          <button class="ga-button ga-button-primary" type="button" data-ga-ui="start" data-i18n="ready.start">进入光学工坊</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay-backdrop" id="menu" hidden>
+      <div class="modal-card">
+        <p class="modal-kicker">PolariScope · 光学实验台</p>
+        <h2>已暂停</h2>
+        <p id="pause-desc" data-i18n="modal.pauseDesc">当前光路进度已保留，按 Esc 或点击继续回到工坊。</p>
+        <div class="modal-actions">
+          <button class="ga-button ga-button-primary" type="button" data-ga-ui="resume">继续</button>
+          <button class="ga-button" type="button" data-ga-ui="reset">重来</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay-backdrop" id="end-overlay" hidden>
+      <div class="modal-card">
+        <p class="modal-kicker" id="end-kicker" data-i18n="modal.endKicker">光学实验结案报告</p>
+        <h2 id="end-title">通关完成</h2>
+        <p id="end-body" data-ga-cause></p>
+        <div class="modal-keys tabular" id="end-stats"></div>
+        <div class="modal-actions">
+          <button class="ga-button ga-button-primary" id="end-replay" type="button">再来一局</button>
+          <button class="ga-button ga-button-brass" id="end-new-seed" type="button">挑战新随机题目</button>
+          <button class="ga-button" id="end-reset" type="button" hidden>返回开始</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

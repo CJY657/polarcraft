@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "sessionMinutes": 4,
+  "beats": [
+    {
+      "id": "malus-gate",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": ["K1"],
+      "newConcepts": ["3D Explorer Movement", "Malus's Law Analyzer Alignment"],
+      "goal": "Walk to Analyzer P2 and align its transmission axis with Polarizer P1 so transmitted intensity exceeds 93% and lifts the bridge."
+    },
+    {
+      "id": "calcite-split",
+      "kind": "practise",
+      "intendedDifficulty": 2,
+      "rules": ["K2"],
+      "newConcepts": ["Crown Glass vs Calcite Swap", "Principal Section e-Ray Orbit"],
+      "goal": "Replace ordinary glass with birefringent calcite and rotate the crystal so the orbiting e-ray lands on the displaced sensor while the o-ray holds center."
+    },
+    {
+      "id": "selective-erase",
+      "kind": "practise",
+      "intendedDifficulty": 3,
+      "rules": ["K3"],
+      "newConcepts": ["Orthogonal o/e Extinction", "Selective Shadow Erasure"],
+      "goal": "Rotate the downstream analyzer to transmit the e-ray to the power sensor while completely extinguishing the orthogonal o-ray alarm beam."
+    },
+    {
+      "id": "optic-axis-vault",
+      "kind": "test",
+      "intendedDifficulty": 5,
+      "rules": ["K4"],
+      "newConcepts": ["Crossed Brewster Glare Filter", "Optic-Axis Beam Unification"],
+      "goal": "Extinguish reflected glare with a crossed polarizer and align the calcite optic axis parallel to the laser so o and e rays merge into one unified beam."
+    }
+  ]
+}

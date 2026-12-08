@@ -1,0 +1,132 @@
+{
+  "id": "calcite-quest",
+  "title": "方解石工坊：寻光迷局",
+  "subtitle": "操控体素探勘员走进三维光学暗箱，用偏振片与冰洲石解开四重光路机关",
+  "domain": "Physical Optics: Polarization, Malus's Law, and Uniaxial Birefringence in Calcite",
+  "knowledgeGoal": "Use polarizer transmission axes, uniaxial calcite o/e ray splitting, orthogonal extinction, and optic-axis alignment to route and filter polarized light beams.",
+  "genre": {
+    "zh-CN": "3D 体素光学解谜闯关",
+    "en": "3D Voxel Optics Puzzle Adventure"
+  },
+  "entry": "game/index.html",
+  "version": "0.1.0",
+  "minutes": 4,
+  "platforms": ["desktop", "phone"],
+  "orientation": "any",
+  "i18n": {
+    "locales": ["zh-CN", "en"],
+    "default": "zh-CN",
+    "dir": "game/i18n"
+  },
+  "ux": {
+    "consequences": "preview",
+    "numericMeters": true,
+    "turnLimits": false,
+    "loss": "meter"
+  },
+  "world": {
+    "layout": "spatial"
+  },
+  "life": {
+    "cast": "solo",
+    "dialogue": "none",
+    "depth": "spatial"
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "required": [
+        "stage",
+        "x",
+        "z",
+        "yaw",
+        "turn",
+        "charge",
+        "maxCharge",
+        "solved",
+        "nearPedestal",
+        "onPortal",
+        "p1Angle",
+        "p2Angle",
+        "medium",
+        "crystalAzimuth",
+        "targetAzimuth",
+        "calciteAxis",
+        "analyzerAngle",
+        "glareAngle",
+        "shieldAngle",
+        "beamAxisAngle",
+        "opticAxisAngle",
+        "primaryPower",
+        "secondaryPower",
+        "alarmPower"
+      ],
+      "properties": {
+        "stage": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "x": { "type": "integer", "minimum": -4, "maximum": 4 },
+        "z": { "type": "integer", "minimum": -4, "maximum": 3 },
+        "yaw": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "turn": { "type": "integer", "minimum": 0 },
+        "charge": { "type": "integer", "minimum": 0 },
+        "maxCharge": { "type": "integer", "minimum": 1 },
+        "solved": { "type": "boolean" },
+        "nearPedestal": { "type": "integer", "minimum": -1, "maximum": 2 },
+        "onPortal": { "type": "boolean" },
+        "p1Angle": { "type": "integer", "minimum": 0, "maximum": 179 },
+        "p2Angle": { "type": "integer", "minimum": 0, "maximum": 179 },
+        "medium": { "enum": ["glass", "calcite"] },
+        "crystalAzimuth": { "type": "integer", "minimum": 0, "maximum": 359 },
+        "targetAzimuth": { "type": "integer", "minimum": 0, "maximum": 359 },
+        "calciteAxis": { "type": "integer", "minimum": 0, "maximum": 179 },
+        "analyzerAngle": { "type": "integer", "minimum": 0, "maximum": 179 },
+        "glareAngle": { "type": "integer", "minimum": 0, "maximum": 179 },
+        "shieldAngle": { "type": "integer", "minimum": 0, "maximum": 179 },
+        "beamAxisAngle": { "type": "integer", "minimum": 0, "maximum": 179 },
+        "opticAxisAngle": { "type": "integer", "minimum": 0, "maximum": 179 },
+        "primaryPower": { "type": "number", "minimum": 0, "maximum": 1 },
+        "secondaryPower": { "type": "number", "minimum": 0, "maximum": 1 },
+        "alarmPower": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "actionSpace": {
+      "move-north": {},
+      "move-south": {},
+      "move-west": {},
+      "move-east": {},
+      "rotate-ccw": {},
+      "rotate-cw": {},
+      "interact": {},
+      "wait": {}
+    },
+    "tasks": {
+      "splits": {
+        "train": { "from": 100000, "to": 199999 },
+        "heldout": { "from": 400000, "to": 499999 }
+      },
+      "difficulties": [1, 2, 3],
+      "defaultDifficulty": 2
+    },
+    "capabilities": [
+      {
+        "id": "polarized-optics-spatial-calibration",
+        "description": "Navigate a 3D optical bench workshop, select birefringent media, and tune polarizer and crystal optic-axis angles across four seeded chambers.",
+        "eval": {
+          "split": "heldout",
+          "difficulties": [1, 2, 3],
+          "metrics": ["success", "score", "charge", "steps"]
+        },
+        "leakCheck": "Each seed randomizes polarizer transmission axes, e-ray orbital target azimuth, calcite principal plane, Brewster glare angle, and initial crystal optic-axis offset."
+      }
+    ]
+  },
+  "look": {
+    "stylisation": "warm paper-and-oak voxel workshop framing a recessed dark optical bench",
+    "palette": "warm cream #fffaf0, brass #c88a2b, carbon ink #0a0a0a, optical slate #141819",
+    "camera": "diorama cutaway, isometric voxel overview, and third-person explorer follow",
+    "conceit": "a tactile 3D optics studio where rotating brass mounts visibly splits, extinguishes, and fuses polarized light beams"
+  }
+}

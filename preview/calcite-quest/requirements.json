@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "https://github.com/HKUDS/Game-Anything 使用这个GitHub仓库 帮我为网站中的偏振挑战中的内容做一个交互式游戏 比如玩家操作一个小人然后3d交互 举个例子\"偏振片转到xxx角度即可通关\" 就像我的世界那样的 这个只是例子而不是一定要做这个内容进去。然后保证资源不会占用特别多\n或者其他你认为更好的形式也可以 不一定非要我说的\n弄好了先不集成 在本地给我看一下再弄进去",
+  "ruleSources": [
+    {
+      "id": "hecht-optics",
+      "publisher": "Addison-Wesley (Eugene Hecht, Optics, 5th Edition)",
+      "version": "5e",
+      "url": "https://openstax.org/books/university-physics-volume-3/pages/1-7-polarization",
+      "summary": "Malus's law I = I0 cos^2(dTheta), polarization by reflection, and uniaxial birefringence o/e orthogonal polarization in calcite.",
+      "scope": "public"
+    },
+    {
+      "id": "born-wolf",
+      "publisher": "Cambridge University Press (Born & Wolf, Principles of Optics)",
+      "version": "7e",
+      "url": "https://en.wikipedia.org/wiki/Birefringence",
+      "summary": "Uniaxial refractive index ellipsoid n_eff(psi) and disappearance of birefringence along the crystal optic axis.",
+      "scope": "public"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Player moves an explorer character in a 3D coordinate space to approach optical pedestals and portals.",
+      "source": "user",
+      "quote": "玩家操作一个小人然后3d交互",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": ["move-east", "move-north"],
+        "expect": "s.x === -1 && s.z === 1 && st === 'playing'"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "Chamber 1 obeys Malus's law I = cos^2(p2 - p1) and unlocks the voxel bridge when P2 aligns with P1.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": ["move-east", "move-north"],
+        "expect": "s.nearPedestal === 0 && typeof s.primaryPower === 'number'"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Lightweight procedural voxel and instanced geometry keeps asset footprint minimal without heavy external 3D models.",
+      "source": "user",
+      "quote": "保证资源不会占用特别多",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": ["wait"],
+        "expect": "s.turn === 1 && s.charge < s.maxCharge"
+      }
+    }
+  ]
+}

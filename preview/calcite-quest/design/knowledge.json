@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "goal": "Diagnose polarization states and uniaxial crystal orientations in a 3D optical bench to transmit target beams, split o/e rays, extinguish unwanted orthogonal components, and align propagation along the optic axis.",
+  "player": "High-school or undergraduate physics learners exploring polarization and calcite birefringence in PolariScope.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "Linearly polarized light of angle theta_1 passing through an analyzer at angle theta_2 transmits relative intensity I = cos^2(theta_2 - theta_1) (Malus's Law), reaching maximum transmission at parallel alignment and zero at 90 degrees.",
+      "kind": "skill",
+      "boundary": "exact",
+      "boundaryNote": "Ideal linear polarizers without absorption loss; angles wrap modulo 180 degrees.",
+      "misconception": "Rotating a second polarizer to 90 degrees or arbitrary angles still lets plenty of light pass, or any polarizer boosts beam intensity regardless of alignment.",
+      "misconceptionSource": "Common introductory optics misconception on polarizer filtering.",
+      "sourceId": "hecht-optics",
+      "section": "Chapter 8, Section 8.2 (Malus's Law)",
+      "dependsOn": [],
+      "mechanic": "In Chamber 1, rotating Analyzer P2 toward P1 raises beam transmission by cos^2(dTheta) and lifts the voxel bridge at >=93%, whereas rotating into orthogonal extinction (<8%) kills the beam and drains lamp charge."
+    },
+    {
+      "id": "K2",
+      "statement": "An isotropic medium such as crown glass refracts an unpolarized beam without splitting it, whereas uniaxial birefringent calcite splits it into a stationary ordinary ray (o-ray) and a laterally displaced extraordinary ray (e-ray) that orbits with the crystal's principal section.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Models normal-incidence walk-off displacement direction rotating 360 degrees with the crystal's principal section around the beam axis.",
+      "misconception": "Any thick transparent block such as ordinary glass produces double images, or rotating calcite leaves both refracted spots stationary.",
+      "misconceptionSource": "PolariScope Calcite Case R0-R1 baseline vs birefringence hypotheses.",
+      "sourceId": "hecht-optics",
+      "section": "Chapter 8, Section 8.4 (Birefringence and Calcite Principal Section)",
+      "dependsOn": ["K1"],
+      "mechanic": "In Chamber 2, keeping or switching back to ordinary glass leaves the displaced e-sensor at 0%; mounting calcite splits the beam 50/50 and rotating the crystal steers the orbiting e-ray onto the target e-sensor."
+    },
+    {
+      "id": "K3",
+      "statement": "The o-ray and e-ray emerging from calcite are linearly polarized orthogonally to each other (o perpendicular to principal section, e parallel); an analyzer aligned with e transmits 100% of e while completely extinguishing o (cos^2 90 deg = 0).",
+      "kind": "skill",
+      "boundary": "exact",
+      "boundaryNote": "Orthogonal linear polarizations obey T_e = cos^2(theta_A - theta_e) and T_o = sin^2(theta_A - theta_e) with T_e + T_o = 1.",
+      "misconception": "Both images from calcite have the same polarization so a polarizer dims both equally, or aligning with the o-ray disarms an o-ray alarm.",
+      "misconceptionSource": "PolariScope Calcite Case R3 and R6 (Selective Image Erasure).",
+      "sourceId": "hecht-optics",
+      "section": "Chapter 8, Section 8.4.1 (Orthogonal Polarization of o and e Waves)",
+      "dependsOn": ["K1", "K2"],
+      "mechanic": "In Chamber 3, aligning the analyzer with theta_e powers the pass sensor (>=92%) while erasing the alarm o-beam (<=8%); aligning with theta_o blasts the alarm at >90% and penalizes lamp charge."
+    },
+    {
+      "id": "K4",
+      "statement": "Reflected dielectric glare is strongly polarized and requires a crossed (90-degree) polarizer to extinguish, whereas inside uniaxial calcite a wave propagating parallel to the optic axis experiences n_eff(0) = n_o with zero walk-off so double refraction vanishes.",
+      "kind": "skill",
+      "boundary": "simplified",
+      "boundaryNote": "Uses exact uniaxial index ellipsoid relation n_eff(psi) = 1 / sqrt(sin^2(psi)/n_e^2 + cos^2(psi)/n_o^2) with n_o=1.6584, n_e=1.4864.",
+      "misconception": "Aligning a glare filter parallel to glare polarization blocks glare, or calcite splits light equally even when light travels along its optic axis.",
+      "misconceptionSource": "PolariScope Calcite Case R7-Boss & CalciteSim optic-axis preset.",
+      "sourceId": "born-wolf",
+      "section": "Chapter 15, Section 15.3 (Uniaxial Crystals & Optic Axis)",
+      "dependsOn": ["K1", "K2", "K3"],
+      "mechanic": "In Chamber 4, setting the glare shield perpendicular to glare polarization extinguishes glare AND aligning the crystal's optic axis parallel to the beam merges o/e rays into one 100% unified beam."
+    }
+  ]
+}
