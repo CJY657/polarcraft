@@ -114,16 +114,27 @@ export class MindMapEngine {
     this.svg.addEventListener("mousedown", (e) => {
       if (e.target.closest("[data-mm-interactive='1']")) return;
       this.isPanning = true;
+      this._panOrigin = { x: e.clientX, y: e.clientY };
+      this._panMoved = false;
       this.panStart = { x: e.clientX - this.tx, y: e.clientY - this.ty };
     });
     this._onWinMove = (e) => {
       if (!this.isPanning) return;
+      if (this._panOrigin && Math.hypot(e.clientX - this._panOrigin.x, e.clientY - this._panOrigin.y) > 5) {
+        this._panMoved = true;
+      }
       this.tx = e.clientX - this.panStart.x;
       this.ty = e.clientY - this.panStart.y;
       this._applyTransform();
     };
     this._onWinUp = () => {
+      if (this.isPanning && !this._panMoved && (this.selectedNodeId || this.projectedQuestion)) {
+        if (this.options.onClearHighlight) {
+          this.options.onClearHighlight();
+        }
+      }
       this.isPanning = false;
+      this._panMoved = false;
     };
     window.addEventListener("mousemove", this._onWinMove);
     window.addEventListener("mouseup", this._onWinUp);
@@ -734,7 +745,7 @@ const CLUSTER_SECTORS = Object.fromEntries(
   OBSIDIAN_GROUP_DEFS.map((g) => [g.key, g])
 );
 
-function resolveClusterKey(item, kind) {
+export function resolveClusterKey(item, kind) {
   if (kind === "question") {
     if (item.id === "I1" || item.id === "I2" || item.id === "I3") return "calcite_optics";
     if (item.id === "I4" || item.id === "I5" || item.id === "I6") return "luminescence";
@@ -794,6 +805,7 @@ export class ObsidianGalaxyEngine {
     this.localFocusOnly = false;
     this.colorByGroup = true;
     this.activeGroupFilter = null;
+    this.activeSubgroupNodeIds = null;
     this.showArrows = false;
     this.textFadeThreshold = 0;
     this.nodeSizeScale = 1.0;
@@ -1041,6 +1053,14 @@ export class ObsidianGalaxyEngine {
     if (cfg.localFocusOnly != null) this.localFocusOnly = cfg.localFocusOnly;
     if (cfg.colorByGroup != null) this.colorByGroup = cfg.colorByGroup;
     if (cfg.activeGroupFilter !== undefined) this.activeGroupFilter = cfg.activeGroupFilter;
+    if (cfg.activeSubgroupNodeIds !== undefined) {
+      this.activeSubgroupNodeIds =
+        cfg.activeSubgroupNodeIds instanceof Set
+          ? cfg.activeSubgroupNodeIds
+          : Array.isArray(cfg.activeSubgroupNodeIds)
+          ? new Set(cfg.activeSubgroupNodeIds)
+          : null;
+    }
     if (cfg.showArrows != null) this.showArrows = cfg.showArrows;
     if (cfg.textFadeThreshold != null) this.textFadeThreshold = cfg.textFadeThreshold;
     if (cfg.nodeSizeScale != null) this.nodeSizeScale = cfg.nodeSizeScale;
@@ -1172,6 +1192,31 @@ export class ObsidianGalaxyEngine {
     this._animateCameraTo(nextTx, nextTy, nextScale, 260);
   }
 
+  focusNodeSet(nodeIds) {
+    const idSet = nodeIds instanceof Set ? nodeIds : new Set(nodeIds || []);
+    if (idSet.size === 0) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let matched = 0;
+    for (const n of this.nodes) {
+      if (!idSet.has(n.id)) continue;
+      if (!this._isNodeShown(n, null)) continue;
+      minX = Math.min(minX, n.x - 48);
+      maxX = Math.max(maxX, n.x + 48);
+      minY = Math.min(minY, n.y - 36);
+      maxY = Math.max(maxY, n.y + 42);
+      matched++;
+    }
+    if (matched === 0 || !isFinite(minX)) return;
+    const bw = Math.max(220, maxX - minX);
+    const bh = Math.max(180, maxY - minY);
+    const sx = (this.width - 110) / bw;
+    const sy = (this.height - 120) / bh;
+    const nextScale = Math.max(0.68, Math.min(1.38, Math.min(sx, sy)));
+    const nextTx = this.width / 2 - ((minX + maxX) / 2) * nextScale;
+    const nextTy = this.height / 2 - ((minY + maxY) / 2) * nextScale;
+    this._animateCameraTo(nextTx, nextTy, nextScale, 280);
+  }
+
   zoomBy(factor) {
     const cx = this.width / 2;
     const cy = this.height / 2;
@@ -1247,6 +1292,8 @@ export class ObsidianGalaxyEngine {
         return;
       }
       this.isPanning = true;
+      this._panOrigin = { x: e.clientX, y: e.clientY };
+      this._panMoved = false;
       this.panStart = { x: e.clientX - this.tx, y: e.clientY - this.ty };
     });
 
@@ -1281,6 +1328,9 @@ export class ObsidianGalaxyEngine {
         return;
       }
       if (this.isPanning) {
+        if (this._panOrigin && Math.hypot(e.clientX - this._panOrigin.x, e.clientY - this._panOrigin.y) > 5) {
+          this._panMoved = true;
+        }
         this.tx = e.clientX - this.panStart.x;
         this.ty = e.clientY - this.panStart.y;
         this.tooltip.style.display = "none";
@@ -1305,6 +1355,7 @@ export class ObsidianGalaxyEngine {
           const summary = this._getNodeSummary(hit);
           const leftPos = Math.max(12, Math.min(rect.width - 284, sx + 16));
           const topPos = Math.max(58, Math.min(rect.height - 134, sy - 14));
+          const isAlreadySelected = hit.id === this.selectedId;
           this.tooltip.style.display = "block";
           this.tooltip.style.left = `${leftPos}px`;
           this.tooltip.style.top = `${topPos}px`;
@@ -1318,7 +1369,7 @@ export class ObsidianGalaxyEngine {
             </div>
             <div class="wb-graph-tooltip-title">${escapeHtml(titleText)}</div>
             ${summary ? `<div class="wb-graph-tooltip-sub">${escapeHtml(summary)}</div>` : ""}
-            <div class="wb-graph-tooltip-hint">单击查看右侧详情 · 拖拽可拉动关联网络</div>
+            <div class="wb-graph-tooltip-hint">${isAlreadySelected ? "再次单击或点空白处取消高亮" : "单击查看详情 · 点击空白处取消高亮"}</div>
           `;
         } else {
           this.tooltip.style.display = "none";
@@ -1331,11 +1382,27 @@ export class ObsidianGalaxyEngine {
 
     this._onWinUp = () => {
       if (this.draggingNode && !this._dragMoved) {
-        this.selectedId = this.draggingNode.id;
-        if (this.options.onSelectEntity) this.options.onSelectEntity(this.draggingNode);
+        const clicked = this.draggingNode;
+        if (clicked.id === this.selectedId && this.options.onClearHighlight) {
+          this.selectedId = null;
+          this.options.onClearHighlight();
+        } else {
+          this.selectedId = clicked.id;
+          if (this.options.onSelectEntity) this.options.onSelectEntity(clicked);
+        }
+      } else if (this.isPanning && !this._panMoved) {
+        const hasHighlight = Boolean(
+          this.selectedId ||
+            this.activeGroupFilter ||
+            (this.activeSubgroupNodeIds && this.activeSubgroupNodeIds.size > 0)
+        );
+        if (hasHighlight && this.options.onClearHighlight) {
+          this.options.onClearHighlight();
+        }
       }
       this.draggingNode = null;
       this.isPanning = false;
+      this._panMoved = false;
     };
 
     window.addEventListener("mousemove", this._onWinMove);
@@ -1516,15 +1583,22 @@ export class ObsidianGalaxyEngine {
     for (const z of zones) {
       const { sec, cx, cy, rx, ry } = z;
       const zoneDimmed = Boolean(this.activeGroupFilter && this.activeGroupFilter !== sec.key);
+      const zoneFocused = Boolean(this.activeGroupFilter && this.activeGroupFilter === sec.key);
       ctx.save();
-      if (zoneDimmed) ctx.globalAlpha = 0.2;
+      if (zoneDimmed) ctx.globalAlpha = 0.26;
       ctx.beginPath();
       ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fillStyle = isDark ? sec.tintDark : sec.tintLight;
       ctx.fill();
-      ctx.strokeStyle = isDark ? sec.strokeDark : sec.strokeLight;
-      ctx.setLineDash([4, 5]);
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = zoneFocused
+        ? isDark
+          ? sec.colorDark
+          : sec.colorLight
+        : isDark
+        ? sec.strokeDark
+        : sec.strokeLight;
+      ctx.setLineDash(zoneFocused ? [] : [4, 5]);
+      ctx.lineWidth = zoneFocused ? 1.5 : 1;
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
@@ -1538,7 +1612,7 @@ export class ObsidianGalaxyEngine {
       const titleText = sec.zoneTitle || sec.title;
 
       ctx.save();
-      if (zoneDimmed) ctx.globalAlpha = 0.25;
+      if (zoneDimmed) ctx.globalAlpha = 0.48;
       ctx.font = "600 11.5px Inter, 'PingFang SC', sans-serif";
       const tw = ctx.measureText(titleText).width;
       const px = 10;
@@ -1612,6 +1686,11 @@ export class ObsidianGalaxyEngine {
       this._drawDomainZones(ctx, isDark, bloomLimit);
     }
 
+    const hasSubgroupFilter = Boolean(this.activeSubgroupNodeIds && this.activeSubgroupNodeIds.size > 0);
+    const isHighlightState = Boolean(
+      focusId || this.activeGroupFilter || hasSubgroupFilter || this.searchQuery
+    );
+
     // 1. Draw Ultra-Fine Straight Obsidian Edges (resting pass, then highlighted pass)
     const bgEdges = [];
     const fgEdges = [];
@@ -1626,23 +1705,44 @@ export class ObsidianGalaxyEngine {
         if (si > bloomLimit || ti > bloomLimit) continue;
       }
       const isDirectTouch = Boolean(focusId && (ed.source === focusId || ed.target === focusId));
-      if (isDirectTouch) fgEdges.push({ ed, s, t });
-      else bgEdges.push({ ed, s, t });
+      const isSubgroupTouch = Boolean(
+        !focusId &&
+          hasSubgroupFilter &&
+          (this.activeSubgroupNodeIds.has(s.id) || this.activeSubgroupNodeIds.has(t.id))
+      );
+      const isGroupTouch = Boolean(
+        !focusId &&
+          !hasSubgroupFilter &&
+          this.activeGroupFilter &&
+          s.clusterKey === this.activeGroupFilter &&
+          t.clusterKey === this.activeGroupFilter
+      );
+      if (isDirectTouch || isSubgroupTouch || isGroupTouch) {
+        fgEdges.push({ ed, s, t, isDirectTouch, isSubgroupTouch, isGroupTouch });
+      } else {
+        bgEdges.push({ ed, s, t, isDirectTouch: false, isSubgroupTouch: false, isGroupTouch: false });
+      }
     }
 
-    const drawObsidianEdge = ({ ed, s, t }, isDirectTouch) => {
-      const groupDimmed =
-        this.activeGroupFilter &&
-        s.clusterKey !== this.activeGroupFilter &&
-        t.clusterKey !== this.activeGroupFilter;
-
+    const drawObsidianEdge = ({ s, t, isDirectTouch, isSubgroupTouch, isGroupTouch }) => {
       let strokeStyle;
       let width;
       if (isDirectTouch) {
-        strokeStyle = `rgba(${accentRgb}, ${isDark ? 0.8 : 0.72})`;
+        strokeStyle = `rgba(${accentRgb}, ${isDark ? 0.82 : 0.74})`;
         width = 1.45 * this.linkThickness;
-      } else if (focusId || groupDimmed) {
-        strokeStyle = isDark ? "rgba(255, 255, 255, 0.045)" : "rgba(0, 0, 0, 0.045)";
+      } else if (isSubgroupTouch) {
+        const bothIn = this.activeSubgroupNodeIds.has(s.id) && this.activeSubgroupNodeIds.has(t.id);
+        strokeStyle = bothIn
+          ? `rgba(${accentRgb}, ${isDark ? 0.72 : 0.62})`
+          : isDark
+          ? "rgba(255, 255, 255, 0.22)"
+          : "rgba(17, 17, 17, 0.2)";
+        width = (bothIn ? 1.35 : 0.95) * this.linkThickness;
+      } else if (isGroupTouch) {
+        strokeStyle = isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(17, 17, 17, 0.24)";
+        width = 1.05 * this.linkThickness;
+      } else if (isHighlightState) {
+        strokeStyle = isDark ? "rgba(255, 255, 255, 0.055)" : "rgba(0, 0, 0, 0.055)";
         width = 0.75 * this.linkThickness;
       } else {
         strokeStyle = isDark ? "rgba(255, 255, 255, 0.13)" : "rgba(0, 0, 0, 0.12)";
@@ -1680,12 +1780,13 @@ export class ObsidianGalaxyEngine {
       }
     };
 
-    for (const item of bgEdges) drawObsidianEdge(item, false);
-    for (const item of fgEdges) drawObsidianEdge(item, true);
+    for (const item of bgEdges) drawObsidianEdge(item);
+    for (const item of fgEdges) drawObsidianEdge(item);
 
     // 2. Draw Pure Minimal Obsidian Circular Nodes
     const isBeginner = this.audience === "beginner";
-    const labelQueue = [];
+    const bgLabelQueue = [];
+    const fgLabelQueue = [];
 
     for (const n of this.nodes) {
       if (!this._isNodeShown(n, visibleSet)) continue;
@@ -1703,39 +1804,53 @@ export class ObsidianGalaxyEngine {
         n.label.toLowerCase().includes(this.searchQuery) ||
         n.fullTitle.toLowerCase().includes(this.searchQuery);
       const matchesGroup = !this.activeGroupFilter || n.clusterKey === this.activeGroupFilter;
+      const matchesSubgroup = !hasSubgroupFilter || this.activeSubgroupNodeIds.has(n.id);
 
       const isSelected = n.id === this.selectedId;
       const isHovered = this.hoveredNode === n;
       const isMastered = this.masteredSet && this.masteredSet.has(n.id);
       const isSprout = n.kind === "sprout" || n.kind === "custom-sprout";
+      const isFocusedPrimary = isHovered || isSelected;
+
+      let isHighlighted = true;
+      if (this.searchQuery) {
+        isHighlighted = matchesSearch;
+      } else if (focusId) {
+        isHighlighted = inNeighbor;
+      } else if (hasSubgroupFilter) {
+        isHighlighted = matchesSubgroup;
+      } else if (this.activeGroupFilter) {
+        isHighlighted = matchesGroup;
+      }
 
       let nodeAlpha = 1.0;
-      if (this.searchQuery && !matchesSearch) {
-        nodeAlpha = 0.14;
-      } else if (!matchesGroup && !isSelected && !isHovered) {
-        nodeAlpha = 0.14;
-      } else if (focusId && !inNeighbor) {
-        nodeAlpha = 0.18;
-      } else if (isSteppingStone && !isSelected && !isHovered) {
-        nodeAlpha = 0.5;
+      if (isHighlightState && !isHighlighted && !isFocusedPrimary) {
+        nodeAlpha = 0.28;
+      } else if (isSteppingStone && !isFocusedPrimary && !isHighlightState) {
+        nodeAlpha = 0.52;
       }
 
       const drawRadius = this._getNodeRadius(n);
-      const isFocusedPrimary = isHovered || isSelected;
+      const baseColor = this._getNodeColor(n, isDark);
       const fillColor = isFocusedPrimary
         ? accentHex
         : this.searchQuery && matchesSearch
         ? accentHex
-        : this._getNodeColor(n, isDark);
+        : baseColor;
 
       ctx.save();
       ctx.globalAlpha = nodeAlpha;
 
-      // Subtle Obsidian violet halo on hover / active selection
+      // Subtle halo on primary focused node or active directory subgroup node
       if (isFocusedPrimary) {
         ctx.beginPath();
-        ctx.arc(n.x, n.y, drawRadius + 4.5, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${accentRgb}, ${isDark ? 0.24 : 0.18})`;
+        ctx.arc(n.x, n.y, drawRadius + 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${accentRgb}, ${isDark ? 0.26 : 0.18})`;
+        ctx.fill();
+      } else if (hasSubgroupFilter && matchesSubgroup && !focusId) {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, drawRadius + 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(17, 17, 17, 0.08)";
         ctx.fill();
       }
 
@@ -1764,64 +1879,79 @@ export class ObsidianGalaxyEngine {
 
       ctx.restore();
 
-      // Compute Obsidian Zoom-Responsive Text Fade Threshold
-      // Lower textFadeThreshold => show labels at lower zoom; higher => require deeper zoom
-      const isAlwaysLabeled =
+      // Label visibility:
+      // 1. Highlighted / focused nodes are rendered crisp on top (0.94 - 1.0)
+      // 2. When any part is highlighted, OTHER nodes STILL keep their names softly visible
+      //    (0.44 - 0.56) so spatial orientation across the whole knowledge graph is never lost!
+      const isPriorityLabel =
         isFocusedPrimary ||
-        (this.hoveredNode && neighborhood && neighborhood.has(n.id)) ||
-        (this.selectedId && neighborhood && neighborhood.has(n.id)) ||
-        (this.searchQuery && matchesSearch);
+        (isHighlightState && isHighlighted);
+
+      const degreeBoost = Math.min(0.45, Math.sqrt(n.degree || 1) * 0.11) + (n.kind === "question" ? 0.22 : 0);
+      const effectiveZoom = this.scale + degreeBoost - this.textFadeThreshold * 0.35;
+      const baseFade = Math.max(0, Math.min(1, (effectiveZoom - 0.52) / 0.42));
 
       let labelAlpha = 0;
-      if (isAlwaysLabeled) {
-        labelAlpha = isFocusedPrimary ? 1.0 : 0.92;
-      } else if (nodeAlpha > 0.25) {
-        const degreeBoost = Math.min(0.45, Math.sqrt(n.degree || 1) * 0.11) + (n.kind === "question" ? 0.22 : 0);
-        const effectiveZoom = this.scale + degreeBoost - this.textFadeThreshold * 0.35;
-        const fade = Math.max(0, Math.min(1, (effectiveZoom - 0.58) / 0.42));
-        labelAlpha = fade * nodeAlpha * 0.86;
+      if (isPriorityLabel) {
+        labelAlpha = isFocusedPrimary ? 1.0 : 0.95;
+      } else if (isHighlightState) {
+        // Non-highlighted nodes remain clearly labeled in muted ink so user always sees context
+        const contextFloor = this.textFadeThreshold <= 0.6 ? (n.kind === "question" ? 0.54 : 0.44) : 0.24;
+        labelAlpha = Math.max(contextFloor, baseFade * 0.58);
+      } else {
+        labelAlpha = Math.max(this.textFadeThreshold <= 0.2 ? 0.52 : 0, baseFade * nodeAlpha * 0.88);
       }
 
       if (labelAlpha > 0.04) {
-        labelQueue.push({
+        const entry = {
           n,
           dispLabel,
           drawRadius,
           labelAlpha,
           isFocusedPrimary,
-        });
+          isPriorityLabel,
+        };
+        if (isPriorityLabel) fgLabelQueue.push(entry);
+        else bgLabelQueue.push(entry);
       }
     }
 
-    // 3. Draw Pure Floating Obsidian Typography (drawn above dots, zero pill boxes!)
+    // 3. Draw Pure Floating Typography in Two Passes (non-highlighted context first, highlighted on top!)
     const screenNormFont = Math.max(9.5, Math.min(13.5, 11.5 / Math.pow(this.scale, 0.32)));
-    for (const item of labelQueue) {
-      const { n, dispLabel, drawRadius, labelAlpha, isFocusedPrimary } = item;
-      const fontSize = isFocusedPrimary ? screenNormFont + 0.8 : screenNormFont;
+    const drawLabelItem = (item) => {
+      const { n, dispLabel, drawRadius, labelAlpha, isFocusedPrimary, isPriorityLabel } = item;
+      const fontSize = isFocusedPrimary ? screenNormFont + 0.9 : isPriorityLabel && isHighlightState ? screenNormFont + 0.3 : screenNormFont;
       const labelY = n.y + drawRadius + Math.max(10, fontSize * 0.95);
 
       ctx.save();
       ctx.globalAlpha = labelAlpha;
-      ctx.font = `${isFocusedPrimary ? "600" : "450"} ${fontSize.toFixed(1)}px Inter, -apple-system, "PingFang SC", sans-serif`;
+      ctx.font = `${isFocusedPrimary ? "650" : isPriorityLabel && isHighlightState ? "550" : "450"} ${fontSize.toFixed(1)}px Inter, -apple-system, "PingFang SC", sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
       // Soft background halo keeps characters legible over hairlines without drawing any box
-      ctx.lineWidth = 3.0;
+      ctx.lineWidth = isPriorityLabel ? 3.2 : 2.6;
       ctx.lineJoin = "round";
-      ctx.strokeStyle = isDark ? "rgba(30, 30, 30, 0.86)" : "rgba(255, 255, 255, 0.9)";
+      ctx.strokeStyle = isDark ? "rgba(30, 30, 30, 0.88)" : "rgba(255, 255, 255, 0.92)";
       ctx.strokeText(dispLabel, n.x, labelY);
 
       ctx.fillStyle = isFocusedPrimary
         ? isDark
           ? "#ffffff"
           : "#111111"
+        : isPriorityLabel && isHighlightState
+        ? isDark
+          ? "#f4f4f5"
+          : "#18181b"
         : isDark
-        ? "#d4d4d8"
-        : "#2e2e32";
+        ? "#c4c4cc"
+        : "#3c3c43";
       ctx.fillText(dispLabel, n.x, labelY);
       ctx.restore();
-    }
+    };
+
+    for (const item of bgLabelQueue) drawLabelItem(item);
+    for (const item of fgLabelQueue) drawLabelItem(item);
 
     ctx.restore();
   }

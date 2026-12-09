@@ -6,6 +6,11 @@
   "engines": {
     "node": ">=24.22.1 <25"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "bcrypt"
+    ]
+  },
   "scripts": {
     "dev": "vite",
     "dev:api": "pnpm --filter polariscope-server dev",

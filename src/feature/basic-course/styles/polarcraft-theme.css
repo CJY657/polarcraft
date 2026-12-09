@@ -1193,14 +1193,29 @@
   --obs-bubble-text: #ffffff;
   --obs-shadow: 0 8px 28px rgba(0, 0, 0, 0.09);
 
+  --wb-sidebar-width: 248px;
+  --dir-bg: #f7f7f8;
+  --dir-border: #e5e5e7;
+  --dir-text: #141417;
+  --dir-muted: #5d5d65;
+  --dir-hover: rgba(17, 17, 23, 0.05);
+  --dir-active-bg: rgba(17, 17, 23, 0.08);
+  --dir-guide: rgba(17, 17, 23, 0.09);
+  --dir-input-bg: #ffffff;
+
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) var(--wb-drawer-width, 432px);
+  grid-template-columns: var(--wb-sidebar-width, 248px) minmax(280px, 1fr) var(--wb-drawer-width, 432px);
   height: calc(100dvh - var(--bc-sticky-offset, 122px));
   min-height: 620px;
   background: var(--br-white);
   overflow: hidden;
 }
 
+.polarcraft-basic-course-root .wb-shell.is-dir-collapsed {
+  grid-template-columns: 0px minmax(280px, 1fr) var(--wb-drawer-width, 432px);
+}
+
+.polarcraft-basic-course-root .wb-shell.is-resizing .wb-sidebar,
 .polarcraft-basic-course-root .wb-shell.is-resizing .wb-stage,
 .polarcraft-basic-course-root .wb-shell.is-resizing .wb-drawer {
   user-select: none;
@@ -1234,6 +1249,602 @@
   --obs-bubble-bg: #f4f4f5;
   --obs-bubble-text: #18181b;
   --obs-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+
+  --dir-bg: #18181b;
+  --dir-border: #2c2c32;
+  --dir-text: #f4f4f5;
+  --dir-muted: #9b9ba4;
+  --dir-hover: rgba(255, 255, 255, 0.06);
+  --dir-active-bg: rgba(255, 255, 255, 0.11);
+  --dir-guide: rgba(255, 255, 255, 0.1);
+  --dir-input-bg: #222227;
+}
+
+/* ============================================================================
+   5a. Left Two-Level Knowledge Directory (Linear / Slite / GitBook Reference)
+   ============================================================================ */
+.polarcraft-basic-course-root .wb-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dir-bg);
+  border-inline-end: 1px solid var(--dir-border);
+  color: var(--dir-text);
+  overflow: hidden;
+  transition: opacity 0.16s ease;
+}
+
+.polarcraft-basic-course-root .wb-shell.is-dir-collapsed .wb-sidebar {
+  border-inline-end-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.polarcraft-basic-course-root .wb-dir-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 12px 10px 14px;
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-title-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--dir-text);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.polarcraft-basic-course-root .wb-dir-meta {
+  font-size: 12px;
+  color: var(--dir-muted);
+  line-height: 1.25;
+}
+
+.polarcraft-basic-course-root .wb-dir-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-icon-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dir-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.polarcraft-basic-course-root .wb-dir-icon-btn:hover {
+  background: var(--dir-hover);
+  color: var(--dir-text);
+}
+
+.polarcraft-basic-course-root .wb-dir-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 10px 8px;
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-search-icon {
+  position: absolute;
+  inset-inline-start: 9px;
+  color: var(--dir-muted);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.polarcraft-basic-course-root .wb-dir-search-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 28px 0 28px;
+  border: 1px solid var(--dir-border);
+  border-radius: 8px;
+  background: var(--dir-input-bg);
+  color: var(--dir-text);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.polarcraft-basic-course-root .wb-dir-search-input::placeholder {
+  color: var(--dir-muted);
+}
+
+.polarcraft-basic-course-root .wb-dir-search-input:focus {
+  border-color: var(--obs-accent);
+  box-shadow: 0 0 0 2px var(--obs-accent-soft);
+}
+
+.polarcraft-basic-course-root .wb-dir-search-clear {
+  position: absolute;
+  inset-inline-end: 4px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dir-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.polarcraft-basic-course-root .wb-dir-search-clear:hover {
+  background: var(--dir-hover);
+  color: var(--dir-text);
+}
+
+.polarcraft-basic-course-root .wb-dir-overview-wrap {
+  padding: 0 8px 6px;
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-all-btn {
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dir-text);
+  font-size: 13px;
+  font-weight: 550;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.polarcraft-basic-course-root .wb-dir-all-btn:hover {
+  background: var(--dir-hover);
+}
+
+.polarcraft-basic-course-root .wb-dir-all-btn.is-active {
+  background: var(--dir-active-bg);
+  font-weight: 650;
+}
+
+.polarcraft-basic-course-root .wb-dir-all-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 8px 14px;
+  scrollbar-width: thin;
+}
+
+.polarcraft-basic-course-root .wb-dir-section-label {
+  padding: 6px 10px 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dir-muted);
+  letter-spacing: 0.01em;
+}
+
+.polarcraft-basic-course-root .wb-dir-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.polarcraft-basic-course-root .wb-dir-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.polarcraft-basic-course-root .wb-dir-group-row {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  transition: background-color 0.14s ease;
+}
+
+.polarcraft-basic-course-root .wb-dir-group-row:hover {
+  background: var(--dir-hover);
+}
+
+.polarcraft-basic-course-root .wb-dir-group-row.is-active {
+  background: color-mix(in srgb, var(--dir-accent, var(--obs-accent)) 13%, transparent);
+}
+
+.polarcraft-basic-course-root .wb-dir-group-row.is-ancestor {
+  background: color-mix(in srgb, var(--dir-accent, var(--obs-accent)) 6%, transparent);
+}
+
+.polarcraft-basic-course-root .wb-dir-caret-btn {
+  width: 24px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dir-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.14s ease;
+}
+
+.polarcraft-basic-course-root .wb-dir-caret-btn:hover {
+  color: var(--dir-text);
+}
+
+.polarcraft-basic-course-root .wb-dir-group-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 32px;
+  padding: 5px 8px 5px 2px;
+  border: none;
+  background: transparent;
+  color: var(--dir-text);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.polarcraft-basic-course-root .wb-dir-group-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.polarcraft-basic-course-root .wb-dir-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-dot--lg {
+  width: 10px;
+  height: 10px;
+}
+
+.polarcraft-basic-course-root .wb-dir-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dir-muted);
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 6px 15px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--dir-guide);
+}
+
+.polarcraft-basic-course-root .wb-dir-sub-btn {
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dir-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.polarcraft-basic-course-root .wb-dir-sub-btn:hover {
+  background: var(--dir-hover);
+  color: var(--dir-text);
+}
+
+.polarcraft-basic-course-root .wb-dir-sub-btn.is-active {
+  background: color-mix(in srgb, var(--dir-accent, var(--obs-accent)) 14%, transparent);
+  color: var(--dir-text);
+  font-weight: 650;
+}
+
+.polarcraft-basic-course-root .wb-dir-sub-btn.is-context {
+  background: var(--dir-hover);
+  color: var(--dir-text);
+  font-weight: 600;
+}
+
+.polarcraft-basic-course-root .wb-dir-sub-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--dir-muted);
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-sub-btn.is-active .wb-dir-sub-icon,
+.polarcraft-basic-course-root .wb-dir-sub-btn.is-context .wb-dir-sub-icon {
+  color: var(--dir-accent, var(--obs-accent));
+}
+
+.polarcraft-basic-course-root .wb-dir-sub-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.polarcraft-basic-course-root .wb-dir-sub-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--br-green);
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-empty {
+  padding: 16px 10px;
+  font-size: 12.5px;
+  color: var(--dir-muted);
+  text-align: center;
+}
+
+.polarcraft-basic-course-root .wb-dir-footer {
+  padding: 9px 14px 16px;
+  border-top: 1px solid var(--dir-border);
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--dir-muted);
+  margin-bottom: 6px;
+}
+
+.polarcraft-basic-course-root .wb-dir-footer-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--dir-active-bg);
+  overflow: hidden;
+}
+
+.polarcraft-basic-course-root .wb-dir-footer-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--br-green);
+  transition: width 0.24s ease;
+}
+
+/* Reopen Directory Button + Floating Highlight Pill + Taskade Canvas Hint */
+.polarcraft-basic-course-root .wb-dir-reopen-btn {
+  padding: 5px 10px !important;
+  gap: 6px !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--graph-node-text);
+  cursor: pointer;
+}
+
+.polarcraft-basic-course-root .wb-dir-reopen-btn:hover {
+  background: var(--obs-panel-hover);
+}
+
+.polarcraft-basic-course-root .wb-highlight-chip {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--graph-border);
+  background: var(--graph-surface);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  font-size: 12.5px;
+  color: var(--graph-node-text);
+  max-width: 340px;
+}
+
+.polarcraft-basic-course-root .wb-highlight-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-highlight-text {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.polarcraft-basic-course-root .wb-highlight-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 7px;
+  background: var(--obs-panel-hover);
+  color: var(--graph-node-sub);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.polarcraft-basic-course-root .wb-highlight-clear:hover {
+  background: var(--obs-accent-soft);
+  color: var(--obs-accent);
+}
+
+.polarcraft-basic-course-root .wb-canvas-hint {
+  pointer-events: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--graph-border);
+  background: var(--graph-surface);
+  color: var(--graph-node-sub);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.polarcraft-basic-course-root .wb-shell[data-canvas-theme="dark"] .wb-canvas-hint kbd {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #e4e4e7;
+}
+
+/* Directory Category/Subcategory Inspector List inside Right Drawer */
+.polarcraft-basic-course-root .wb-dir-inspector-tip {
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  border: 1px solid var(--br-border);
+  background: var(--br-shelf);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--br-body);
+}
+
+.polarcraft-basic-course-root .wb-dir-inspector-section {
+  margin-bottom: 18px;
+}
+
+.polarcraft-basic-course-root .wb-dir-inspector-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--br-border);
+}
+
+.polarcraft-basic-course-root .wb-dir-inspector-sec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--br-ink);
+}
+
+.polarcraft-basic-course-root .wb-dir-inspector-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.polarcraft-basic-course-root .wb-dir-inspector-item {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.polarcraft-basic-course-root .wb-dir-inspector-item:hover {
+  background: var(--br-shelf);
+  border-color: var(--br-border);
+}
+
+.polarcraft-basic-course-root .wb-dir-inspector-item-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.polarcraft-basic-course-root .wb-dir-inspector-item-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--br-ink);
+  line-height: 1.35;
+}
+
+.polarcraft-basic-course-root .wb-dir-inspector-item-sub {
+  font-size: 12px;
+  color: var(--br-muted);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.polarcraft-basic-course-root .wb-dir-item-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.polarcraft-basic-course-root .wb-dir-item-tag--exp {
+  background: var(--br-cobalt-soft);
+  color: var(--br-cobalt);
+  font-family: var(--font-mono);
+}
+
+.polarcraft-basic-course-root .wb-dir-item-tag--done {
+  background: var(--br-green-soft);
+  color: #167a31;
+}
+
+.polarcraft-basic-course-root .wb-dir-item-tag--concept {
+  background: var(--br-pill);
+  color: var(--br-muted);
 }
 
 .polarcraft-basic-course-root .wb-stage {
@@ -3627,10 +4238,22 @@
 }
 
 @media (max-width: 1080px) {
-  .polarcraft-basic-course-root .wb-shell {
+  .polarcraft-basic-course-root .wb-shell,
+  .polarcraft-basic-course-root .wb-shell.is-dir-collapsed {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
     min-height: 0;
+  }
+  .polarcraft-basic-course-root .wb-sidebar {
+    max-height: 280px;
+    border-inline-end: none;
+    border-bottom: 1px solid var(--dir-border);
+  }
+  .polarcraft-basic-course-root .wb-shell.is-dir-collapsed .wb-sidebar {
+    display: none;
+  }
+  .polarcraft-basic-course-root .wb-canvas-hint {
+    display: none;
   }
   .polarcraft-basic-course-root .wb-resizer {
     display: none;

@@ -13,6 +13,7 @@ import {
   uiIcon,
 } from "./mathAndHelpers.js";
 import { getConceptLesson } from "../data/lessons/index.js";
+import { renderDirectoryInspectorHtml } from "./directoryCatalog.js";
 
 /**
  * Render Khan Academy style detailed structured lesson inside right-hand concept drawer.
@@ -242,6 +243,12 @@ export function renderDrawerContent(data, state) {
       </div>
     </div>
   `;
+
+  // -1. DIRECTORY CATEGORY / SUBCATEGORY OVERVIEW (大类 / 小类)
+  if ((sel.kind === "directory-group" || sel.kind === "directory-subgroup") && state._directorySnapshot) {
+    const dirView = renderDirectoryInspectorHtml(state._directorySnapshot, sel, state);
+    if (dirView) return dirView;
+  }
 
   // 0. DEFAULT WELCOME — BRILLIANT HOME CARD LAYOUT (b_home1.jpg)
   if (sel.kind === "welcome") {

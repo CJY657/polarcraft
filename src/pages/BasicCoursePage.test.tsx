@@ -392,12 +392,13 @@ describe('BasicCoursePage', () => {
       </MemoryRouter>,
     );
 
-    // Confirm exact 2-column layout (.wb-stage + .wb-drawer) with invisible edge resizer inside .wb-drawer
+    // Confirm exact 3-column layout (.wb-sidebar + .wb-stage + .wb-drawer) with invisible edge resizer inside .wb-drawer
     const shell = container.querySelector('.wb-shell') as HTMLElement | null;
     expect(shell).not.toBeNull();
-    expect(shell?.children.length).toBe(2);
-    expect(shell?.children[0].classList.contains('wb-stage')).toBe(true);
-    expect(shell?.children[1].classList.contains('wb-drawer')).toBe(true);
+    expect(shell?.children.length).toBe(3);
+    expect(shell?.children[0].classList.contains('wb-sidebar')).toBe(true);
+    expect(shell?.children[1].classList.contains('wb-stage')).toBe(true);
+    expect(shell?.children[2].classList.contains('wb-drawer')).toBe(true);
 
     const resizer = container.querySelector('#wb-pane-resizer') as HTMLElement | null;
     expect(resizer).not.toBeNull();
@@ -517,6 +518,131 @@ describe('BasicCoursePage', () => {
     expect(drawnTexts).toContain('界面反射与折射匹配');
     expect(drawnTexts).toContain('色偏振与鲁伯特之泪');
     expect(drawnTexts).toContain('糖水旋光与天光散射');
+
+    unmount();
+    getCtxSpy.mockRestore();
+  });
+
+  it('provides a two-level left directory (大类→小类), keeps non-highlighted node labels visible, and clears highlight via blank canvas click, toggle, Esc, or pill', async () => {
+    const labelAlphaRecords: Array<{ text: string; alpha: number }> = [];
+    const mockCtx: Record<string, unknown> = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      beginPath: vi.fn(),
+      closePath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      arc: vi.fn(),
+      ellipse: vi.fn(),
+      rect: vi.fn(),
+      roundRect: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      setLineDash: vi.fn(),
+      measureText: vi.fn((txt: string) => ({ width: txt.length * 10 })),
+      strokeText: vi.fn(),
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineJoin: 'round',
+      font: '',
+      textAlign: 'center',
+      textBaseline: 'middle',
+      globalAlpha: 1,
+    };
+    mockCtx.fillText = vi.fn((txt: string) => {
+      labelAlphaRecords.push({ text: String(txt), alpha: Number(mockCtx.globalAlpha) });
+    });
+
+    const getCtxSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(mockCtx as unknown as CanvasRenderingContext2D);
+
+    const { container, unmount } = render(
+      <MemoryRouter initialEntries={['/basic-course']}>
+        <BasicCoursePage />
+      </MemoryRouter>,
+    );
+
+    // 1. Left two-level directory (6 大类 → 小类) renders immediately
+    const sidebar = container.querySelector('#wb-directory-sidebar') as HTMLElement | null;
+    expect(sidebar).not.toBeNull();
+    const majorGroups = sidebar!.querySelectorAll('[data-dir-group]');
+    const subgroups = sidebar!.querySelectorAll('[data-dir-subgroup]');
+    expect(majorGroups.length).toBe(6);
+    expect(subgroups.length).toBeGreaterThanOrEqual(14);
+
+    // Expand/collapse a single 大类 via chevron toggle
+    const calciteCaret = sidebar!.querySelector('[data-dir-toggle-group="calcite_optics"]') as HTMLButtonElement;
+    expect(calciteCaret.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(calciteCaret);
+    expect(sidebar!.querySelector('[data-dir-toggle-group="calcite_optics"]')?.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(sidebar!.querySelector('[data-dir-toggle-group="calcite_optics"]')!);
+    expect(sidebar!.querySelector('[data-dir-toggle-group="calcite_optics"]')?.getAttribute('aria-expanded')).toBe('true');
+
+    // Directory inline filter narrows to matching categories/subcategories
+    const dirFilter = sidebar!.querySelector('#wb-dir-filter') as HTMLInputElement;
+    fireEvent.input(dirFilter, { target: { value: '反射' } });
+    expect(sidebar!.querySelectorAll('[data-dir-group]').length).toBe(1);
+    fireEvent.click(sidebar!.querySelector('#wb-dir-filter-clear')!);
+    expect(sidebar!.querySelectorAll('[data-dir-group]').length).toBe(6);
+
+    // 2. Click a 大类 ("界面反射") -> highlights on graph + opens inspector + shows floating highlight chip
+    fireEvent.click(sidebar!.querySelector('[data-dir-group="reflection"]')!);
+    expect(container.querySelector('#wb-clear-highlight-btn')).not.toBeNull();
+    expect(container.querySelector('.wb-highlight-text')?.textContent).toContain('界面反射');
+    expect(container.querySelector('.wb-drawer-header')?.textContent).toContain('界面反射');
+
+    // Wait for canvas draw frame while highlighted and verify OTHER groups' node names are STILL drawn with readable alpha!
+    labelAlphaRecords.length = 0;
+    await waitFor(() => {
+      expect(labelAlphaRecords.length).toBeGreaterThan(20);
+    });
+    const otherNodeDraw = labelAlphaRecords.find((r) => r.text.includes('折射定律') || r.text.includes('双折射'));
+    const highlightedNodeDraw = labelAlphaRecords.find((r) => r.text.includes('布儒斯特角'));
+    expect(highlightedNodeDraw).toBeDefined();
+    expect(highlightedNodeDraw!.alpha).toBeGreaterThanOrEqual(0.9);
+    expect(otherNodeDraw).toBeDefined();
+    expect(otherNodeDraw!.alpha).toBeGreaterThanOrEqual(0.4);
+
+    // 3a. Re-clicking the active 大类 toggles highlight off (no need to click 返回)
+    fireEvent.click(sidebar!.querySelector('[data-dir-group="reflection"]')!);
+    expect(container.querySelector('#wb-clear-highlight-btn')).toBeNull();
+
+    // 3b. Click a 小类 -> highlights subgroup; pressing Escape cancels highlight
+    const firstSub = sidebar!.querySelector('[data-dir-subgroup^="calcite_optics::mod::"]') as HTMLButtonElement;
+    expect(firstSub).not.toBeNull();
+    fireEvent.click(firstSub);
+    expect(container.querySelector('#wb-clear-highlight-btn')).not.toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(container.querySelector('#wb-clear-highlight-btn')).toBeNull();
+
+    // 3c. Highlight again -> clicking blank canvas background cancels highlight immediately!
+    fireEvent.click(sidebar!.querySelector('[data-dir-group="chromatic"]')!);
+    expect(container.querySelector('#wb-clear-highlight-btn')).not.toBeNull();
+    const canvas = container.querySelector('.wb-canvas-viewport canvas') as HTMLCanvasElement;
+    expect(canvas).not.toBeNull();
+    fireEvent.mouseDown(canvas, { clientX: 2, clientY: 2 });
+    fireEvent.mouseUp(window, { clientX: 2, clientY: 2 });
+    expect(container.querySelector('#wb-clear-highlight-btn')).toBeNull();
+
+    // 3d. Highlight again -> clicking floating "取消高亮" chip clears highlight
+    fireEvent.click(sidebar!.querySelector('[data-dir-group="luminescence"]')!);
+    expect(container.querySelector('#wb-clear-highlight-btn')).not.toBeNull();
+    fireEvent.click(container.querySelector('#wb-clear-highlight-btn')!);
+    expect(container.querySelector('#wb-clear-highlight-btn')).toBeNull();
+
+    // 4. Sidebar collapse & reopen toggle works cleanly
+    fireEvent.click(sidebar!.querySelector('#wb-dir-collapse-btn')!);
+    expect(container.querySelector('.wb-shell')?.classList.contains('is-dir-collapsed')).toBe(true);
+    const reopenBtn = container.querySelector('#wb-dir-expand-btn') as HTMLButtonElement;
+    expect(reopenBtn.style.display).not.toBe('none');
+    fireEvent.click(reopenBtn);
+    expect(container.querySelector('.wb-shell')?.classList.contains('is-dir-collapsed')).toBe(false);
 
     unmount();
     getCtxSpy.mockRestore();

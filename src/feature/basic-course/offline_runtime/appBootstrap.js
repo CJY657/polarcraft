@@ -18,6 +18,11 @@ import { renderAdminReviewTab, renderDrawerContent, renderStudentGuideTab } from
 import { bindSandboxAndCalculators, renderSandboxAndCalcTab } from "./sandboxAndCalculators.js";
 import { renderGrowthTab } from "./growthAndSocraticTab.js";
 import { TrailTreeManager } from "./trailTreeManager.js";
+import {
+  buildTwoLevelDirectory,
+  renderLeftDirectoryHtml,
+  resolveEntityDirectoryPath,
+} from "./directoryCatalog.js";
 
 const STORAGE_KEY = "polarcraft_basic_course_sprouts_v2";
 
@@ -100,6 +105,12 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     }
   } catch (_) {}
 
+  const DIR_COLLAPSED_KEY = "polarcraft_bc_dir_collapsed_v1";
+  let initialDirCollapsed = false;
+  try {
+    initialDirCollapsed = localStorage.getItem(DIR_COLLAPSED_KEY) === "1";
+  } catch (_) {}
+
   const state = {
     currentUser: initialUser,
     isAdmin: initialIdentity.isAdmin,
@@ -121,6 +132,11 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     obsShowSprouts: true,
     obsColorByGroup: true,
     obsActiveGroup: null,
+    obsActiveSubgroup: null,
+    dirCollapsed: initialDirCollapsed,
+    dirExpandedGroups: new Set(OBSIDIAN_GROUP_DEFS.map((g) => g.key)),
+    dirFilterQuery: "",
+    _directorySnapshot: null,
     obsShowArrows: false,
     obsTextFade: 0,
     obsNodeSize: 1.0,
@@ -521,6 +537,8 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
   }
 
   const selectAndTrackEntity = (kind, id, extraTitle = "") => {
+    state.obsActiveGroup = null;
+    state.obsActiveSubgroup = null;
     state.selectedEntity = { kind, id };
     state._pendingExpandNodeId = null;
     const res = trail.recordStep(kind, id, "workbench", extraTitle);
@@ -761,7 +779,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
             <button type="button" id="global-search-clear" class="bc-search-clear" style="${hasQuery ? "" : "display:none"}" aria-label="清空搜索">
               ${uiIcon("x", 12)}
             </button>
-            <div id="global-search-results" class="bc-search-dropdown" role="listbox"></div>
+            <div id="global-search-results" class="bc-search-dropdown" role="listbox" style="display:none"></div>
           </div>
 
           <div class="bc-subnav-controls">
@@ -791,6 +809,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     obsShowSprouts: true,
     obsColorByGroup: true,
     obsActiveGroup: null,
+    obsActiveSubgroup: null,
     obsShowArrows: false,
     obsTextFade: 0,
     obsNodeSize: 1.0,
@@ -1028,7 +1047,109 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     `;
   }
 
+  function getCurrentDirectory() {
+    const dir = buildTwoLevelDirectory(data, state, getVisibleCustomSprouts());
+    state._directorySnapshot = dir;
+    return dir;
+  }
+
+  function hasActiveHighlightState() {
+    return Boolean(
+      state.obsActiveGroup ||
+        state.obsActiveSubgroup ||
+        state.projectedQuestionId ||
+        (state.selectedEntity && state.selectedEntity.kind !== "welcome" && state.selectedEntity.kind !== "taxonomy")
+    );
+  }
+
+  function getActiveHighlightMeta(directory) {
+    const isDark = state.canvasTheme === "dark";
+    const sel = state.selectedEntity || { kind: "welcome" };
+    if (sel.kind === "question") {
+      const q = data.questionCases.find((x) => x.id === sel.id);
+      const loc = resolveEntityDirectoryPath(directory, data, sel);
+      const g = loc.groupKey ? directory.groupsByKey.get(loc.groupKey) : null;
+      return {
+        label: q ? `${q.id} ${q.title.split("：")[0]}` : sel.id,
+        color: g ? (isDark ? g.colorDark : g.colorLight) : "var(--obs-accent)",
+      };
+    }
+    if (sel.kind === "concept") {
+      const c = data.concepts.find((x) => x.id === sel.id);
+      const loc = resolveEntityDirectoryPath(directory, data, sel);
+      const g = loc.groupKey ? directory.groupsByKey.get(loc.groupKey) : null;
+      return {
+        label: c ? c.name : sel.id,
+        color: g ? (isDark ? g.colorDark : g.colorLight) : "var(--obs-accent)",
+      };
+    }
+    if (sel.kind === "step") {
+      const st = data.experimentSteps.find((x) => x.id === sel.id);
+      return {
+        label: st ? `${st.id} ${st.title}` : sel.id,
+        color: "var(--obs-accent)",
+      };
+    }
+    if (sel.kind === "sprout" || sel.kind === "custom-sprout") {
+      const g = data.growthCandidates.find((x) => x.id === sel.id);
+      const sp = getVisibleCustomSprouts().find((x) => x.id === sel.id);
+      return {
+        label: g ? `${g.id} ${g.title.slice(0, 12)}` : sp ? sp.title.slice(0, 14) : sel.id,
+        color: "#4ca65c",
+      };
+    }
+    if (state.obsActiveSubgroup) {
+      const sub = directory.subgroupMap.get(state.obsActiveSubgroup);
+      if (sub) {
+        return {
+          label: `${sub.groupTitle} · ${sub.title}`,
+          color: isDark ? sub.colorDark : sub.colorLight,
+        };
+      }
+    }
+    if (state.obsActiveGroup) {
+      const g = directory.groupsByKey.get(state.obsActiveGroup);
+      if (g) {
+        return {
+          label: g.title,
+          color: isDark ? g.colorDark : g.colorLight,
+        };
+      }
+    }
+    if (state.projectedQuestionId) {
+      const pq = data.questionCases.find((q) => q.id === state.projectedQuestionId);
+      return {
+        label: pq ? `${pq.id} 关联概念` : state.projectedQuestionId,
+        color: "var(--obs-accent)",
+      };
+    }
+    return null;
+  }
+
+  function renderHighlightChipHtml(directory) {
+    const meta = getActiveHighlightMeta(directory);
+    if (!meta) return "";
+    return `
+      <div class="wb-highlight-chip" role="status" aria-live="polite">
+        <span class="wb-highlight-dot" style="background:${meta.color}"></span>
+        <span class="wb-highlight-text">高亮：${escapeHtml(meta.label)}</span>
+        <button type="button" id="wb-clear-highlight-btn" class="wb-highlight-clear" data-clear-highlight="1" title="取消高亮（点击空白处或按 Esc）" aria-label="取消高亮">
+          ${uiIcon("x", 12)}
+          <span>取消高亮</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderCanvasHintHtml() {
+    if (hasActiveHighlightState()) {
+      return `点击空白处、再次点击当前节点或按 <kbd class="bc-kbd-sm">Esc</kbd> 取消高亮`;
+    }
+    return `点击左侧两层目录或画布节点高亮关联 · 拖拽平移 · 滚轮缩放`;
+  }
+
   function renderWorkbenchTab() {
+    const directory = getCurrentDirectory();
     const drawer = renderDrawerContent(data, state);
     const projQ = state.projectedQuestionId
       ? data.questionCases.find((q) => q.id === state.projectedQuestionId)
@@ -1038,12 +1159,28 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     const showObsControls = state.graphView === "obsidian-galaxy" || state.graphView === "split-compare";
 
     return `
-      <div class="wb-shell" data-canvas-theme="${state.canvasTheme}" style="--wb-drawer-width:${state.drawerWidth}px;--wb-trail-dock-height:${state.trailDockHeight}px">
+      <div class="wb-shell ${state.dirCollapsed ? "is-dir-collapsed" : ""}" data-canvas-theme="${state.canvasTheme}" style="--wb-drawer-width:${state.drawerWidth}px;--wb-trail-dock-height:${state.trailDockHeight}px">
+        <aside class="wb-sidebar" id="wb-directory-sidebar" aria-label="两层知识目录" ${state.dirCollapsed ? 'aria-hidden="true"' : ""}>
+          ${renderLeftDirectoryHtml(directory, data, state)}
+        </aside>
+
         <div class="wb-stage" data-graph-view="${state.graphView}">
           <div class="wb-stage-main">
           <!-- Minimal Obsidian Floating View Switcher & Controls -->
           <div class="wb-toolbar">
             <div class="wb-toolbar-left">
+              <button
+                type="button"
+                id="wb-dir-expand-btn"
+                class="wb-hud-pill wb-dir-reopen-btn"
+                style="${state.dirCollapsed ? "" : "display:none"}"
+                title="展开左侧两层目录"
+                aria-label="展开左侧两层目录"
+              >
+                ${uiIcon("panelLeftOpen", 15)}
+                <span>目录</span>
+              </button>
+
               <div class="wb-hud-pill">
                 <button class="wb-view-btn ${state.graphView === "obsidian-galaxy" ? "is-active" : ""}" data-switch-view="obsidian-galaxy">星图</button>
                 <button class="wb-view-btn ${state.graphView === "exp-mindmap" ? "is-active" : ""}" data-switch-view="exp-mindmap">实验树</button>
@@ -1084,6 +1221,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
                      </div>`
                   : ""
               }
+              <div id="wb-highlight-chip-slot">${renderHighlightChipHtml(directory)}</div>
             </div>
 
             ${showObsControls ? renderObsidianControlsHtml() : ""}
@@ -1128,12 +1266,14 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
                   <div class="wb-shortcut-list">
                     <div class="wb-shortcut-row"><span>搜索</span><span><kbd class="bc-kbd-sm">⌘K</kbd> / <kbd class="bc-kbd-sm">/</kbd></span></div>
                     <div class="wb-shortcut-row"><span>快捷键</span><span><kbd class="bc-kbd-sm">?</kbd></span></div>
-                    <div class="wb-shortcut-row"><span>关闭浮层</span><span><kbd class="bc-kbd-sm">Esc</kbd></span></div>
-                    <div class="wb-shortcut-row"><span>聚焦 / 重置</span><span>双击节点 · 空白</span></div>
+                    <div class="wb-shortcut-row"><span>取消高亮 / 关闭浮层</span><span><kbd class="bc-kbd-sm">Esc</kbd> · 点空白</span></div>
+                    <div class="wb-shortcut-row"><span>聚焦 / 适配</span><span>双击节点 · 双击空白</span></div>
                   </div>
                 </div>
               </div>
             </div>
+
+            <div class="wb-canvas-hint" id="wb-canvas-hint">${renderCanvasHintHtml()}</div>
 
             <div class="wb-hud-pill" style="gap:2px">
               <button type="button" class="wb-view-btn" id="wb-zoom-out" title="缩小" aria-label="缩小">${uiIcon("minus", 14)}</button>
@@ -1171,16 +1311,237 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       </div>
     `;
   }
+  function refreshHighlightChromeOnly() {
+    const directory = getCurrentDirectory();
+    const chipSlot = hostEl.querySelector("#wb-highlight-chip-slot");
+    if (chipSlot) {
+      chipSlot.innerHTML = renderHighlightChipHtml(directory);
+      bindDelegatedActions(chipSlot);
+    }
+    const hintEl = hostEl.querySelector("#wb-canvas-hint");
+    if (hintEl) {
+      hintEl.innerHTML = renderCanvasHintHtml();
+    }
+    hostEl.querySelectorAll("[data-obs-group]").forEach((row) => {
+      row.classList.toggle("is-active", row.getAttribute("data-obs-group") === state.obsActiveGroup);
+    });
+  }
+
+  function refreshDirectorySidebarOnly() {
+    const sidebarEl = hostEl.querySelector("#wb-directory-sidebar");
+    if (!sidebarEl) return;
+    const prevScroll = sidebarEl.querySelector(".wb-dir-scroll")?.scrollTop || 0;
+    const activeElId = document.activeElement?.id;
+    const selStart = activeElId === "wb-dir-filter" ? document.activeElement.selectionStart : null;
+    const selEnd = activeElId === "wb-dir-filter" ? document.activeElement.selectionEnd : null;
+
+    const directory = getCurrentDirectory();
+    sidebarEl.innerHTML = renderLeftDirectoryHtml(directory, data, state);
+    const nextScrollEl = sidebarEl.querySelector(".wb-dir-scroll");
+    if (nextScrollEl) nextScrollEl.scrollTop = prevScroll;
+    bindDirectorySidebarEvents();
+
+    if (activeElId === "wb-dir-filter") {
+      const inputEl = sidebarEl.querySelector("#wb-dir-filter");
+      if (inputEl) {
+        inputEl.focus();
+        if (selStart != null && selEnd != null) {
+          try {
+            inputEl.setSelectionRange(selStart, selEnd);
+          } catch (_) {}
+        }
+      }
+    }
+  }
+
+  function toggleDirectoryCollapsed(forceCollapsed = null) {
+    state.dirCollapsed = forceCollapsed !== null ? Boolean(forceCollapsed) : !state.dirCollapsed;
+    try {
+      localStorage.setItem(DIR_COLLAPSED_KEY, state.dirCollapsed ? "1" : "0");
+    } catch (_) {}
+    const shellEl = hostEl.querySelector(".wb-shell");
+    const sidebarEl = hostEl.querySelector("#wb-directory-sidebar");
+    const reopenBtn = hostEl.querySelector("#wb-dir-expand-btn");
+    if (shellEl) shellEl.classList.toggle("is-dir-collapsed", state.dirCollapsed);
+    if (sidebarEl) sidebarEl.setAttribute("aria-hidden", String(state.dirCollapsed));
+    if (reopenBtn) reopenBtn.style.display = state.dirCollapsed ? "" : "none";
+    if (galaxyInstance && typeof galaxyInstance._resize === "function") {
+      requestAnimationFrame(() => galaxyInstance?._resize());
+    }
+  }
+
+  function clearGraphHighlight(opts = {}) {
+    state.obsActiveGroup = null;
+    state.obsActiveSubgroup = null;
+    state.projectedQuestionId = null;
+    state.selectedEntity = { kind: "welcome" };
+
+    if (galaxyInstance) {
+      galaxyInstance.updateConfig({
+        selectedId: state.galaxyLocalOnly ? "I4" : null,
+        activeGroupFilter: null,
+        activeSubgroupNodeIds: null,
+      });
+      if (opts.fitView) galaxyInstance.fitToScreen();
+    }
+    if (mindMapInstance && mindMapInstance.currentRoot) {
+      mindMapInstance.render(mindMapInstance.currentRoot, {
+        mode: mindMapInstance.mode,
+        selectedNodeId: null,
+        projectedQuestion: null,
+        canvasTheme: state.canvasTheme,
+        searchQuery: state.searchQuery,
+        audience: state.audience,
+        masteredSet: state.masteredSet,
+      });
+    }
+    refreshDrawerOnly();
+    refreshDirectorySidebarOnly();
+    refreshHighlightChromeOnly();
+  }
+
+  function selectDirectoryGroup(groupKey) {
+    const directory = getCurrentDirectory();
+    const g = directory.groupsByKey.get(groupKey);
+    if (!g) return;
+
+    if (
+      state.obsActiveGroup === groupKey &&
+      !state.obsActiveSubgroup &&
+      state.selectedEntity?.kind === "directory-group"
+    ) {
+      clearGraphHighlight();
+      return;
+    }
+
+    state.dirExpandedGroups.add(groupKey);
+    state.obsActiveGroup = groupKey;
+    state.obsActiveSubgroup = null;
+    state.selectedEntity = { kind: "directory-group", id: groupKey };
+
+    if (galaxyInstance) {
+      galaxyInstance.updateConfig({
+        selectedId: null,
+        activeGroupFilter: groupKey,
+        activeSubgroupNodeIds: null,
+      });
+      galaxyInstance.focusNodeSet(g.nodeIds);
+    }
+    refreshDrawerOnly();
+    refreshDirectorySidebarOnly();
+    refreshHighlightChromeOnly();
+  }
+
+  function selectDirectorySubgroup(subgroupKey) {
+    const directory = getCurrentDirectory();
+    const sub = directory.subgroupMap.get(subgroupKey);
+    if (!sub) return;
+
+    if (
+      state.obsActiveSubgroup === subgroupKey &&
+      state.selectedEntity?.kind === "directory-subgroup"
+    ) {
+      clearGraphHighlight();
+      return;
+    }
+
+    state.dirExpandedGroups.add(sub.groupKey);
+    state.obsActiveGroup = sub.groupKey;
+    state.obsActiveSubgroup = subgroupKey;
+    state.selectedEntity = { kind: "directory-subgroup", id: subgroupKey };
+
+    if (galaxyInstance) {
+      galaxyInstance.updateConfig({
+        selectedId: null,
+        activeGroupFilter: sub.groupKey,
+        activeSubgroupNodeIds: sub.nodeIdSet,
+      });
+      galaxyInstance.focusNodeSet(sub.nodeIds);
+    }
+    refreshDrawerOnly();
+    refreshDirectorySidebarOnly();
+    refreshHighlightChromeOnly();
+  }
+
+  function bindDirectorySidebarEvents() {
+    const sidebarEl = hostEl.querySelector("#wb-directory-sidebar");
+    if (!sidebarEl) return;
+
+    sidebarEl.querySelector("#wb-dir-collapse-btn")?.addEventListener("click", () => {
+      toggleDirectoryCollapsed(true);
+    });
+
+    sidebarEl.querySelector("#wb-dir-toggle-all")?.addEventListener("click", () => {
+      const directory = getCurrentDirectory();
+      const allOpen = directory.groups.every((g) => state.dirExpandedGroups.has(g.key));
+      if (allOpen) {
+        state.dirExpandedGroups.clear();
+      } else {
+        directory.groups.forEach((g) => state.dirExpandedGroups.add(g.key));
+      }
+      refreshDirectorySidebarOnly();
+    });
+
+    sidebarEl.querySelector("#wb-dir-all-btn")?.addEventListener("click", () => {
+      clearGraphHighlight({ fitView: true });
+    });
+
+    const filterInput = sidebarEl.querySelector("#wb-dir-filter");
+    const filterClear = sidebarEl.querySelector("#wb-dir-filter-clear");
+    filterInput?.addEventListener("input", (e) => {
+      state.dirFilterQuery = e.target.value;
+      refreshDirectorySidebarOnly();
+    });
+    filterClear?.addEventListener("click", () => {
+      state.dirFilterQuery = "";
+      refreshDirectorySidebarOnly();
+      hostEl.querySelector("#wb-dir-filter")?.focus();
+    });
+
+    sidebarEl.querySelectorAll("[data-dir-toggle-group]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const gKey = btn.getAttribute("data-dir-toggle-group");
+        if (state.dirExpandedGroups.has(gKey)) state.dirExpandedGroups.delete(gKey);
+        else state.dirExpandedGroups.add(gKey);
+        refreshDirectorySidebarOnly();
+      });
+    });
+
+    sidebarEl.querySelectorAll("[data-dir-group]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectDirectoryGroup(btn.getAttribute("data-dir-group"));
+      });
+    });
+
+    sidebarEl.querySelectorAll("[data-dir-subgroup]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectDirectorySubgroup(btn.getAttribute("data-dir-subgroup"));
+      });
+    });
+  }
+
   function handleGraphEntitySelection(kind, id, extraNode = null) {
     if (kind === "taxonomy") {
       state.selectedEntity = { kind: "taxonomy", id, node: extraNode };
     } else if (kind === "welcome") {
       state.selectedEntity = { kind: "welcome" };
+      state.obsActiveGroup = null;
+      state.obsActiveSubgroup = null;
     } else {
+      state.obsActiveGroup = null;
+      state.obsActiveSubgroup = null;
       selectAndTrackEntity(kind, id);
+      const directory = getCurrentDirectory();
+      const loc = resolveEntityDirectoryPath(directory, data, state.selectedEntity);
+      if (loc.groupKey) {
+        state.dirExpandedGroups.add(loc.groupKey);
+      }
     }
     refreshDrawerOnly();
     refreshTrailBarOnly();
+    refreshDirectorySidebarOnly();
+    refreshHighlightChromeOnly();
 
     // Sync Mind-Map & Galaxy if both are mounted (e.g. in split-compare mode!)
     if (galaxyInstance) {
@@ -1192,7 +1553,11 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
           : kind === "step"
           ? data.experimentSteps.find((s) => s.id === id)?.questionCaseId || "I4"
           : id;
-      galaxyInstance.updateConfig({ selectedId: galId });
+      galaxyInstance.updateConfig({
+        selectedId: galId,
+        activeGroupFilter: state.obsActiveGroup,
+        activeSubgroupNodeIds: null,
+      });
     }
     if (mindMapInstance) {
       const treeRoot = mindMapInstance.currentRoot;
@@ -1243,6 +1608,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
   function mountMindMapInto(el, treeMode) {
     const mm = new MindMapEngine(el, {
       onZoomChange: updateZoomReadout,
+      onClearHighlight: () => clearGraphHighlight(),
       onSelectNode: (node) => {
         if (node.nodeType === "concept") handleGraphEntitySelection("concept", node.id);
         else if (node.nodeType === "exp-step" || node.nodeType === "exp-common") handleGraphEntitySelection("step", node.stepId);
@@ -1322,6 +1688,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
   function mountGalaxyInto(el) {
     const gal = new ObsidianGalaxyEngine(el, data, {
       onZoomChange: updateZoomReadout,
+      onClearHighlight: () => clearGraphHighlight(),
       onSelectEntity: (gNode) => {
         if (gNode.kind === "question") handleGraphEntitySelection("question", gNode.id);
         else if (gNode.kind === "concept") handleGraphEntitySelection("concept", gNode.id);
@@ -1329,14 +1696,19 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
         else if (gNode.kind === "custom-sprout") handleGraphEntitySelection("custom-sprout", gNode.id);
       },
     });
+    const selKind = state.selectedEntity?.kind;
     const focusId =
-      state.selectedEntity?.kind === "welcome"
+      !selKind || selKind === "welcome" || selKind === "taxonomy" || selKind === "directory-group" || selKind === "directory-subgroup"
         ? state.galaxyLocalOnly
           ? "I4"
           : null
-        : state.selectedEntity?.kind === "step"
+        : selKind === "step"
         ? data.experimentSteps.find((s) => s.id === state.selectedEntity.id)?.questionCaseId || "I4"
         : state.selectedEntity?.id || null;
+
+    const activeSubObj = state.obsActiveSubgroup
+      ? getCurrentDirectory().subgroupMap.get(state.obsActiveSubgroup)
+      : null;
 
     gal.updateConfig({
       customSprouts: getVisibleCustomSprouts(),
@@ -1350,6 +1722,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       localFocusOnly: state.galaxyLocalOnly,
       colorByGroup: state.obsColorByGroup,
       activeGroupFilter: state.obsActiveGroup,
+      activeSubgroupNodeIds: activeSubObj ? activeSubObj.nodeIdSet : null,
       showArrows: state.obsShowArrows,
       textFadeThreshold: state.obsTextFade,
       nodeSizeScale: state.obsNodeSize,
@@ -1462,11 +1835,42 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       };
     });
 
-    scopeEl.querySelectorAll("[data-back-welcome]").forEach((el) => {
+    scopeEl.querySelectorAll("[data-back-welcome], [data-clear-highlight]").forEach((el) => {
       el.onclick = () => {
-        state.selectedEntity = { kind: "welcome" };
-        galaxyInstance?.updateConfig({ selectedId: state.galaxyLocalOnly ? "I4" : null });
-        refreshDrawerOnly();
+        clearGraphHighlight();
+      };
+    });
+
+    scopeEl.querySelectorAll("[data-dir-group]").forEach((el) => {
+      if (el.closest("#wb-directory-sidebar")) return;
+      el.onclick = () => {
+        selectDirectoryGroup(el.getAttribute("data-dir-group"));
+      };
+    });
+
+    scopeEl.querySelectorAll("[data-open-sprout]").forEach((el) => {
+      el.onclick = () => {
+        const gid = el.getAttribute("data-open-sprout");
+        if (state.activeTab === "workbench") {
+          handleGraphEntitySelection("sprout", gid);
+        } else {
+          selectAndTrackEntity("sprout", gid);
+          state.activeTab = "workbench";
+          renderApp();
+        }
+      };
+    });
+
+    scopeEl.querySelectorAll("[data-open-custom-sprout]").forEach((el) => {
+      el.onclick = () => {
+        const spId = el.getAttribute("data-open-custom-sprout");
+        if (state.activeTab === "workbench") {
+          handleGraphEntitySelection("custom-sprout", spId);
+        } else {
+          selectAndTrackEntity("custom-sprout", spId);
+          state.activeTab = "workbench";
+          renderApp();
+        }
       };
     });
 
@@ -1509,7 +1913,15 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     });
 
     scopeEl.querySelectorAll("[data-open-question]").forEach((el) => {
-      el.onclick = () => actions.openQuestionInWorkbench(el.getAttribute("data-open-question"));
+      el.onclick = () => {
+        const qid = el.getAttribute("data-open-question");
+        if (state.activeTab === "workbench" && state.graphView === "obsidian-galaxy") {
+          handleGraphEntitySelection("question", qid);
+          galaxyInstance?.focusNode(qid);
+        } else {
+          actions.openQuestionInWorkbench(qid);
+        }
+      };
     });
 
     scopeEl.querySelectorAll("[data-select-step]").forEach((el) => {
@@ -1637,6 +2049,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
           });
         }
         refreshDrawerOnly();
+        refreshDirectorySidebarOnly();
       };
     });
 
@@ -1688,30 +2101,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       };
     });
 
-    scopeEl.querySelectorAll("[data-open-sprout]").forEach((el) => {
-      el.onclick = () => {
-        const gid = el.getAttribute("data-open-sprout");
-        selectAndTrackEntity("sprout", gid);
-        state.graphView = "exp-mindmap";
-        state.expFamilyFilter = "ALL";
-        state._pendingExpandNodeId = gid;
-        state.activeTab = "workbench";
-        renderApp();
-      };
-    });
-
-    scopeEl.querySelectorAll("[data-open-custom-sprout]").forEach((el) => {
-      el.onclick = () => {
-        const cid = el.getAttribute("data-open-custom-sprout");
-        const sp = state.customSprouts.find((x) => x.id === cid);
-        selectAndTrackEntity("custom-sprout", cid, sp ? sp.title : cid);
-        state.graphView = "exp-mindmap";
-        state.expFamilyFilter = "ALL";
-        state._pendingExpandNodeId = cid;
-        state.activeTab = "workbench";
-        renderApp();
-      };
-    });
+    // [data-open-sprout] and [data-open-custom-sprout] are handled above in bindDelegatedActions
   }
 
   function openCalculatorFromSearch(calcId) {
@@ -2027,7 +2417,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       if (e.key === "Escape") {
         let handled = false;
         const drop = hostEl.querySelector("#global-search-results");
-        if (drop && drop.style.display !== "none") {
+        if (drop && drop.style.display && drop.style.display !== "none") {
           drop.style.display = "none";
           handled = true;
         }
@@ -2052,6 +2442,10 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
             trig.classList.remove("is-active");
             trig.setAttribute("aria-expanded", "false");
           }
+          handled = true;
+        }
+        if (!handled && state.activeTab === "workbench" && hasActiveHighlightState()) {
+          clearGraphHighlight();
           handled = true;
         }
         if (handled) e.preventDefault();
@@ -2178,9 +2572,11 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
 
     const clampWidth = (rawWidth) => {
       const shellWidth = shellEl.getBoundingClientRect().width;
+      const sidebarWidth = state.dirCollapsed ? 0 : 248;
+      const reservedLeft = sidebarWidth + 280;
       const maxAllowed =
-        shellWidth > MIN_DRAWER_WIDTH + 280
-          ? Math.min(MAX_DRAWER_WIDTH, Math.round(shellWidth - 280))
+        shellWidth > MIN_DRAWER_WIDTH + reservedLeft
+          ? Math.min(MAX_DRAWER_WIDTH, Math.round(shellWidth - reservedLeft))
           : MAX_DRAWER_WIDTH;
       return Math.max(MIN_DRAWER_WIDTH, Math.min(maxAllowed, Math.round(rawWidth)));
     };
@@ -2301,6 +2697,11 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     if (state.activeTab === "workbench") {
       mountWorkbenchEngines();
       bindWorkbenchResizer();
+      bindDirectorySidebarEvents();
+
+      hostEl.querySelector("#wb-dir-expand-btn")?.addEventListener("click", () => {
+        toggleDirectoryCollapsed(false);
+      });
 
       hostEl.querySelector("#wb-exp-fam-select")?.addEventListener("change", (e) => {
         state.expFamilyFilter = e.target.value;
@@ -2424,25 +2825,16 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       hostEl.querySelectorAll("[data-obs-group]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const gKey = btn.getAttribute("data-obs-group");
-          state.obsActiveGroup = state.obsActiveGroup === gKey ? null : gKey;
-          galaxyInstance?.updateConfig({ activeGroupFilter: state.obsActiveGroup });
-          hostEl.querySelectorAll("[data-obs-group]").forEach((row) => {
-            row.classList.toggle("is-active", row.getAttribute("data-obs-group") === state.obsActiveGroup);
-          });
-          // Sync clear-group button presence cleanly
-          const clearBtn = hostEl.querySelector("#wb-obs-clear-group");
-          if (state.obsActiveGroup && !clearBtn) {
-            renderApp();
-          } else if (!state.obsActiveGroup && clearBtn) {
-            clearBtn.remove();
+          if (state.obsActiveGroup === gKey && !state.obsActiveSubgroup) {
+            clearGraphHighlight();
+          } else {
+            selectDirectoryGroup(gKey);
           }
         });
       });
 
       hostEl.querySelector("#wb-obs-clear-group")?.addEventListener("click", () => {
-        state.obsActiveGroup = null;
-        galaxyInstance?.updateConfig({ activeGroupFilter: null });
-        renderApp();
+        clearGraphHighlight({ fitView: true });
       });
 
       hostEl.querySelector("#wb-obs-arrows")?.addEventListener("change", (e) => {
