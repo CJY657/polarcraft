@@ -851,7 +851,7 @@ export function HomePage() {
                   <button
                     type="button"
                     onClick={() => navigate("/quiz")}
-                    className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-clay-ink hover:translate-x-0.5"
+                    className="-mx-3 -my-3 inline-flex min-h-11 w-fit items-center gap-1.5 px-3 text-sm font-semibold text-clay-ink hover:translate-x-0.5"
                   >
                     {quizSummary ? "再次挑战" : "开始测验"}
                     <ArrowRight className="h-4 w-4" />

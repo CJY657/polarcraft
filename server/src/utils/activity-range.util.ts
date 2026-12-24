@@ -4,6 +4,7 @@
  */
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 export type ActivityDateRange = { start: string; end: string };
 
@@ -20,7 +21,8 @@ export function resolveActivityDateRange(
   end: unknown,
   options: { defaultDays: number; maxSpanDays: number }
 ): ActivityDateRange | { error: string } {
-  const todayTs = toUtcDate(new Date().toISOString().slice(0, 10));
+  // 前端按浏览器本地日期传参；若按 UTC 取“今天”，北京时间 0–8 点的请求会被判为未来日期。
+  const todayTs = toUtcDate(new Date(Date.now() + SHANGHAI_OFFSET_MS).toISOString().slice(0, 10));
 
   if (start === undefined && end === undefined) {
     return {

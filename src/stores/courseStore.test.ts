@@ -81,4 +81,20 @@ describe("useCourseDetailStore", () => {
     expect(state.isLoading).toBe(false);
     expect(state.error).toBeNull();
   });
+
+  it("ignores a slow earlier response that arrives after a newer one", async () => {
+    let resolveSlow: (course: Partial<Course>) => void = () => {};
+    mockCourseApi.getPublicCourse
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveSlow = resolve)))
+      .mockResolvedValueOnce({ id: "second" });
+
+    const { fetchCourse, reset } = useCourseDetailStore.getState();
+    const slow = fetchCourse("first");
+    reset();
+    await fetchCourse("second");
+    resolveSlow({ id: "first" });
+    await slow;
+
+    expect(useCourseDetailStore.getState().course?.id).toBe("second");
+  });
 });

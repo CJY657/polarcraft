@@ -1144,6 +1144,7 @@ export function CourseViewer({
   const activePreviewMedia = selectedMedia ?? defaultPreviewMedia;
   // 交互课件独占整个工作区，PPT 演示区暂时隐藏；点回 PPT 或其他资源即恢复
   const isHtmlWorkspace = activePreviewMedia?.type === "html";
+  const hasPreviewPanel = previewMediaList.length > 0;
   useEffect(() => {
     onHtmlWorkspaceChange?.(isHtmlWorkspace);
     return () => onHtmlWorkspaceChange?.(false);
@@ -2078,7 +2079,7 @@ export function CourseViewer({
               {/* 第一行：演示 + 视频 */}
               <div
                 className={
-                  isHtmlWorkspace
+                  isHtmlWorkspace || !hasPreviewPanel
                     ? "grid grid-cols-1 items-start gap-6"
                     : "grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.84fr)] 2xl:grid-cols-[minmax(0,1.26fr)_minmax(400px,0.8fr)]"
                 }
@@ -2212,6 +2213,7 @@ export function CourseViewer({
                 )}
 
                 {/* 资源预览区域 */}
+                {hasPreviewPanel && (
                 <section className="flex min-w-0 flex-col gap-3">
                   {/* 交互课件独占时去掉标题行，全屏按钮改为悬浮在课件左下角 */}
                   {!isHtmlWorkspace && (
@@ -2306,6 +2308,7 @@ export function CourseViewer({
                     )}
                   </div>
                 </section>
+                )}
               </div>
 
               {/* 进度操作与上/下一节导航 */}
