@@ -251,7 +251,6 @@ export class TrailTreeManager {
    * Lives strictly inside .wb-stage below the graph viewport so it never covers any canvas HUD or right drawer.
    */
   renderTrailBarHtml(options = {}) {
-    const isDark = options.canvasTheme === "dark";
     const isTall = Boolean(options.dockTall);
     const cur = this.getNode(this.currentUid);
     const canBack = Boolean(cur && cur.parentUid);
@@ -306,12 +305,12 @@ export class TrailTreeManager {
             </button>
           </div>
         </div>
-        ${this._renderAlwaysVisiblePathSvg({ branchCount, isDark })}
+        ${this._renderAlwaysVisiblePathSvg({ branchCount })}
       </section>
     `;
   }
 
-  _renderAlwaysVisiblePathSvg({ branchCount, isDark }) {
+  _renderAlwaysVisiblePathSvg({ branchCount }) {
     const root = this.nodes[0];
     const isCompact = branchCount >= 3;
     const STEP_X = isCompact ? 196 : 210;
@@ -351,8 +350,8 @@ export class TrailTreeManager {
     const activeChainSet = new Set(this.getActiveChain().map((n) => n.uid));
     const curItem = posMap.get(this.currentUid) || laidOut[0];
 
-    const activeStroke = isDark ? "#a78bfa" : "#111111";
-    const passiveStroke = isDark ? "rgba(255, 255, 255, 0.22)" : "#cbd5e1";
+    const activeStroke = "#111111";
+    const passiveStroke = "#cbd5e1";
 
     const edgeSvg = edges
       .map((e) => {
@@ -386,15 +385,15 @@ export class TrailTreeManager {
       const gh = BOX_H;
       ghostGuideSvg = `
         <path d="M ${sx} ${sy} L ${gx} ${sy}" fill="none"
-              stroke="${isDark ? "rgba(255,255,255,0.22)" : "#cbd5e1"}"
+              stroke="${"#cbd5e1"}"
               stroke-width="1.4" stroke-dasharray="4 4" />
         <g transform="translate(${gx}, ${sy - gh / 2})" style="pointer-events:none">
           <rect width="${gw}" height="${gh}" rx="9"
-                fill="${isDark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.72)"}"
-                stroke="${isDark ? "rgba(255,255,255,0.16)" : "#d4d4d8"}"
+                fill="${"rgba(255,255,255,0.72)"}"
+                stroke="${"#d4d4d8"}"
                 stroke-width="1.2" stroke-dasharray="4 3" />
           <text x="${gw / 2}" y="${gh / 2 + 4}" text-anchor="middle" font-size="11.5" font-weight="500"
-                fill="${isDark ? "#9b9ba4" : "#6e6e73"}">点击图谱节点延伸路径…</text>
+                fill="${"#6e6e73"}">点击图谱节点延伸路径…</text>
         </g>
       `;
     }
@@ -410,7 +409,7 @@ export class TrailTreeManager {
       const ctrlY = Math.max(4, Math.min(sy, ty) - 16);
       loopArcSvg = `
         <path d="M ${sx} ${sy} Q ${(sx + tx) / 2} ${ctrlY}, ${tx} ${ty}"
-              fill="none" stroke="${isDark ? "#f87171" : "#b4432a"}" stroke-width="1.5" stroke-dasharray="4 3" />
+              fill="none" stroke="${"#b4432a"}" stroke-width="1.5" stroke-dasharray="4 3" />
       `;
     }
 
@@ -425,46 +424,30 @@ export class TrailTreeManager {
         const visitSuffix = visits > 1 ? ` ↺${visits}` : "";
 
         const fill = isCur
-          ? isDark
-            ? "#7c3aed"
-            : "#111111"
+          ? "#111111"
           : isOrig
-          ? isDark
-            ? "#242836"
-            : "#eef2ff"
-          : isDark
-          ? "#27272a"
+          ? "#eef2ff"
           : "#ffffff";
 
         const stroke = isCur
-          ? isDark
-            ? "#a78bfa"
-            : "#111111"
+          ? "#111111"
           : isOrig
-          ? isDark
-            ? "#60a5fa"
-            : "#93c5fd"
+          ? "#93c5fd"
           : onActive
-          ? isDark
-            ? "#52525b"
-            : "#a1a1aa"
-          : isDark
-          ? "#3f3f46"
+          ? "#a1a1aa"
           : "#e4e4e7";
 
         const textColor = isCur
           ? "#ffffff"
-          : isDark
-          ? "#f4f4f5"
           : "#111111";
 
         const dotColor = isCur
           ? "#ffffff"
-          : KIND_DOT_COLOR[it.node.kind] || (isDark ? "#a78bfa" : "#2e5bff");
+          : KIND_DOT_COLOR[it.node.kind] || ("#2e5bff");
 
         const focusRing = isCur
           ? `<rect x="-2.5" y="-2.5" width="${it.w + 5}" height="${it.h + 5}" rx="11" fill="none" stroke="${
-              isDark ? "rgba(167,139,250,0.34)" : "rgba(17,17,17,0.14)"
+              "rgba(17,17,17,0.14)"
             }" stroke-width="2" />`
           : "";
 

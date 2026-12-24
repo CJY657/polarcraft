@@ -2,7 +2,6 @@ export type AudienceMode = "beginner" | "undergrad";
 export type UserRole = "student" | "teacher" | "admin" | "super_admin";
 export type ActiveTab = "workbench" | "sandbox" | "growth" | "guide" | "admin";
 export type GraphViewMode = "exp-mindmap" | "kg-mindmap" | "obsidian-galaxy";
-export type CanvasTheme = "paper" | "dark";
 
 /**
  * 主站登录用户信息接口（用于自动推算当前所处学段与控制管理员后台可见性）

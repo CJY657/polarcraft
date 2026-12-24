@@ -47,6 +47,21 @@ jobs:
           pnpm build
           npm run build --prefix server
 
+      - name: Verify analytics key in frontend bundle
+        env:
+          VITE_PUBLIC_POSTHOG_KEY: ${{ vars.VITE_PUBLIC_POSTHOG_KEY }}
+        run: |
+          # Without a key the frontend silently disables analytics, so a missing
+          # variable would otherwise ship as a successful deployment.
+          if [ -z "${VITE_PUBLIC_POSTHOG_KEY//[[:space:]]/}" ]; then
+            echo "::error::VITE_PUBLIC_POSTHOG_KEY is empty. Set it under Settings > Environments > polarcraft-deploy > Variables."
+            exit 1
+          fi
+          if ! grep -rqF --include='*.js' -- "$VITE_PUBLIC_POSTHOG_KEY" dist/assets; then
+            echo "::error::VITE_PUBLIC_POSTHOG_KEY is set but missing from dist/assets, so analytics would be disabled."
+            exit 1
+          fi
+
       - name: Configure deployment SSH
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}

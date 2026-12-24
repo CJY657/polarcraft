@@ -3,7 +3,6 @@ export type {
   ActiveTab,
   AudienceMode,
   BasicCourseModuleProps,
-  CanvasTheme,
   CustomSproutProposal,
   GraphViewMode,
   PolarcraftUserProfile,

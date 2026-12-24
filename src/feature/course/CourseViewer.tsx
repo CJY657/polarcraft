@@ -2605,7 +2605,7 @@ export function CourseViewer({
                     </div>
                   </div>
                 ) : (
-                  <div className="aspect-video flex items-center justify-center rounded-[24px] border-2 border-dashed border-slate-200 dark:border-slate-700">
+                  <div className="aspect-video flex items-center justify-center rounded-[24px] border-2 border-dashed border-slate-200">
                     <p className="text-sm font-medium opacity-40">选择资源查看预览</p>
                   </div>
                 )}

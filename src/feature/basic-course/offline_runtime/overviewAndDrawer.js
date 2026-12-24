@@ -213,6 +213,12 @@ function renderKhanAcademyLessonHtml(lesson, concept, isBeginner) {
 /**
  * Render Right-Hand Inspector Drawer in Workbench (Differentiated: 中学版 vs 本科定量版)
  */
+function renderAnswerMark(stateCls) {
+  if (stateCls === "is-correct") return `<span class="quiz-option-mark">✓ 正确答案</span>`;
+  if (stateCls === "is-wrong") return `<span class="quiz-option-mark">✕ 你的选择</span>`;
+  return "";
+}
+
 export function renderDrawerContent(data, state) {
   const sel = state.selectedEntity || { kind: "welcome" };
   const isBeginner = state.audience === "beginner";
@@ -415,6 +421,7 @@ export function renderDrawerContent(data, state) {
                       <span class="br-choice-key">${String.fromCharCode(65 + idx)}</span>
                       <span>${escapeHtml(opt)}</span>
                     </span>
+                    ${renderAnswerMark(stateCls)}
                   </button>
                 `;
               })
@@ -609,6 +616,7 @@ export function renderDrawerContent(data, state) {
                       <span class="br-choice-key">${String.fromCharCode(65 + idx)}</span>
                       <span>${formatInlineMathText(opt)}</span>
                     </span>
+                    ${renderAnswerMark(stateCls)}
                   </button>
                 `;
               })

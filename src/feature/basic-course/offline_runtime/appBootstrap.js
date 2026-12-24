@@ -105,10 +105,14 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     }
   } catch (_) {}
 
+  // Phones open on the learning path with the directory closed; the graph is one tab away.
+  const isPhone = window.matchMedia?.("(max-width: 720px)").matches === true;
+
   const DIR_COLLAPSED_KEY = "polarcraft_bc_dir_collapsed_v1";
-  let initialDirCollapsed = false;
+  let initialDirCollapsed = isPhone;
   try {
-    initialDirCollapsed = localStorage.getItem(DIR_COLLAPSED_KEY) === "1";
+    const savedCollapsed = localStorage.getItem(DIR_COLLAPSED_KEY);
+    if (savedCollapsed !== null) initialDirCollapsed = savedCollapsed === "1";
   } catch (_) {}
 
   const state = {
@@ -116,11 +120,10 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     isAdmin: initialIdentity.isAdmin,
     inferredHint: initialIdentity.inferredGradeLabel,
     audience: initialIdentity.mode,
-    activeTab: "workbench",
+    activeTab: isPhone ? "guide" : "workbench",
     // DEFAULT IS OBSIDIAN GRAPH! Supports: 'obsidian-galaxy' | 'exp-mindmap' | 'kg-mindmap' | 'split-compare'
     graphView: "obsidian-galaxy",
     splitRightMode: "exp-mindmap", // In 'split-compare', right pane switches between 'exp-mindmap' and 'kg-mindmap'
-    canvasTheme: "paper",
     expFamilyFilter: "ALL",
     projectedQuestionId: null,
     galaxyMinStars: 1,
@@ -228,21 +231,78 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     return hints.join(" ");
   };
 
+  const createStatusRegion = (className) => {
+    const el = document.createElement("div");
+    el.className = className;
+    el.setAttribute("role", "status");
+    return el;
+  };
+  // Re-attached after every re-render: screen readers only announce changes to an existing region.
+  const toastEl = createStatusRegion("pc-toast");
+  toastEl.id = "pc-toast";
+  const announcerEl = createStatusRegion("bc-sr-only");
+
+  const setStatusText = (el, msg) => {
+    el.textContent = "";
+    clearTimeout(el._textTimer);
+    el._textTimer = setTimeout(() => {
+      el.textContent = msg;
+    }, 50);
+  };
+
   const showToast = (msg) => {
-    let t = hostEl.querySelector("#pc-toast");
-    if (!t) {
-      t = document.createElement("div");
-      t.id = "pc-toast";
-      t.className = "pc-toast";
-      hostEl.appendChild(t);
-    }
-    t.textContent = msg;
-    t.style.opacity = "1";
-    clearTimeout(t._timer);
-    t._timer = setTimeout(() => {
-      t.style.opacity = "0";
+    setStatusText(toastEl, msg);
+    toastEl.style.opacity = "1";
+    clearTimeout(toastEl._timer);
+    toastEl._timer = setTimeout(() => {
+      toastEl.style.opacity = "0";
     }, 2800);
   };
+
+  // Re-rendering swaps out DOM nodes, which would drop keyboard users back to <body>.
+  const captureFocus = () => {
+    const el = document.activeElement;
+    if (!el || el === hostEl || !hostEl.contains(el)) return null;
+    // Refocusing a text field would reopen the phone keyboard.
+    if (el.matches('textarea, input:not([type="range"], [type="checkbox"], [type="radio"])')) return null;
+    const quote = (value) => `"${value.replace(/["\\]/g, "\\$&")}"`;
+    const dataAttrs = [...el.attributes].filter((a) => a.name.startsWith("data-"));
+    let selector = "";
+    if (el.id) selector = `[id=${quote(el.id)}]`;
+    else if (dataAttrs.length) {
+      selector = el.tagName.toLowerCase() + dataAttrs.map((a) => `[${a.name}=${quote(a.value)}]`).join("");
+    }
+    return {
+      el,
+      selector,
+      index: selector ? [...hostEl.querySelectorAll(selector)].indexOf(el) : -1,
+      inDrawer: Boolean(el.closest(".wb-drawer")),
+    };
+  };
+
+  const focusSnapshot = (snapshot) => {
+    const matches = snapshot.selector ? hostEl.querySelectorAll(snapshot.selector) : [];
+    const fallbacks = snapshot.inDrawer
+      ? [".wb-drawer"]
+      : [".wb-view-btn.is-active", "main h1, main h2", "main"];
+    const candidates = [
+      snapshot.el.isConnected ? snapshot.el : matches[snapshot.index] || matches[0],
+      ...fallbacks.map((sel) => hostEl.querySelector(sel)),
+    ];
+    for (const target of candidates) {
+      if (!target) continue;
+      if (target.matches("main, h1, h2")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+      if (document.activeElement === target) return;
+    }
+  };
+
+  const restoreFocus = (snapshot) => {
+    if (snapshot && !snapshot.el.isConnected) focusSnapshot(snapshot);
+  };
+
+  const describeAnswer = (idx, answerIdx) =>
+    idx === answerIdx ? "回答正确。" : `回答错误，正确答案是 ${String.fromCharCode(65 + answerIdx)}。`;
 
   const rememberCollapseState = () => {
     if (!mindMapInstance) return;
@@ -307,9 +367,9 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
   function refreshTrailBarOnly() {
     const slot = hostEl.querySelector("#trail-bar-slot");
     if (!slot) return;
+    const focused = captureFocus();
     if (state.activeTab === "workbench") {
       slot.innerHTML = trail.renderTrailBarHtml({
-        canvasTheme: state.canvasTheme,
         dockTall: state.trailDockHeight >= 200,
       });
     } else if (state.activeTab === "sandbox") {
@@ -318,6 +378,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       slot.innerHTML = "";
     }
     bindTrailBarEvents();
+    restoreFocus(focused);
   }
 
   function applyTrailJump(tNode) {
@@ -857,7 +918,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
   }
 
   function renderObsidianControlsHtml() {
-    const isDark = state.canvasTheme === "dark";
     const groupCounts = getObsidianGroupCounts();
     const sec = state.obsOpenSections;
 
@@ -882,9 +942,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
           </button>
           <button type="button" id="wb-obs-animate-quick" class="obs-icon-btn" title="动态演化" aria-label="动态演化">
             ${uiIcon("sparkles", 16)}
-          </button>
-          <button type="button" id="wb-toggle-theme" class="obs-icon-btn" title="${isDark ? "切换浅色画布" : "切换 Obsidian 深色画布"}" aria-label="${isDark ? "切换浅色画布" : "切换深色画布"}">
-            ${uiIcon(isDark ? "sun" : "moon", 15)}
           </button>
         </div>
 
@@ -979,7 +1036,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
               <div class="obs-groups-list">
                 ${OBSIDIAN_GROUP_DEFS.map((g) => {
                   const isActive = state.obsActiveGroup === g.key;
-                  const swatch = isDark ? g.colorDark : g.colorLight;
+                  const swatch = g.colorLight;
                   return `
                     <button type="button" class="obs-group-row ${isActive ? "is-active" : ""}" data-obs-group="${g.key}">
                       <span class="obs-group-name">${escapeHtml(g.title)}</span>
@@ -1063,7 +1120,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
   }
 
   function getActiveHighlightMeta(directory) {
-    const isDark = state.canvasTheme === "dark";
     const sel = state.selectedEntity || { kind: "welcome" };
     if (sel.kind === "question") {
       const q = data.questionCases.find((x) => x.id === sel.id);
@@ -1071,7 +1127,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       const g = loc.groupKey ? directory.groupsByKey.get(loc.groupKey) : null;
       return {
         label: q ? `${q.id} ${q.title.split("：")[0]}` : sel.id,
-        color: g ? (isDark ? g.colorDark : g.colorLight) : "var(--obs-accent)",
+        color: g ? (g.colorLight) : "var(--obs-accent)",
       };
     }
     if (sel.kind === "concept") {
@@ -1080,7 +1136,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       const g = loc.groupKey ? directory.groupsByKey.get(loc.groupKey) : null;
       return {
         label: c ? c.name : sel.id,
-        color: g ? (isDark ? g.colorDark : g.colorLight) : "var(--obs-accent)",
+        color: g ? (g.colorLight) : "var(--obs-accent)",
       };
     }
     if (sel.kind === "step") {
@@ -1103,7 +1159,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       if (sub) {
         return {
           label: `${sub.groupTitle} · ${sub.title}`,
-          color: isDark ? sub.colorDark : sub.colorLight,
+          color: sub.colorLight,
         };
       }
     }
@@ -1112,7 +1168,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       if (g) {
         return {
           label: g.title,
-          color: isDark ? g.colorDark : g.colorLight,
+          color: g.colorLight,
         };
       }
     }
@@ -1159,7 +1215,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     const showObsControls = state.graphView === "obsidian-galaxy" || state.graphView === "split-compare";
 
     return `
-      <div class="wb-shell ${state.dirCollapsed ? "is-dir-collapsed" : ""}" data-canvas-theme="${state.canvasTheme}" style="--wb-drawer-width:${state.drawerWidth}px;--wb-trail-dock-height:${state.trailDockHeight}px">
+      <div class="wb-shell ${state.dirCollapsed ? "is-dir-collapsed" : ""}" style="--wb-drawer-width:${state.drawerWidth}px;--wb-trail-dock-height:${state.trailDockHeight}px">
         <aside class="wb-sidebar" id="wb-directory-sidebar" aria-label="两层知识目录" ${state.dirCollapsed ? 'aria-hidden="true"' : ""}>
           ${renderLeftDirectoryHtml(directory, data, state)}
         </aside>
@@ -1286,13 +1342,12 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
 
           <div id="trail-bar-slot" class="wb-trail-dock">
             ${trail.renderTrailBarHtml({
-              canvasTheme: state.canvasTheme,
               dockTall: state.trailDockHeight >= 200,
             })}
           </div>
         </div>
 
-        <aside class="wb-drawer">
+        <aside class="wb-drawer" aria-label="节点详情" tabindex="-1">
           <div
             id="wb-pane-resizer"
             class="wb-resizer"
@@ -1315,8 +1370,10 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     const directory = getCurrentDirectory();
     const chipSlot = hostEl.querySelector("#wb-highlight-chip-slot");
     if (chipSlot) {
+      const focused = captureFocus();
       chipSlot.innerHTML = renderHighlightChipHtml(directory);
       bindDelegatedActions(chipSlot);
+      restoreFocus(focused);
     }
     const hintEl = hostEl.querySelector("#wb-canvas-hint");
     if (hintEl) {
@@ -1336,10 +1393,12 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     const selEnd = activeElId === "wb-dir-filter" ? document.activeElement.selectionEnd : null;
 
     const directory = getCurrentDirectory();
+    const focused = captureFocus();
     sidebarEl.innerHTML = renderLeftDirectoryHtml(directory, data, state);
     const nextScrollEl = sidebarEl.querySelector(".wb-dir-scroll");
     if (nextScrollEl) nextScrollEl.scrollTop = prevScroll;
     bindDirectorySidebarEvents();
+    restoreFocus(focused);
 
     if (activeElId === "wb-dir-filter") {
       const inputEl = sidebarEl.querySelector("#wb-dir-filter");
@@ -1389,7 +1448,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
         mode: mindMapInstance.mode,
         selectedNodeId: null,
         projectedQuestion: null,
-        canvasTheme: state.canvasTheme,
         searchQuery: state.searchQuery,
         audience: state.audience,
         masteredSet: state.masteredSet,
@@ -1575,7 +1633,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
             mode: "kg-mindmap",
             selectedNodeId: id,
             projectedQuestion: pq,
-            canvasTheme: state.canvasTheme,
             searchQuery: state.searchQuery,
             audience: state.audience,
             masteredSet: state.masteredSet,
@@ -1591,7 +1648,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
         projectedQuestion: state.projectedQuestionId
           ? data.questionCases.find((q) => q.id === state.projectedQuestionId)
           : null,
-        canvasTheme: state.canvasTheme,
         searchQuery: state.searchQuery,
         audience: state.audience,
         masteredSet: state.masteredSet,
@@ -1676,7 +1732,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       mode: treeMode,
       selectedNodeId: focusTargetId,
       projectedQuestion: pq,
-      canvasTheme: state.canvasTheme,
       searchQuery: state.searchQuery,
       audience: state.audience,
       masteredSet: state.masteredSet,
@@ -1712,7 +1767,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
 
     gal.updateConfig({
       customSprouts: getVisibleCustomSprouts(),
-      canvasTheme: state.canvasTheme,
       audience: state.audience,
       hsCoreOnly: state.hsCoreOnly,
       masteredSet: state.masteredSet,
@@ -1749,12 +1803,12 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
 
       hostEl.querySelector("#wb-collapse-trunks")?.addEventListener("click", () => {
         mindMapInstance.setCollapsedToDepth(getTreeRoot(), state.splitRightMode === "exp-mindmap" ? 1 : 2);
-        mindMapInstance.render(getTreeRoot(), { mode: state.splitRightMode, canvasTheme: state.canvasTheme, audience: state.audience, masteredSet: state.masteredSet });
+        mindMapInstance.render(getTreeRoot(), { mode: state.splitRightMode, audience: state.audience, masteredSet: state.masteredSet });
         mindMapInstance.fitToScreen();
       });
       hostEl.querySelector("#wb-expand-all")?.addEventListener("click", () => {
         mindMapInstance.collapsedIds.clear();
-        mindMapInstance.render(getTreeRoot(), { mode: state.splitRightMode, canvasTheme: state.canvasTheme, audience: state.audience, masteredSet: state.masteredSet });
+        mindMapInstance.render(getTreeRoot(), { mode: state.splitRightMode, audience: state.audience, masteredSet: state.masteredSet });
         mindMapInstance.fitToScreen();
       });
       hostEl.querySelector("#wb-zoom-in")?.addEventListener("click", () => {
@@ -1780,12 +1834,12 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       mindMapInstance = mm;
       hostEl.querySelector("#wb-collapse-trunks")?.addEventListener("click", () => {
         mindMapInstance.setCollapsedToDepth(getTreeRoot(), state.graphView === "exp-mindmap" ? 1 : 2);
-        mindMapInstance.render(getTreeRoot(), { mode: state.graphView, canvasTheme: state.canvasTheme });
+        mindMapInstance.render(getTreeRoot(), { mode: state.graphView });
         mindMapInstance.fitToScreen();
       });
       hostEl.querySelector("#wb-expand-all")?.addEventListener("click", () => {
         mindMapInstance.collapsedIds.clear();
-        mindMapInstance.render(getTreeRoot(), { mode: state.graphView, canvasTheme: state.canvasTheme });
+        mindMapInstance.render(getTreeRoot(), { mode: state.graphView });
         mindMapInstance.fitToScreen();
       });
       hostEl.querySelector("#wb-zoom-in")?.addEventListener("click", () => mindMapInstance.zoomBy(1.18));
@@ -1804,10 +1858,79 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
     const bodyEl = hostEl.querySelector(".wb-drawer-body");
     if (!headerEl || !bodyEl) return;
     const d = renderDrawerContent(data, state);
+    const keptScrollTop = bodyEl.dataset.selection === selectionKey() ? bodyEl.scrollTop : 0;
+    const focused = captureFocus();
     headerEl.innerHTML = d.headerHtml;
     bodyEl.innerHTML = d.bodyHtml;
-    bodyEl.scrollTop = 0;
+    bodyEl.scrollTop = keptScrollTop;
     bindDelegatedActions(hostEl.querySelector(".wb-drawer"));
+    restoreFocus(focused);
+    syncDetailSheet();
+  }
+
+  function selectionKey() {
+    const sel = state.selectedEntity;
+    return sel && sel.kind !== "welcome" ? `${sel.kind}:${sel.id ?? ""}` : "";
+  }
+
+  let sheetKey = "";
+  let sheetReturnFocus = null;
+
+  // Below the stacked-layout breakpoint the drawer would sit off screen, so a selection turns it
+  // into a bottom sheet and the graph shrinks to the space above it (see polarcraft-theme.css).
+  function syncDetailSheet() {
+    const shell = hostEl.querySelector(".wb-shell");
+    const previousKey = sheetKey;
+    sheetKey = shell ? selectionKey() : "";
+    if (!shell) return;
+    const bodyEl = shell.querySelector(".wb-drawer-body");
+    if (bodyEl) bodyEl.dataset.selection = sheetKey;
+    const wasOpen = shell.classList.contains("has-sheet");
+    shell.classList.toggle("has-sheet", Boolean(sheetKey));
+    if (window.matchMedia?.("(max-width: 1080px)").matches !== true) return;
+
+    const drawer = shell.querySelector(".wb-drawer");
+    if (!sheetKey) {
+      const active = document.activeElement;
+      if (previousKey && (active === document.body || drawer?.contains(active))) {
+        if (sheetReturnFocus) focusSnapshot(sheetReturnFocus);
+        else hostEl.querySelector(".wb-view-btn.is-active")?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (!previousKey) {
+      sheetReturnFocus = captureFocus();
+      drawer?.focus({ preventScroll: true });
+    }
+    if (wasOpen && previousKey === sheetKey) return;
+
+    requestAnimationFrame(() => {
+      const stage = shell.querySelector(".wb-stage");
+      if (!stage?.isConnected) return;
+      const offset = parseFloat(hostEl.style.getPropertyValue("--bc-sticky-offset")) || 0;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({
+        top: window.scrollY + stage.getBoundingClientRect().top - offset,
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+      revealSelectionOnGraph();
+    });
+  }
+
+  function revealSelectionOnGraph() {
+    const sel = state.selectedEntity;
+    if (galaxyInstance) {
+      const directory = getCurrentDirectory();
+      const nodeIds =
+        sel?.kind === "directory-group"
+          ? directory.groupsByKey.get(sel.id)?.nodeIds
+          : sel?.kind === "directory-subgroup"
+          ? directory.subgroupMap.get(sel.id)?.nodeIds
+          : null;
+      galaxyInstance.revealNode(nodeIds ? null : galaxyInstance.selectedId);
+      if (nodeIds) galaxyInstance.focusNodeSet(nodeIds);
+    }
+    mindMapInstance?.fitToScreen(mindMapInstance.selectedNodeId);
   }
 
   function bindDelegatedActions(scopeEl) {
@@ -2002,6 +2125,8 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
         const idx = Number(btn.getAttribute("data-predict-idx"));
         state.predictionAnswers[qid] = idx;
         refreshDrawerOnly();
+        const pred = data.questionCases.find((q) => q.id === qid)?.prediction;
+        if (pred) setStatusText(announcerEl, describeAnswer(idx, pred.answerIdx));
       };
     });
 
@@ -2019,13 +2144,14 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
             mindMapInstance.render(mindMapInstance.currentRoot, {
               mode: mindMapInstance.mode,
               selectedNodeId: state.selectedEntity?.id,
-              canvasTheme: state.canvasTheme,
               searchQuery: state.searchQuery,
               audience: state.audience,
               masteredSet: state.masteredSet,
             });
           }
           showToast(`回答正确，「${cObj.name}」已标记为已掌握。`);
+        } else if (cObj?.mcQuiz) {
+          setStatusText(announcerEl, describeAnswer(idx, cObj.mcQuiz.answerIdx));
         }
         refreshDrawerOnly();
       };
@@ -2042,7 +2168,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
           mindMapInstance.render(mindMapInstance.currentRoot, {
             mode: mindMapInstance.mode,
             selectedNodeId: state.selectedEntity?.id,
-            canvasTheme: state.canvasTheme,
             searchQuery: state.searchQuery,
             audience: state.audience,
             masteredSet: state.masteredSet,
@@ -2187,7 +2312,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
           projectedQuestion: state.projectedQuestionId
             ? data.questionCases.find((x) => x.id === state.projectedQuestionId)
             : null,
-          canvasTheme: state.canvasTheme,
           searchQuery: q,
         });
       }
@@ -2504,6 +2628,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
   }
 
   function renderApp() {
+    const focused = captureFocus();
     cleanupEngines();
     state.visibleCustomSprouts = getVisibleCustomSprouts();
 
@@ -2530,6 +2655,7 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
       <main>${mainHtml}</main>
       ${renderOfflineRoleTester()}
     `;
+    hostEl.append(toastEl, announcerEl);
     bindTrailBarEvents();
     bindDelegatedActions(hostEl);
     bindGlobalSearch();
@@ -2736,11 +2862,6 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
           selectedId: nextSel,
         });
         galaxyInstance?.fitToScreen();
-      });
-      hostEl.querySelector("#wb-toggle-theme")?.addEventListener("click", () => {
-        rememberCollapseState();
-        state.canvasTheme = state.canvasTheme === "paper" ? "dark" : "paper";
-        renderApp();
       });
       const syncObsPanelVisibility = () => {
         const panel = hostEl.querySelector("#wb-obs-settings-panel");
@@ -3150,6 +3271,9 @@ export function mountBasicCourseApp(hostEl, baseRawData, options = {}) {
         showToast("已撤回全部示例导入，恢复初始图谱");
       });
     }
+
+    restoreFocus(focused);
+    syncDetailSheet();
   }
 
   let stickyObserverCleanup = null;

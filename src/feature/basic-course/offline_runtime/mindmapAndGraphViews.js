@@ -82,6 +82,37 @@ export function buildLiveExpTree(baseTree, customSprouts = [], familyFilter = "A
   return clone;
 }
 
+// Touch contacts jitter, so a tap may drift this far before it counts as a drag.
+const TOUCH_TAP_SLOP = 8;
+// Radius that gives a 44px touch target around small graph nodes.
+const TOUCH_HIT_RADIUS = 22;
+
+function pinchGeometry(pointers, rect) {
+  const [a, b] = [...pointers.values()];
+  return {
+    midX: (a.x + b.x) / 2 - rect.left,
+    midY: (a.y + b.y) / 2 - rect.top,
+    dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+  };
+}
+
+function startPinch(pointers, rect, view) {
+  const { midX, midY, dist } = pinchGeometry(pointers, rect);
+  return { dist, scale: view.scale, worldX: (midX - view.tx) / view.scale, worldY: (midY - view.ty) / view.scale };
+}
+
+// Zooms with two fingers while keeping the point under their midpoint fixed.
+function applyPinch(pinch, pointers, rect, view, minScale, maxScale) {
+  const { midX, midY, dist } = pinchGeometry(pointers, rect);
+  view.scale = Math.max(minScale, Math.min(maxScale, (pinch.scale * dist) / pinch.dist));
+  view.tx = midX - pinch.worldX * view.scale;
+  view.ty = midY - pinch.worldY * view.scale;
+}
+
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
 export class MindMapEngine {
   constructor(viewportEl, options) {
     this.viewportEl = viewportEl;
@@ -111,14 +142,31 @@ export class MindMapEngine {
   }
 
   _bindEvents() {
-    this.svg.addEventListener("mousedown", (e) => {
-      if (e.target.closest("[data-mm-interactive='1']")) return;
+    this._pointers = new Map();
+    this._pinch = null;
+    this.svg.addEventListener("pointerdown", (e) => {
+      const onCard = Boolean(e.target.closest("[data-mm-interactive='1']"));
+      // Cards fill most of a phone screen, so touch may pan from them; a drag never fires their click.
+      if (e.pointerType === "mouse" && onCard) return;
+      this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this._pointers.size === 2) {
+        this.isPanning = false;
+        this._pinch = startPinch(this._pointers, this.svg.getBoundingClientRect(), this);
+        return;
+      }
       this.isPanning = true;
+      this._panOnCard = onCard;
       this._panOrigin = { x: e.clientX, y: e.clientY };
       this._panMoved = false;
       this.panStart = { x: e.clientX - this.tx, y: e.clientY - this.ty };
     });
     this._onWinMove = (e) => {
+      if (this._pointers.has(e.pointerId)) this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this._pinch) {
+        applyPinch(this._pinch, this._pointers, this.svg.getBoundingClientRect(), this, 0.32, 2.2);
+        this._applyTransform();
+        return;
+      }
       if (!this.isPanning) return;
       if (this._panOrigin && Math.hypot(e.clientX - this._panOrigin.x, e.clientY - this._panOrigin.y) > 5) {
         this._panMoved = true;
@@ -127,8 +175,20 @@ export class MindMapEngine {
       this.ty = e.clientY - this.panStart.y;
       this._applyTransform();
     };
-    this._onWinUp = () => {
-      if (this.isPanning && !this._panMoved && (this.selectedNodeId || this.projectedQuestion)) {
+    this._onWinUp = (e) => {
+      this._pointers.delete(e.pointerId);
+      if (this._pinch) {
+        if (this._pointers.size < 2) this._pinch = null;
+        this.isPanning = false;
+        return;
+      }
+      if (
+        e.type === "pointerup" &&
+        this.isPanning &&
+        !this._panMoved &&
+        !this._panOnCard &&
+        (this.selectedNodeId || this.projectedQuestion)
+      ) {
         if (this.options.onClearHighlight) {
           this.options.onClearHighlight();
         }
@@ -136,8 +196,9 @@ export class MindMapEngine {
       this.isPanning = false;
       this._panMoved = false;
     };
-    window.addEventListener("mousemove", this._onWinMove);
-    window.addEventListener("mouseup", this._onWinUp);
+    window.addEventListener("pointermove", this._onWinMove);
+    window.addEventListener("pointerup", this._onWinUp);
+    window.addEventListener("pointercancel", this._onWinUp);
 
     this.svg.addEventListener(
       "wheel",
@@ -158,8 +219,9 @@ export class MindMapEngine {
   }
 
   destroy() {
-    window.removeEventListener("mousemove", this._onWinMove);
-    window.removeEventListener("mouseup", this._onWinUp);
+    window.removeEventListener("pointermove", this._onWinMove);
+    window.removeEventListener("pointerup", this._onWinUp);
+    window.removeEventListener("pointercancel", this._onWinUp);
   }
 
   _applyTransform() {
@@ -300,7 +362,6 @@ export class MindMapEngine {
     this.audience = config.audience || "undergrad";
     this.masteredSet = config.masteredSet || new Set();
     const isBeginner = this.audience === "beginner";
-    const isDark = config.canvasTheme === "dark";
 
     const starByConcept = new Map();
     const ancestorLit = new Set();
@@ -393,7 +454,7 @@ export class MindMapEngine {
         </marker>
         <style>
           .mm-card-group:hover rect.mm-card-main {
-            stroke: ${isDark ? "#38d1a7" : "#1a3a3a"} !important;
+            stroke: ${"#1a3a3a"} !important;
             stroke-width: 2px !important;
           }
           .mm-toggle-pill:hover rect {
@@ -416,9 +477,9 @@ export class MindMapEngine {
       const inSpotlight = this.projectedQuestion ? ancestorLit.has(tNode.id) : true;
       const starInfo = starByConcept.get(tNode.id);
 
-      let stroke = normalizeAccent(tNode.color || BRANCH_COLORS[tNode.branch || tNode.name], isDark ? "#4ea898" : "#a8a08e");
+      let stroke = normalizeAccent(tNode.color || BRANCH_COLORS[tNode.branch || tNode.name], "#a8a08e");
       let strokeWidth = ed.target.depth === 1 ? 1.85 : 1.4;
-      let opacity = inSpotlight ? (isDark ? 0.72 : 0.65) : 0.25;
+      let opacity = inSpotlight ? (0.65) : 0.25;
 
       if (starInfo) {
         stroke = starInfo.stars === 3 ? "#b87c14" : starInfo.stars === 2 ? "#1d6b63" : "#6b4c9a";
@@ -445,8 +506,8 @@ export class MindMapEngine {
         <path d="M ${sx} ${sy} C ${sx} ${dropY}, ${tx} ${dropY}, ${tx} ${ty + 5}"
               fill="none" stroke="#b4432a" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#mm-loop-arrow)" />
         <g transform="translate(${(sx + tx) / 2 - 122}, ${dropY - 13})">
-          <rect width="244" height="24" rx="12" fill="${isDark ? "#271815" : "#fdf3ef"}" stroke="#b4432a" stroke-width="1.2" />
-          <text x="122" y="15.5" text-anchor="middle" font-size="11.5" font-weight="600" fill="${isDark ? "#f6b8a8" : "#8f311c"}">
+          <rect width="244" height="24" rx="12" fill="${"#fdf3ef"}" stroke="#b4432a" stroke-width="1.2" />
+          <text x="122" y="15.5" text-anchor="middle" font-size="11.5" font-weight="600" fill="${"#8f311c"}">
             ↺ 装置升级反哺：快门改造后重测余晖
           </text>
         </g>
@@ -484,9 +545,9 @@ export class MindMapEngine {
 
       const baseOpacity = !matchesSearch ? 0.45 : !inSpotlight ? 0.72 : isSteppingStone && !isSelected ? 0.74 : 1.0;
 
-      let bgFill = isRoot ? "#111111" : isDark ? "#1c1f2b" : isSteppingStone ? "#f7f7f7" : "#ffffff";
-      let textFill = isRoot ? "#ffffff" : isDark ? "#ffffff" : isSteppingStone ? "#6e6e73" : "#111111";
-      let subFill = isRoot ? "rgba(255,255,255,0.75)" : isDark ? "#a1a1aa" : isSteppingStone ? "#8e8e93" : "#6e6e73";
+      let bgFill = isRoot ? "#111111" : isSteppingStone ? "#f7f7f7" : "#ffffff";
+      let textFill = isRoot ? "#ffffff" : isSteppingStone ? "#6e6e73" : "#111111";
+      let subFill = isRoot ? "rgba(255,255,255,0.75)" : isSteppingStone ? "#8e8e93" : "#6e6e73";
       let strokeColor = isSelected
         ? "#b4432a"
         : starInfo
@@ -497,18 +558,16 @@ export class MindMapEngine {
         ? "#1f7a4c"
         : isSprout
         ? "#1f7a4c"
-        : isDark
-        ? "rgba(130, 179, 171, 0.32)"
         : isSteppingStone
         ? "#d3ccbd"
         : "#dcd5c5";
       let strokeW = isSelected ? 2.2 : starInfo ? 2.0 : isMastered ? 1.8 : 1.15;
 
-      if (starInfo && !isDark) {
+      if (starInfo) {
         bgFill = starInfo.stars === 3 ? "#fef9ee" : "#eff7f5";
-      } else if (isSelected && !isRoot && !isDark) {
+      } else if (isSelected && !isRoot) {
         bgFill = "#fdf4f2";
-      } else if (isMastered && !isRoot && !isDark) {
+      } else if (isMastered && !isRoot) {
         bgFill = "#f1f9f4";
       }
 
@@ -550,7 +609,7 @@ export class MindMapEngine {
                 }" />`
               : ""
           }
-          <rect x="0" y="1.5" width="${it.w}" height="${it.h}" rx="10" fill="${isDark ? "rgba(0,0,0,0.24)" : "rgba(10,10,10,0.032)"}" />
+          <rect x="0" y="1.5" width="${it.w}" height="${it.h}" rx="10" fill="${"rgba(10,10,10,0.032)"}" />
 
           <g class="mm-card-group" data-mm-interactive="1" data-node-click="${escapeHtml(n.id)}" style="cursor:pointer">
             <rect class="mm-card-main" width="${it.w}" height="${it.h}" rx="10" fill="${bgFill}" stroke="${strokeColor}" stroke-width="${strokeW}" ${
@@ -580,8 +639,8 @@ export class MindMapEngine {
                    </g>`
                 : isSteppingStone
                 ? `<g transform="translate(${it.w - 50}, 8)">
-                     <rect width="42" height="20" rx="6" fill="${isDark ? "#1e3338" : "#efeae0"}" stroke="${isDark ? "#33545c" : "#d3ccbd"}" stroke-width="1" />
-                     <text x="21" y="13.5" text-anchor="middle" font-size="11" font-weight="500" fill="${isDark ? "#9cbab3" : "#6a655c"}">选学</text>
+                     <rect width="42" height="20" rx="6" fill="${"#efeae0"}" stroke="${"#d3ccbd"}" stroke-width="1" />
+                     <text x="21" y="13.5" text-anchor="middle" font-size="11" font-weight="500" fill="${"#6a655c"}">选学</text>
                    </g>`
                 : n.isFlagship && it.depth === 1
                 ? `<g transform="translate(${it.w - 66}, 8)">
@@ -590,7 +649,7 @@ export class MindMapEngine {
                    </g>`
                 : !isRoot
                 ? `<text x="${it.w - 14}" y="${it.h / 2 + 5}" text-anchor="middle" font-size="15" font-weight="500" fill="${
-                    isDark ? "#72a8a0" : "#9b9484"
+                    "#9b9484"
                   }">›</text>`
                 : ""
             }
@@ -602,11 +661,11 @@ export class MindMapEngine {
                   it.h / 2 - 12
                 })" style="cursor:pointer">
                    <title>${it.isCollapsed ? `展开 ${it.descendantCount} 项` : "收起分支"}</title>
-                   <rect width="36" height="24" rx="12" fill="${it.isCollapsed ? accent : isDark ? "#172d32" : "#faf5e8"}" stroke="${
-                     it.isCollapsed ? accent : isDark ? "rgba(130,179,171,0.35)" : "#d5cebe"
+                   <rect width="36" height="24" rx="12" fill="${it.isCollapsed ? accent : "#faf5e8"}" stroke="${
+                     it.isCollapsed ? accent : "#d5cebe"
                    }" stroke-width="1.1" />
                    <text x="18" y="16" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" font-weight="600" fill="${
-                     it.isCollapsed ? "#ffffff" : isDark ? "#dcebe7" : "#3a3a3a"
+                     it.isCollapsed ? "#ffffff" : "#3a3a3a"
                    }">${it.isCollapsed ? `+${it.descendantCount}` : "−"}</text>
                  </g>`
               : ""
@@ -668,11 +727,8 @@ export const OBSIDIAN_GROUP_DEFS = [
     cx: -260,
     cy: -165,
     colorLight: "#4e7ab5",
-    colorDark: "#6b9be0",
     tintLight: "rgba(78, 122, 181, 0.055)",
-    tintDark: "rgba(107, 155, 224, 0.068)",
     strokeLight: "rgba(78, 122, 181, 0.24)",
-    strokeDark: "rgba(107, 155, 224, 0.24)",
   },
   {
     key: "luminescence",
@@ -681,11 +737,8 @@ export const OBSIDIAN_GROUP_DEFS = [
     cx: -270,
     cy: 165,
     colorLight: "#c75b5b",
-    colorDark: "#e07070",
     tintLight: "rgba(199, 91, 91, 0.055)",
-    tintDark: "rgba(224, 112, 112, 0.068)",
     strokeLight: "rgba(199, 91, 91, 0.24)",
-    strokeDark: "rgba(224, 112, 112, 0.24)",
   },
   {
     key: "measurement",
@@ -694,11 +747,8 @@ export const OBSIDIAN_GROUP_DEFS = [
     cx: 0,
     cy: 225,
     colorLight: "#c9a24b",
-    colorDark: "#dfb95e",
     tintLight: "rgba(201, 162, 75, 0.062)",
-    tintDark: "rgba(223, 185, 94, 0.070)",
     strokeLight: "rgba(201, 162, 75, 0.28)",
-    strokeDark: "rgba(223, 185, 94, 0.26)",
   },
   {
     key: "reflection",
@@ -707,11 +757,8 @@ export const OBSIDIAN_GROUP_DEFS = [
     cx: 10,
     cy: -215,
     colorLight: "#4ca65c",
-    colorDark: "#62c273",
     tintLight: "rgba(76, 166, 92, 0.055)",
-    tintDark: "rgba(98, 194, 115, 0.068)",
     strokeLight: "rgba(76, 166, 92, 0.24)",
-    strokeDark: "rgba(98, 194, 115, 0.24)",
   },
   {
     key: "chromatic",
@@ -720,11 +767,8 @@ export const OBSIDIAN_GROUP_DEFS = [
     cx: 275,
     cy: -150,
     colorLight: "#8b5cf6",
-    colorDark: "#a78bfa",
     tintLight: "rgba(139, 92, 246, 0.052)",
-    tintDark: "rgba(167, 139, 250, 0.068)",
     strokeLight: "rgba(139, 92, 246, 0.24)",
-    strokeDark: "rgba(167, 139, 250, 0.24)",
   },
   {
     key: "rotation_scat",
@@ -733,11 +777,8 @@ export const OBSIDIAN_GROUP_DEFS = [
     cx: 275,
     cy: 155,
     colorLight: "#3d9ca8",
-    colorDark: "#54b8c4",
     tintLight: "rgba(61, 156, 168, 0.055)",
-    tintDark: "rgba(84, 184, 196, 0.068)",
     strokeLight: "rgba(61, 156, 168, 0.24)",
-    strokeDark: "rgba(84, 184, 196, 0.24)",
   },
 ];
 
@@ -795,7 +836,6 @@ export class ObsidianGalaxyEngine {
     this._bloomAnim = null;
 
     // Obsidian Display & Filter & Forces Configuration
-    this.canvasTheme = "paper";
     this.audience = "undergrad";
     this.hsCoreOnly = false;
     this.masteredSet = new Set();
@@ -1026,13 +1066,13 @@ export class ObsidianGalaxyEngine {
     return base * this.nodeSizeScale;
   }
 
-  _getNodeColor(n, isDark) {
+  _getNodeColor(n) {
     if (!this.colorByGroup) {
-      return isDark ? "#8b8b92" : "#66666b";
+      return "#66666b";
     }
     const sec = CLUSTER_SECTORS[n.clusterKey];
-    if (!sec) return isDark ? "#8b8b92" : "#66666b";
-    return isDark ? sec.colorDark : sec.colorLight;
+    if (!sec) return "#66666b";
+    return sec.colorLight;
   }
 
   updateConfig(cfg = {}) {
@@ -1043,7 +1083,6 @@ export class ObsidianGalaxyEngine {
         this._tickPhysics();
       }
     }
-    if (cfg.canvasTheme !== undefined) this.canvasTheme = cfg.canvasTheme;
     if (cfg.audience !== undefined) this.audience = cfg.audience;
     if (cfg.hsCoreOnly != null) this.hsCoreOnly = cfg.hsCoreOnly;
     if (cfg.masteredSet) this.masteredSet = cfg.masteredSet;
@@ -1237,17 +1276,31 @@ export class ObsidianGalaxyEngine {
     return true;
   }
 
-  _pickNode(sx, sy) {
+  _pickNode(sx, sy, minScreenRadius = 0) {
     const w = this._screenToWorld(sx, sy);
     const activeSet = this._getVisibleNodeSet();
+    let nearest = null;
+    let nearestDist = Infinity;
     for (let i = this.nodes.length - 1; i >= 0; i--) {
       const n = this.nodes[i];
       if (!this._isNodeShown(n, activeSet)) continue;
       const r = this._getNodeRadius(n);
-      const hitR = Math.max(r + 7 / this.scale, 10 / this.scale);
-      if (Math.hypot(w.x - n.x, w.y - n.y) <= hitR) return n;
+      const hitR = Math.max(r + 7 / this.scale, 10 / this.scale, minScreenRadius / this.scale);
+      const d = Math.hypot(w.x - n.x, w.y - n.y);
+      if (d > hitR) continue;
+      // Enlarged touch radii overlap, so touch takes the closest node instead of the topmost one.
+      if (!minScreenRadius) return n;
+      if (d < nearestDist) {
+        nearest = n;
+        nearestDist = d;
+      }
     }
-    return null;
+    return nearest;
+  }
+
+  revealNode(nodeId) {
+    this._resize();
+    if (nodeId) this.focusNode(nodeId);
   }
 
   _getNodeSummary(node) {
@@ -1279,13 +1332,26 @@ export class ObsidianGalaxyEngine {
       this._ro.observe(this.viewportEl);
     }
 
-    this.canvas.addEventListener("mousedown", (e) => {
+    this._pointers = new Map();
+    this._pinch = null;
+    this.canvas.addEventListener("pointerdown", (e) => {
       this._camAnim = null;
+      this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this._pointers.size === 2) {
+        this.draggingNode = null;
+        this.isPanning = false;
+        this._pinch = startPinch(this._pointers, this.canvas.getBoundingClientRect(), this);
+        return;
+      }
+      const isTouch = e.pointerType !== "mouse";
+      this._panSlop = isTouch ? TOUCH_TAP_SLOP : 5;
       const rect = this.canvas.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
-      const hit = this._pickNode(sx, sy);
-      if (hit) {
+      const hit = this._pickNode(sx, sy, isTouch ? TOUCH_HIT_RADIUS : 0);
+      // On touch a drag always pans (dense graphs leave no empty space to grab); a tap selects.
+      this._tapNode = isTouch ? hit : null;
+      if (hit && !isTouch) {
         this.draggingNode = hit;
         this._dragMoved = false;
         this.alpha = Math.max(this.alpha, 0.42);
@@ -1312,10 +1378,17 @@ export class ObsidianGalaxyEngine {
     });
 
     this._onWinMove = (e) => {
+      if (this._pointers.has(e.pointerId)) this._pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const rect = this.canvas.getBoundingClientRect();
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
 
+      if (this._pinch) {
+        applyPinch(this._pinch, this._pointers, rect, this, 0.3, 2.8);
+        this.tooltip.style.display = "none";
+        this._notifyZoom();
+        return;
+      }
       if (this.draggingNode) {
         const w = this._screenToWorld(sx, sy);
         this.draggingNode.x = w.x;
@@ -1328,7 +1401,7 @@ export class ObsidianGalaxyEngine {
         return;
       }
       if (this.isPanning) {
-        if (this._panOrigin && Math.hypot(e.clientX - this._panOrigin.x, e.clientY - this._panOrigin.y) > 5) {
+        if (this._panOrigin && Math.hypot(e.clientX - this._panOrigin.x, e.clientY - this._panOrigin.y) > this._panSlop) {
           this._panMoved = true;
         }
         this.tx = e.clientX - this.panStart.x;
@@ -1337,12 +1410,11 @@ export class ObsidianGalaxyEngine {
         return;
       }
 
-      if (sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
+      if (e.pointerType === "mouse" && sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
         const hit = this._pickNode(sx, sy);
         this.hoveredNode = hit;
         this.canvas.style.cursor = hit ? "pointer" : "grab";
         if (hit) {
-          const isDark = this.canvasTheme === "dark";
           const titleText = this.audience === "beginner" && hit.hsFullTitle ? hit.hsFullTitle : hit.fullTitle;
           const kindLabel =
             hit.kind === "question"
@@ -1350,7 +1422,7 @@ export class ObsidianGalaxyEngine {
               : hit.kind === "concept"
               ? "光学概念"
               : "开放探究";
-          const dotColor = this._getNodeColor(hit, isDark);
+          const dotColor = this._getNodeColor(hit);
           const deg = this._getNodeDegree(hit.id);
           const summary = this._getNodeSummary(hit);
           const leftPos = Math.max(12, Math.min(rect.width - 284, sx + 16));
@@ -1380,9 +1452,23 @@ export class ObsidianGalaxyEngine {
       }
     };
 
-    this._onWinUp = () => {
-      if (this.draggingNode && !this._dragMoved) {
-        const clicked = this.draggingNode;
+    this._onWinUp = (e) => {
+      this._pointers.delete(e.pointerId);
+      if (this._pinch || e.type === "pointercancel") {
+        if (this._pointers.size < 2) this._pinch = null;
+        this.draggingNode = null;
+        this.isPanning = false;
+        this._panMoved = false;
+        return;
+      }
+      const clicked =
+        this.draggingNode && !this._dragMoved
+          ? this.draggingNode
+          : this.isPanning && !this._panMoved
+          ? this._tapNode
+          : null;
+      this._tapNode = null;
+      if (clicked) {
         if (clicked.id === this.selectedId && this.options.onClearHighlight) {
           this.selectedId = null;
           this.options.onClearHighlight();
@@ -1405,8 +1491,9 @@ export class ObsidianGalaxyEngine {
       this._panMoved = false;
     };
 
-    window.addEventListener("mousemove", this._onWinMove);
-    window.addEventListener("mouseup", this._onWinUp);
+    window.addEventListener("pointermove", this._onWinMove);
+    window.addEventListener("pointerup", this._onWinUp);
+    window.addEventListener("pointercancel", this._onWinUp);
 
     this.canvas.addEventListener(
       "wheel",
@@ -1517,7 +1604,7 @@ export class ObsidianGalaxyEngine {
     }
   }
 
-  _drawDomainZones(ctx, isDark, bloomLimit = Infinity) {
+  _drawDomainZones(ctx, bloomLimit, screenTransform, placedRects) {
     const groupsByKey = new Map();
     let gx = 0;
     let gy = 0;
@@ -1588,14 +1675,10 @@ export class ObsidianGalaxyEngine {
       if (zoneDimmed) ctx.globalAlpha = 0.26;
       ctx.beginPath();
       ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = isDark ? sec.tintDark : sec.tintLight;
+      ctx.fillStyle = sec.tintLight;
       ctx.fill();
       ctx.strokeStyle = zoneFocused
-        ? isDark
-          ? sec.colorDark
-          : sec.colorLight
-        : isDark
-        ? sec.strokeDark
+        ? sec.colorLight
         : sec.strokeLight;
       ctx.setLineDash(zoneFocused ? [] : [4, 5]);
       ctx.lineWidth = zoneFocused ? 1.5 : 1;
@@ -1604,28 +1687,39 @@ export class ObsidianGalaxyEngine {
       ctx.restore();
     }
 
-    // Second pass: draw architectural pill badges along each zone's outward perimeter
+    // Second pass: pill badges along each zone's outward perimeter, drawn in screen
+    // pixels so their text stays readable at any zoom level.
     for (const z of zones) {
       const { sec, cx, cy, meanX, meanY, rx, ry } = z;
       const zoneDimmed = Boolean(this.activeGroupFilter && this.activeGroupFilter !== sec.key);
-      const accent = isDark ? sec.colorDark : sec.colorLight;
+      const accent = sec.colorLight;
       const titleText = sec.zoneTitle || sec.title;
 
       ctx.save();
-      if (zoneDimmed) ctx.globalAlpha = 0.48;
-      ctx.font = "600 11.5px Inter, 'PingFang SC', sans-serif";
+      ctx.setTransform(...screenTransform);
+      if (zoneDimmed) ctx.globalAlpha = 0.72;
+      ctx.font = "600 12px Inter, 'PingFang SC', sans-serif";
       const tw = ctx.measureText(titleText).width;
-      const px = 10;
-      const bw = tw + px * 2 + 12;
-      const bh = 22;
+      const bw = tw + 32;
+      const bh = 24;
 
       const dx = meanX - gx;
       const dy = meanY - gy;
       const angle = Math.hypot(dx, dy) > 1 ? Math.atan2(dy, dx) : -Math.PI / 2;
-      const anchorX = cx + Math.cos(angle) * rx;
-      const anchorY = cy + Math.sin(angle) * ry;
-      const bx = anchorX - bw / 2 + Math.cos(angle) * (bw * 0.22);
-      const by = anchorY - bh / 2 + Math.sin(angle) * (bh * 0.35);
+      const anchorX = (cx + Math.cos(angle) * rx) * this.scale + this.tx;
+      const anchorY = (cy + Math.sin(angle) * ry) * this.scale + this.ty;
+      let bx = anchorX - bw / 2 + Math.cos(angle) * (bw * 0.22);
+      let baseY = anchorY - bh / 2 + Math.sin(angle) * (bh * 0.35);
+      // Keep on-screen group names clear of the canvas edges and the floating toolbars.
+      if (anchorX >= 0 && anchorX <= this.width) bx = Math.max(4, Math.min(this.width - bw - 4, bx));
+      if (anchorY >= 0 && anchorY <= this.height) baseY = Math.max(56, Math.min(this.height - bh - 60, baseY));
+
+      const step = bh + 4;
+      const by =
+        [0, -step, step, -2 * step, 2 * step]
+          .map((offset) => baseY + offset)
+          .find((y) => !placedRects.some((r) => rectsOverlap(r, { x: bx, y, w: bw, h: bh }))) ?? baseY;
+      placedRects.push({ x: bx, y: by, w: bw, h: bh });
 
       ctx.beginPath();
       if (ctx.roundRect) {
@@ -1633,9 +1727,9 @@ export class ObsidianGalaxyEngine {
       } else {
         ctx.rect(bx, by, bw, bh);
       }
-      ctx.fillStyle = isDark ? "rgba(30, 30, 32, 0.94)" : "rgba(255, 255, 255, 0.95)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
       ctx.fill();
-      ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(213, 204, 184, 0.9)";
+      ctx.strokeStyle = "rgba(213, 204, 184, 0.9)";
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -1646,7 +1740,7 @@ export class ObsidianGalaxyEngine {
 
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = isDark ? "rgba(228, 228, 231, 0.9)" : "rgba(26, 58, 58, 0.86)";
+      ctx.fillStyle = "#1a3a3a";
       ctx.fillText(titleText, bx + 19, by + bh / 2 + 0.5);
       ctx.restore();
     }
@@ -1655,10 +1749,9 @@ export class ObsidianGalaxyEngine {
   _draw(now = performance.now()) {
     const ctx = this.ctx;
     if (!ctx) return;
-    const isDark = this.canvasTheme === "dark";
-    const canvasBg = isDark ? "#1e1e1e" : "#ffffff";
-    const accentHex = isDark ? "#a78bfa" : "#7c3aed";
-    const accentRgb = isDark ? "167, 139, 250" : "124, 58, 237";
+    const canvasBg = "#ffffff";
+    const accentHex = "#7c3aed";
+    const accentRgb = "124, 58, 237";
 
     ctx.clearRect(0, 0, this.width, this.height);
 
@@ -1677,13 +1770,18 @@ export class ObsidianGalaxyEngine {
     const visibleSet = this._getVisibleNodeSet();
     const edges = this._getFilteredEdges();
 
+    // The base transform set by _resize, for text drawn at a fixed screen size.
+    const dpr = window.devicePixelRatio || 1;
+    const screenTransform = [dpr, 0, 0, dpr, 0, 0];
+    const placedRects = [];
+
     ctx.save();
     ctx.translate(this.tx, this.ty);
     ctx.scale(this.scale, this.scale);
 
     // 0. Draw Architectural Thematic Domain Color Blocks & Pill Headers (restored from basic_class)
     if (!visibleSet) {
-      this._drawDomainZones(ctx, isDark, bloomLimit);
+      this._drawDomainZones(ctx, bloomLimit, screenTransform, placedRects);
     }
 
     const hasSubgroupFilter = Boolean(this.activeSubgroupNodeIds && this.activeSubgroupNodeIds.size > 0);
@@ -1728,24 +1826,22 @@ export class ObsidianGalaxyEngine {
       let strokeStyle;
       let width;
       if (isDirectTouch) {
-        strokeStyle = `rgba(${accentRgb}, ${isDark ? 0.82 : 0.74})`;
+        strokeStyle = `rgba(${accentRgb}, ${0.74})`;
         width = 1.45 * this.linkThickness;
       } else if (isSubgroupTouch) {
         const bothIn = this.activeSubgroupNodeIds.has(s.id) && this.activeSubgroupNodeIds.has(t.id);
         strokeStyle = bothIn
-          ? `rgba(${accentRgb}, ${isDark ? 0.72 : 0.62})`
-          : isDark
-          ? "rgba(255, 255, 255, 0.22)"
+          ? `rgba(${accentRgb}, ${0.62})`
           : "rgba(17, 17, 17, 0.2)";
         width = (bothIn ? 1.35 : 0.95) * this.linkThickness;
       } else if (isGroupTouch) {
-        strokeStyle = isDark ? "rgba(255, 255, 255, 0.28)" : "rgba(17, 17, 17, 0.24)";
+        strokeStyle = "rgba(17, 17, 17, 0.24)";
         width = 1.05 * this.linkThickness;
       } else if (isHighlightState) {
-        strokeStyle = isDark ? "rgba(255, 255, 255, 0.055)" : "rgba(0, 0, 0, 0.055)";
+        strokeStyle = "rgba(0, 0, 0, 0.055)";
         width = 0.75 * this.linkThickness;
       } else {
-        strokeStyle = isDark ? "rgba(255, 255, 255, 0.13)" : "rgba(0, 0, 0, 0.12)";
+        strokeStyle = "rgba(0, 0, 0, 0.12)";
         width = 0.85 * this.linkThickness;
       }
 
@@ -1831,7 +1927,7 @@ export class ObsidianGalaxyEngine {
       }
 
       const drawRadius = this._getNodeRadius(n);
-      const baseColor = this._getNodeColor(n, isDark);
+      const baseColor = this._getNodeColor(n);
       const fillColor = isFocusedPrimary
         ? accentHex
         : this.searchQuery && matchesSearch
@@ -1845,12 +1941,12 @@ export class ObsidianGalaxyEngine {
       if (isFocusedPrimary) {
         ctx.beginPath();
         ctx.arc(n.x, n.y, drawRadius + 4.8, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${accentRgb}, ${isDark ? 0.26 : 0.18})`;
+        ctx.fillStyle = `rgba(${accentRgb}, ${0.18})`;
         ctx.fill();
       } else if (hasSubgroupFilter && matchesSubgroup && !focusId) {
         ctx.beginPath();
         ctx.arc(n.x, n.y, drawRadius + 3.6, 0, Math.PI * 2);
-        ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(17, 17, 17, 0.08)";
+        ctx.fillStyle = "rgba(17, 17, 17, 0.08)";
         ctx.fill();
       }
 
@@ -1865,14 +1961,14 @@ export class ObsidianGalaxyEngine {
         ctx.beginPath();
         ctx.arc(n.x, n.y, drawRadius + 2.4, 0, Math.PI * 2);
         ctx.lineWidth = 1.35;
-        ctx.strokeStyle = isDark ? "#62c273" : "#4ca65c";
+        ctx.strokeStyle = "#4ca65c";
         ctx.stroke();
       } else if (isSprout && !isFocusedPrimary) {
         ctx.beginPath();
         ctx.arc(n.x, n.y, drawRadius + 2.2, 0, Math.PI * 2);
         ctx.setLineDash([2.5, 2.5]);
         ctx.lineWidth = 1.1;
-        ctx.strokeStyle = isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.35)";
+        ctx.strokeStyle = "rgba(0,0,0,0.35)";
         ctx.stroke();
         ctx.setLineDash([]);
       }
@@ -1896,10 +1992,10 @@ export class ObsidianGalaxyEngine {
         labelAlpha = isFocusedPrimary ? 1.0 : 0.95;
       } else if (isHighlightState) {
         // Non-highlighted nodes remain clearly labeled in muted ink so user always sees context
-        const contextFloor = this.textFadeThreshold <= 0.6 ? (n.kind === "question" ? 0.54 : 0.44) : 0.24;
+        const contextFloor = this.textFadeThreshold <= 0.6 ? (n.kind === "question" ? 0.76 : 0.72) : 0.24;
         labelAlpha = Math.max(contextFloor, baseFade * 0.58);
       } else {
-        labelAlpha = Math.max(this.textFadeThreshold <= 0.2 ? 0.52 : 0, baseFade * nodeAlpha * 0.88);
+        labelAlpha = Math.max(this.textFadeThreshold <= 0.2 ? 0.86 : 0, baseFade * nodeAlpha * 0.88);
       }
 
       if (labelAlpha > 0.04) {
@@ -1916,43 +2012,49 @@ export class ObsidianGalaxyEngine {
       }
     }
 
-    // 3. Draw Pure Floating Typography in Two Passes (non-highlighted context first, highlighted on top!)
-    const screenNormFont = Math.max(9.5, Math.min(13.5, 11.5 / Math.pow(this.scale, 0.32)));
-    const drawLabelItem = (item) => {
-      const { n, dispLabel, drawRadius, labelAlpha, isFocusedPrimary, isPriorityLabel } = item;
-      const fontSize = isFocusedPrimary ? screenNormFont + 0.9 : isPriorityLabel && isHighlightState ? screenNormFont + 0.3 : screenNormFont;
-      const labelY = n.y + drawRadius + Math.max(10, fontSize * 0.95);
+    // 3. Labels are drawn in screen pixels (never below 12px). Where they would collide,
+    // focused, highlighted, experiment and well-connected nodes win; the rest appear on zoom.
+    ctx.restore();
 
-      ctx.save();
+    const baseFont = Math.max(12, Math.min(13.5, 11.5 / Math.pow(this.scale, 0.32)));
+    const rank = (item) =>
+      item.isFocusedPrimary ? 0 : item.isPriorityLabel ? 1 : item.n.kind === "question" ? 2 : 3;
+    const ordered = [...fgLabelQueue, ...bgLabelQueue].sort(
+      (a, b) => rank(a) - rank(b) || (b.n.degree || 0) - (a.n.degree || 0)
+    );
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+    const visibleLabels = [];
+    for (const item of ordered) {
+      const { n, dispLabel, drawRadius, isFocusedPrimary, isPriorityLabel } = item;
+      const strong = isPriorityLabel && isHighlightState;
+      const fontSize = isFocusedPrimary ? baseFont + 0.9 : strong ? baseFont + 0.3 : baseFont;
+      const font = `${isFocusedPrimary ? "650" : strong ? "550" : "450"} ${fontSize.toFixed(1)}px Inter, -apple-system, "PingFang SC", sans-serif`;
+      ctx.font = font;
+      const w = ctx.measureText(dispLabel).width;
+      const x = n.x * this.scale + this.tx;
+      const y = (n.y + drawRadius) * this.scale + this.ty + Math.max(10, fontSize * 0.95);
+      const rect = { x: x - w / 2 - 3, y: y - fontSize * 0.65, w: w + 6, h: fontSize * 1.3 };
+      if (!isFocusedPrimary && placedRects.some((r) => rectsOverlap(r, rect))) continue;
+      placedRects.push(rect);
+      visibleLabels.push({ ...item, font, x, y, strong });
+    }
+
+    // Lowest rank first, so the focused label always ends up on top.
+    for (let i = visibleLabels.length - 1; i >= 0; i--) {
+      const { dispLabel, labelAlpha, isFocusedPrimary, isPriorityLabel, strong, font, x, y } = visibleLabels[i];
       ctx.globalAlpha = labelAlpha;
-      ctx.font = `${isFocusedPrimary ? "650" : isPriorityLabel && isHighlightState ? "550" : "450"} ${fontSize.toFixed(1)}px Inter, -apple-system, "PingFang SC", sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
+      ctx.font = font;
       // Soft background halo keeps characters legible over hairlines without drawing any box
       ctx.lineWidth = isPriorityLabel ? 3.2 : 2.6;
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = isDark ? "rgba(30, 30, 30, 0.88)" : "rgba(255, 255, 255, 0.92)";
-      ctx.strokeText(dispLabel, n.x, labelY);
-
-      ctx.fillStyle = isFocusedPrimary
-        ? isDark
-          ? "#ffffff"
-          : "#111111"
-        : isPriorityLabel && isHighlightState
-        ? isDark
-          ? "#f4f4f5"
-          : "#18181b"
-        : isDark
-        ? "#c4c4cc"
-        : "#3c3c43";
-      ctx.fillText(dispLabel, n.x, labelY);
-      ctx.restore();
-    };
-
-    for (const item of bgLabelQueue) drawLabelItem(item);
-    for (const item of fgLabelQueue) drawLabelItem(item);
-
+      ctx.strokeText(dispLabel, x, y);
+      ctx.fillStyle = isFocusedPrimary ? "#111111" : strong ? "#18181b" : "#3c3c43";
+      ctx.fillText(dispLabel, x, y);
+    }
     ctx.restore();
   }
 
@@ -1978,7 +2080,8 @@ export class ObsidianGalaxyEngine {
   destroy() {
     if (this._raf) cancelAnimationFrame(this._raf);
     if (this._ro) this._ro.disconnect();
-    window.removeEventListener("mousemove", this._onWinMove);
-    window.removeEventListener("mouseup", this._onWinUp);
+    window.removeEventListener("pointermove", this._onWinMove);
+    window.removeEventListener("pointerup", this._onWinUp);
+    window.removeEventListener("pointercancel", this._onWinUp);
   }
 }

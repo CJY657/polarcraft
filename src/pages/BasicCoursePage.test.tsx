@@ -278,11 +278,9 @@ describe('BasicCoursePage', () => {
     fireEvent.input(repelSlider!, { target: { value: '1.5' } });
     expect(container.querySelector('[data-obs-val-for="wb-obs-repel-force"]')?.textContent).toBe('1.50');
 
-    // Toggle dark Obsidian theme
-    const themeBtn = container.querySelector('#wb-toggle-theme') as HTMLButtonElement | null;
-    expect(themeBtn).not.toBeNull();
-    fireEvent.click(themeBtn!);
-    expect(container.querySelector('.wb-shell')?.getAttribute('data-canvas-theme')).toBe('dark');
+    // The canvas is light only
+    expect(container.querySelector('#wb-toggle-theme')).toBeNull();
+    expect(container.querySelector('.wb-shell')?.hasAttribute('data-canvas-theme')).toBe(false);
 
     // Escape closes Obsidian settings panel
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -626,8 +624,8 @@ describe('BasicCoursePage', () => {
     expect(container.querySelector('#wb-clear-highlight-btn')).not.toBeNull();
     const canvas = container.querySelector('.wb-canvas-viewport canvas') as HTMLCanvasElement;
     expect(canvas).not.toBeNull();
-    fireEvent.mouseDown(canvas, { clientX: 2, clientY: 2 });
-    fireEvent.mouseUp(window, { clientX: 2, clientY: 2 });
+    fireEvent.pointerDown(canvas, { clientX: 2, clientY: 2, pointerId: 1, pointerType: 'mouse' });
+    fireEvent.pointerUp(window, { clientX: 2, clientY: 2, pointerId: 1, pointerType: 'mouse' });
     expect(container.querySelector('#wb-clear-highlight-btn')).toBeNull();
 
     // 3d. Highlight again -> clicking floating "取消高亮" chip clears highlight

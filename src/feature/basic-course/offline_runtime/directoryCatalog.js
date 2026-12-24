@@ -58,7 +58,6 @@ export function buildTwoLevelDirectory(data, state, visibleCustomSprouts = []) {
       zoneTitle: def.zoneTitle || def.title,
       expFamily: GROUP_EXP_FAMILY_MAP[def.key] || "ALL",
       colorLight: def.colorLight,
-      colorDark: def.colorDark,
       subgroups: [],
       _expItems: [],
       _modMap: new Map(),
@@ -167,7 +166,6 @@ export function buildTwoLevelDirectory(data, state, visibleCustomSprouts = []) {
         kind: "experiments",
         title: EXP_SUBGROUP_TITLES[g.key] || `${g.title}实验`,
         colorLight: g.colorLight,
-        colorDark: g.colorDark,
         items: g._expItems,
         nodeIds,
         nodeIdSet: new Set(nodeIds),
@@ -195,7 +193,6 @@ export function buildTwoLevelDirectory(data, state, visibleCustomSprouts = []) {
         kind: "concepts",
         title: modName,
         colorLight: g.colorLight,
-        colorDark: g.colorDark,
         items,
         nodeIds,
         nodeIdSet: new Set(nodeIds),
@@ -261,7 +258,6 @@ export function resolveEntityDirectoryPath(directory, data, entity) {
  * (Modeled on Linear + Slite + GitBook from Screenrove MCP)
  */
 export function renderLeftDirectoryHtml(directory, data, state) {
-  const isDark = state.canvasTheme === "dark";
   const filterQ = (state.dirFilterQuery || "").trim().toLowerCase();
   const expanded = state.dirExpandedGroups || new Set();
   const activeGroup = state.obsActiveGroup || null;
@@ -309,7 +305,7 @@ export function renderLeftDirectoryHtml(directory, data, state) {
       const isGroupAncestor = Boolean(
         (activeSubgroup && activeGroup === g.key) || (!activeGroup && entityLoc.groupKey === g.key)
       );
-      const dotColor = isDark ? g.colorDark : g.colorLight;
+      const dotColor = g.colorLight;
 
       const subgroupsHtml = matchedSubgroups
         .map((sub) => {
@@ -465,7 +461,6 @@ export function renderLeftDirectoryHtml(directory, data, state) {
  * from the Left Two-Level Directory.
  */
 export function renderDirectoryInspectorHtml(directory, sel, state) {
-  const isDark = state.canvasTheme === "dark";
   const isSub = sel.kind === "directory-subgroup";
   const subObj = isSub ? directory.subgroupMap.get(sel.id) : null;
   const groupObj = isSub
@@ -474,7 +469,7 @@ export function renderDirectoryInspectorHtml(directory, sel, state) {
 
   if (!groupObj) return null;
 
-  const dotColor = isDark ? groupObj.colorDark : groupObj.colorLight;
+  const dotColor = groupObj.colorLight;
   const targetSubgroups = subObj ? [subObj] : groupObj.subgroups;
   const headingTitle = subObj ? subObj.title : groupObj.zoneTitle;
   const nodeCount = subObj ? subObj.count : groupObj.count;

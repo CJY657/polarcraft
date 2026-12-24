@@ -47,7 +47,9 @@ export function renderSandboxAndCalcTab(data, state) {
         <!-- Live Optical Chamber + Spot & Decay Readout -->
         <div class="sb-chamber-grid">
           <div class="sb-chamber-stage">
-            <div id="sb-svg-stage" class="sb-svg-stage"></div>
+            <div id="sb-stage-title" class="sb-stage-title"></div>
+            <div id="sb-svg-stage" class="sb-svg-stage" tabindex="0" role="group" aria-label="冰洲石光路示意图"></div>
+            <p class="sb-scroll-hint">左右滑动查看完整光路</p>
             <div id="sb-stage-caption" class="sb-stage-caption tabular-nums"></div>
           </div>
 
@@ -208,6 +210,7 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
       lastTs: 0,
     };
 
+    const titleEl = sandboxEl.querySelector("#sb-stage-title");
     const svgStage = sandboxEl.querySelector("#sb-svg-stage");
     const captionEl = sandboxEl.querySelector("#sb-stage-caption");
     const spotScreen = sandboxEl.querySelector("#sb-spot-screen");
@@ -226,7 +229,7 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
       sandboxEl.querySelectorAll(".sb-wl-btn").forEach((b) => {
         const w = Number(b.getAttribute("data-wl"));
         const on = w === sb.wl;
-        const fillC = w === 650 ? "#e03e3e" : w === 532 ? "#26b84c" : "#6b4eff";
+        const fillC = w === 650 ? "var(--br-red)" : w === 532 ? "var(--br-green)" : "var(--br-purple)";
         b.style.borderColor = on ? fillC : "#d4d4d8";
         b.style.background = on ? fillC : "#ffffff";
         b.style.color = on ? "#ffffff" : "#3c3c43";
@@ -239,6 +242,11 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
         b.style.color = on ? "#2e5bff" : "#3c3c43";
         b.style.fontWeight = on ? "800" : "600";
       });
+    };
+
+    const setStageTitle = (text, color) => {
+      titleEl.textContent = text;
+      titleEl.style.color = color;
     };
 
     const drawSandbox = () => {
@@ -262,6 +270,12 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
         const yO = 142 + ray.xoMm * 3.8;
         const yE = 142 + ray.xeMm * 3.8 - 18 * Math.sin(sb.rotDeg * DEG);
 
+        setStageTitle(
+          `规范化单池光路：激光源 → 起偏器 P → ${
+            sb.env === "water" ? "纯水折射率匹配槽 + 冰洲石" : "空气中裸放冰洲石"
+          } → 检偏器 A → DLP快门与探测器`,
+          "#cbd5e1"
+        );
         svgStage.innerHTML = `
           <svg viewBox="0 0 680 280" width="100%" height="100%">
             <defs>
@@ -269,38 +283,34 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
             </defs>
             <!-- Optical rail -->
             <line x1="24" y1="252" x2="656" y2="252" stroke="#334155" stroke-width="4" />
-            <text x="30" y="24" fill="#94a3b8" font-size="11.5" font-weight="600">规范化单池光路：激光源 → 起偏器 P → ${
-              sb.env === "water" ? "纯水折射率匹配槽 + 冰洲石" : "空气中裸放冰洲石"
-            } → 检偏器 A → DLP快门与探测器</text>
-
             <!-- Laser Emitter -->
             <rect x="26" y="${yIn - 14}" width="68" height="28" rx="6" fill="#1e293b" stroke="${beamHex}" stroke-width="1.6" />
-            <text x="60" y="${yIn + 4}" text-anchor="middle" fill="#f8fafc" font-size="10.5" font-weight="700">${sb.wl}nm</text>
+            <text x="60" y="${yIn + 5}" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">${sb.wl}nm</text>
 
             <!-- Polarizer P -->
             <rect x="138" y="88" width="10" height="108" rx="4" fill="#334155" stroke="#e9c46a" stroke-width="1.4" />
-            <text x="143" y="78" text-anchor="middle" fill="#e9c46a" font-size="10.5">起偏 ${sb.polDeg}°</text>
+            <text x="143" y="78" text-anchor="middle" fill="#e9c46a" font-size="15">起偏 ${sb.polDeg}°</text>
 
             <!-- Water Cuvette (if water) -->
             ${
               sb.env === "water"
                 ? `<rect x="232" y="68" width="176" height="152" rx="10" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 3" />
-                   <text x="320" y="52" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="600">纯水折射率匹配池 (n=1.33 · 抑制散射)</text>`
-                : `<text x="320" y="52" text-anchor="middle" fill="#f87171" font-size="11" font-weight="600">空气界面 (Δn大 · 粗糙面强散射眩光)</text>`
+                   <text x="320" y="52" text-anchor="middle" fill="#7dd3fc" font-size="15" font-weight="600">纯水折射率匹配池 (n=1.33 · 抑制散射)</text>`
+                : `<text x="320" y="52" text-anchor="middle" fill="#f87171" font-size="15" font-weight="600">空气界面 (Δn大 · 粗糙面强散射眩光)</text>`
             }
 
             <!-- Water impurity faint cyan glow under 405nm -->
             ${
               sb.env === "water" && sb.wl === 405 && !sb.laserOff
                 ? `<line x1="234" y1="${yIn}" x2="406" y2="${yIn}" stroke="#22d3ee" stroke-width="9" stroke-opacity="0.28" filter="url(#glow)" />
-                   <text x="320" y="236" text-anchor="middle" fill="#22d3ee" font-size="10.5">405nm 激发水体微量杂质额外荧光</text>`
+                   <text x="240" y="236" text-anchor="middle" fill="#22d3ee" font-size="15">405nm 激发水体微量杂质额外荧光</text>`
                 : ""
             }
 
             <!-- Calcite Rhombohedron -->
             <polygon points="268,82 372,74 358,202 254,210" fill="rgba(226,232,240,0.14)" stroke="#cbd5e1" stroke-width="2" />
             <line x1="275" y1="196" x2="352" y2="92" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3" />
-            <text x="314" y="102" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700">冰洲石 (φ=${sb.rotDeg}°)</text>
+            <text x="314" y="102" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="700">冰洲石 (φ=${sb.rotDeg}°)</text>
 
             <!-- Surface Scattering Halo at Entry -->
             <circle cx="262" cy="${yIn}" r="${sb.env === "air" ? 24 : 9}" fill="${beamHex}" fill-opacity="${
@@ -332,7 +342,7 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
                   fluorAlpha * (malus.ie / 102)
                 }" />
               </g>
-              <text x="444" y="242" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">
+              <text x="480" y="236" text-anchor="middle" fill="#fca5a5" font-size="15" font-weight="600">
                 ${sb.laserOff ? `余晖衰减中 t = ${sb.offElapsedMs.toFixed(0)} ms` : "四束正交偏振红光荧光通道"}
               </text>
             `
@@ -349,13 +359,13 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
 
             <!-- Analyzer A -->
             <rect x="505" y="76" width="10" height="132" rx="4" fill="#334155" stroke="#38d1a7" stroke-width="1.5" />
-            <text x="510" y="66" text-anchor="middle" fill="#38d1a7" font-size="10.5">检偏 ${sb.anaDeg}°</text>
+            <text x="510" y="66" text-anchor="middle" fill="#38d1a7" font-size="15">检偏 ${sb.anaDeg}°</text>
 
             <!-- DLP Shutter + Phone Camera -->
             <rect x="568" y="84" width="12" height="116" rx="3" fill="#1e1b4b" stroke="#a78bfa" stroke-width="1.4" />
-            <text x="574" y="216" text-anchor="middle" fill="#c4b5fd" font-size="10">DLP快门</text>
+            <text x="574" y="218" text-anchor="middle" fill="#c4b5fd" font-size="15">DLP快门</text>
             <rect x="625" y="74" width="22" height="136" rx="5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.6" />
-            <text x="636" y="226" text-anchor="middle" fill="#e2e8f0" font-size="10">${sb.fps}fps</text>
+            <text x="636" y="232" text-anchor="middle" fill="#e2e8f0" font-size="15">${sb.fps}fps</text>
           </svg>
         `;
         captionEl.innerHTML = `
@@ -364,23 +374,23 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
         `;
       } else if (sb.topo === "series-temp") {
         // Dual-temperature series standardized bench (Teacher Ma's proud design!)
+        setStageTitle("规范化光路①：双温水浴串联同框测温（减少热冲击并消除激光功率与关光零点漂移）", "#38d1a7");
         svgStage.innerHTML = `
           <svg viewBox="0 0 680 280" width="100%" height="100%">
             <line x1="24" y1="252" x2="656" y2="252" stroke="#334155" stroke-width="4" />
-            <text x="30" y="24" fill="#38d1a7" font-size="12" font-weight="700">
-              规范化光路①：双温水浴串联同框测温（减少热冲击并消除激光功率与关光零点漂移）
-            </text>
             <rect x="28" y="126" width="66" height="28" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="1.6" />
-            <text x="61" y="144" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">532nm</text>
+            <text x="61" y="144" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">532nm</text>
 
             <!-- Cell 1: T1 = 22C -->
             <rect x="148" y="74" width="156" height="132" rx="12" fill="rgba(56,189,248,0.13)" stroke="#38bdf8" stroke-width="1.6" />
-            <text x="226" y="64" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="700">恒温水池 #1 (T₁ = 22°C 室温基准)</text>
+            <text x="226" y="46" text-anchor="middle" fill="#38bdf8" font-size="15" font-weight="700">恒温水池 #1</text>
+            <text x="226" y="66" text-anchor="middle" fill="#38bdf8" font-size="15">T₁ = 22°C 室温基准</text>
             <polygon points="186,92 268,86 258,188 176,194" fill="rgba(255,255,255,0.14)" stroke="#cbd5e1" stroke-width="1.8" />
 
             <!-- Cell 2: T2 = 68C -->
             <rect x="352" y="74" width="156" height="132" rx="12" fill="rgba(251,146,60,0.14)" stroke="#fb923c" stroke-width="1.6" />
-            <text x="430" y="64" text-anchor="middle" fill="#fdba74" font-size="11.5" font-weight="700">恒温水池 #2 (T₂ = 68°C 受控升温)</text>
+            <text x="430" y="46" text-anchor="middle" fill="#fdba74" font-size="15" font-weight="700">恒温水池 #2</text>
+            <text x="430" y="66" text-anchor="middle" fill="#fdba74" font-size="15">T₂ = 68°C 受控升温</text>
             <polygon points="390,92 472,86 462,188 380,194" fill="rgba(255,255,255,0.14)" stroke="#cbd5e1" stroke-width="1.8" />
 
             <!-- Shared Laser + Simultaneous Side-View Red Afterglow -->
@@ -389,8 +399,8 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
             <line x1="388" y1="138" x2="466" y2="132" stroke="#ff3b30" stroke-width="5" stroke-opacity="${Math.max(0.12, fluorAlpha * 0.96)}" />
 
             <!-- Top/Side Shared High-speed Phone Camera -->
-            <rect x="256" y="216" width="148" height="26" rx="7" fill="#0f172a" stroke="#e9c46a" stroke-width="1.4" />
-            <text x="330" y="233" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="600">同一画面双 ROI 同步采集</text>
+            <rect x="232" y="216" width="196" height="28" rx="7" fill="#0f172a" stroke="#e9c46a" stroke-width="1.4" />
+            <text x="330" y="235" text-anchor="middle" fill="#fde68a" font-size="15" font-weight="600">同一画面双 ROI 同步采集</text>
           </svg>
         `;
         captionEl.innerHTML = `
@@ -398,31 +408,31 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
         `;
       } else {
         // Multi-wavelength parallel synchronized bench
+        setStageTitle(
+          "马老师规范化光路②：绿光(532nm) ∥ 紫光(405nm) 并联共用快门光路（判别“紫光余晖短100ms”源于亮度阈值还是多能级通道）",
+          "#c084fc"
+        );
         svgStage.innerHTML = `
           <svg viewBox="0 0 680 280" width="100%" height="100%">
             <line x1="24" y1="252" x2="656" y2="252" stroke="#334155" stroke-width="4" />
-            <text x="30" y="24" fill="#c084fc" font-size="12" font-weight="700">
-              马老师规范化光路②：绿光(532nm) ∥ 紫光(405nm) 并联共用快门光路（判别“紫光余晖短100ms”源于亮度阈值还是多能级通道）
-            </text>
+            <rect x="24" y="88" width="76" height="26" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="1.6" />
+            <text x="62" y="106" text-anchor="middle" fill="#86efac" font-size="15" font-weight="700">532nm 绿</text>
 
-            <rect x="28" y="88" width="68" height="26" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="1.6" />
-            <text x="62" y="105" text-anchor="middle" fill="#86efac" font-size="10.5" font-weight="700">532nm 绿</text>
-
-            <rect x="28" y="166" width="68" height="26" rx="6" fill="#1e293b" stroke="#a855f7" stroke-width="1.6" />
-            <text x="62" y="183" text-anchor="middle" fill="#d8b4fe" font-size="10.5" font-weight="700">405nm 紫</text>
+            <rect x="24" y="166" width="76" height="26" rx="6" fill="#1e293b" stroke="#a855f7" stroke-width="1.6" />
+            <text x="62" y="184" text-anchor="middle" fill="#d8b4fe" font-size="15" font-weight="700">405nm 紫</text>
 
             <!-- Shared Mechanical / DLP Chopper -->
             <rect x="156" y="70" width="14" height="142" rx="4" fill="#312e81" stroke="#a78bfa" stroke-width="1.8" />
-            <text x="163" y="58" text-anchor="middle" fill="#c4b5fd" font-size="10.5" font-weight="700">共用同步斩波/DLP光阀</text>
+            <text x="163" y="58" text-anchor="middle" fill="#c4b5fd" font-size="15" font-weight="700">共用同步斩波/DLP光阀</text>
 
             <!-- Shared Water Cuvette & Large Calcite Crystal -->
             <rect x="250" y="64" width="210" height="156" rx="12" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.5" />
             <polygon points="292,76 420,70 406,208 278,212" fill="rgba(255,255,255,0.14)" stroke="#cbd5e1" stroke-width="2" />
-            <text x="352" y="145" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">同一块冰洲石不同高度并行穿过</text>
+            <text x="355" y="145" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="700">同一块冰洲石不同高度并行穿过</text>
 
             <!-- Parallel Beams & Red Afterglows -->
-            <line x1="96" y1="101" x2="540" y2="101" stroke="#22c55e" stroke-width="2.8" stroke-opacity="${beamOnAlpha}" />
-            <line x1="96" y1="179" x2="540" y2="179" stroke="#a855f7" stroke-width="2.8" stroke-opacity="${beamOnAlpha}" />
+            <line x1="100" y1="101" x2="540" y2="101" stroke="#22c55e" stroke-width="2.8" stroke-opacity="${beamOnAlpha}" />
+            <line x1="100" y1="179" x2="540" y2="179" stroke="#a855f7" stroke-width="2.8" stroke-opacity="${beamOnAlpha}" />
 
             <line x1="290" y1="101" x2="412" y2="96" stroke="#ff3b30" stroke-width="5.5" stroke-opacity="${
               !sb.laserOff ? 0.92 : Math.exp(-sb.offElapsedMs / 58)
@@ -431,9 +441,9 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
               !sb.laserOff ? 0.55 : 0.55 * Math.exp(-sb.offElapsedMs / 58)
             }" />
 
-            <rect x="556" y="76" width="76" height="130" rx="10" fill="#0f172a" stroke="#38d1a7" stroke-width="1.5" />
-            <text x="594" y="136" text-anchor="middle" fill="#38d1a7" font-size="10.5" font-weight="700">窄带滤光片</text>
-            <text x="594" y="154" text-anchor="middle" fill="#cbd5e1" font-size="10">+ 高速探测</text>
+            <rect x="551" y="76" width="88" height="130" rx="10" fill="#0f172a" stroke="#38d1a7" stroke-width="1.5" />
+            <text x="595" y="136" text-anchor="middle" fill="#38d1a7" font-size="15" font-weight="700">窄带滤光片</text>
+            <text x="595" y="157" text-anchor="middle" fill="#cbd5e1" font-size="15">+ 高速探测</text>
           </svg>
         `;
         captionEl.innerHTML = `
@@ -456,10 +466,10 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
           <line x1="8" y1="68" x2="128" y2="68" stroke="rgba(255,255,255,0.06)" />
           <!-- Stationary o-ray spot -->
           <circle cx="68" cy="68" r="8.5" fill="${spotColor}" fill-opacity="${oAlpha}" />
-          <text x="68" y="54" text-anchor="middle" fill="#cbd5e1" font-size="9.5">o光(不动)</text>
+          <text x="68" y="53" text-anchor="middle" fill="#cbd5e1" font-size="12">o光(不动)</text>
           <!-- Orbiting e-ray spot -->
           <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="8.5" fill="${spotColor}" fill-opacity="${eAlpha}" />
-          <text x="${ex.toFixed(1)}" y="${(ey + 18).toFixed(1)}" text-anchor="middle" fill="#fde68a" font-size="9.5">e光(绕转)</text>
+          <text x="${ex.toFixed(1)}" y="${(ey < 68 ? ey - 13 : ey + 22).toFixed(1)}" text-anchor="middle" fill="#fde68a" font-size="12">e光(绕转)</text>
         </svg>
       `;
 
@@ -494,12 +504,12 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
       const cursorX = 28 + (Math.min(320, sb.offElapsedMs) / 320) * 260;
 
       decaySvg.innerHTML = `
-        <svg viewBox="0 0 300 110" width="100%" height="100%">
+        <div class="sb-decay-label" style="color:#e8b94a">可见阈值：绿≈${decayInfo.tVisGreen.toFixed(0)}ms · 紫≈${decayInfo.tVisViolet.toFixed(0)}ms</div>
+        <svg viewBox="0 0 300 100" width="100%" height="100%" role="img" aria-label="绿光与紫光的余晖衰减曲线">
           <line x1="28" y1="92" x2="290" y2="92" stroke="#475569" />
           <line x1="28" y1="12" x2="28" y2="92" stroke="#475569" />
           <!-- Detection Threshold Line -->
           <line x1="28" y1="78" x2="290" y2="78" stroke="#e8b94a" stroke-dasharray="4 3" stroke-width="1" />
-          <text x="286" y="22" text-anchor="end" fill="#e8b94a" font-size="10.2">可见阈值：绿≈${decayInfo.tVisGreen.toFixed(0)}ms · 紫≈${decayInfo.tVisViolet.toFixed(0)}ms</text>
           <polyline fill="none" stroke="#22c55e" stroke-width="2" points="${ptsG.join(" ")}" />
           <polyline fill="none" stroke="#c084fc" stroke-width="1.8" stroke-dasharray="4 2" points="${ptsV.join(" ")}" />
           ${sampleTicks.join("")}
@@ -508,9 +518,11 @@ export function bindSandboxAndCalculators(rootEl, data, state, actions) {
               ? `<line x1="${cursorX.toFixed(1)}" y1="12" x2="${cursorX.toFixed(1)}" y2="92" stroke="#f97316" stroke-width="1.8" />`
               : ""
           }
-          <text x="32" y="106" fill="#94a3b8" font-size="10">0ms (关光零点)</text>
-          <text x="288" y="106" text-anchor="end" fill="#c4b5fd" font-size="10">紫色刻度=相机采样点 (320ms)</text>
         </svg>
+        <div class="sb-decay-label sb-decay-axis">
+          <span style="color:#94a3b8">0ms（关光零点）</span>
+          <span style="color:#c4b5fd">紫色刻度 = 相机采样点 · 320ms</span>
+        </div>
       `;
     };
 

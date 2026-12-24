@@ -113,71 +113,6 @@ html.light {
   --nav-underline: #0a0a0a;
 }
 
-html.dark {
-  --color-background: hsl(202 35% 11%);
-  --color-foreground: hsl(196 100% 96%);
-  --color-card: hsl(202 30% 16% / 0.9);
-  --color-card-foreground: hsl(196 100% 96%);
-  --color-popover: hsl(202 30% 14% / 0.94);
-  --color-popover-foreground: hsl(196 100% 96%);
-  --color-primary: hsl(163 73% 59%);
-  --color-primary-foreground: hsl(201 45% 12%);
-  --color-secondary: hsl(201 23% 20%);
-  --color-secondary-foreground: hsl(196 100% 96%);
-  --color-muted: hsl(201 23% 20%);
-  --color-muted-foreground: hsl(200 25% 71%);
-  --color-accent: hsl(201 23% 20%);
-  --color-accent-foreground: hsl(196 100% 96%);
-  --color-destructive: hsl(356 78% 61%);
-  --color-destructive-foreground: hsl(196 100% 96%);
-  --color-border: hsl(198 24% 27%);
-  --color-input: hsl(198 24% 27%);
-  --color-ring: hsl(219 93% 68%);
-  --paper-bg: #0d1b1d;
-  --paper-surface: rgba(13, 27, 29, 0.78);
-  --paper-surface-strong: rgba(16, 35, 40, 0.92);
-  --paper-border: rgba(113, 156, 149, 0.36);
-  --paper-muted: #98b7af;
-  --paper-foreground: #edf8f6;
-  --paper-accent: #38d1a7;
-  --paper-accent-strong: #22b38d;
-  --paper-link: #82b2ff;
-  --paper-link-strong: #a3c6ff;
-  --paper-accent-soft: rgba(56, 209, 167, 0.16);
-  --paper-accent-glow: rgba(56, 209, 167, 0.24);
-  --glass-page-start: #091315;
-  --glass-page-mid: #0f2127;
-  --glass-page-end: #102c34;
-  --glass-orb-a: rgba(56, 209, 167, 0.18);
-  --glass-orb-b: rgba(130, 178, 255, 0.14);
-  --glass-orb-c: rgba(36, 179, 223, 0.1);
-  --glass-panel: rgba(16, 35, 40, 0.74);
-  --glass-panel-strong: rgba(18, 41, 46, 0.88);
-  --glass-panel-soft: rgba(22, 47, 52, 0.62);
-  --glass-chip: rgba(255, 255, 255, 0.06);
-  --glass-stroke: rgba(118, 159, 152, 0.22);
-  --glass-stroke-strong: rgba(152, 193, 186, 0.34);
-  --glass-text-muted: rgba(226, 243, 239, 0.72);
-  --glass-shadow:
-    0 24px 64px -38px rgba(2, 9, 11, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --glass-shadow-strong:
-    0 34px 86px -42px rgba(2, 9, 11, 0.82),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --glass-neon:
-    0 0 0 1px rgba(130, 178, 255, 0.14),
-    0 18px 34px -22px rgba(130, 178, 255, 0.22);
-  --glass-grid: rgba(152, 193, 186, 0.06);
-  --body-overlay: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 18%);
-  --body-accent-blur: color-mix(in srgb, var(--paper-accent) 18%, transparent);
-  --nav-bg: rgba(13, 27, 29, 0.94);
-  --nav-dropdown-bg: #12292e;
-  --nav-item-hover: rgba(255, 255, 255, 0.07);
-  --nav-icon-bg: #16333a;
-  --nav-border: rgba(113, 156, 149, 0.3);
-  --nav-underline: #38d1a7;
-}
-
 :root {
   --paper-link: #0a0a0a;
   --paper-link-strong: #1f1f1f;
@@ -219,7 +154,7 @@ html.dark {
   --glass-radius-lg: 1.5rem;
   --glass-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* Clay brand colors (also addressable in light/dark) */
+  /* Clay brand colors */
   --clay-canvas: #fffaf0;
   --clay-surface-soft: #faf5e8;
   --clay-surface-card: #f5f0e0;
@@ -262,23 +197,6 @@ html.light {
   --research-ink-fg: #fffaf0;
 }
 
-html.dark {
-  --research-canvas: #0d1c20;
-  --research-surface: #12292e;
-  --research-head: #16333a;
-  --research-edge: rgba(152, 193, 186, 0.42);
-  --research-line: rgba(118, 159, 152, 0.26);
-  --research-muted: rgba(226, 243, 239, 0.72);
-  --research-chip: rgba(255, 255, 255, 0.06);
-  --research-lift: 2px 2px 0 0 rgba(2, 9, 11, 0.55);
-  --research-accent: #ff6b9d;
-  --research-accent-ink: #ff94b8;
-  --research-accent-soft: color-mix(in srgb, #ff6b9d 16%, transparent);
-  --research-positive: #4cc38a;
-  --research-ink: #edf8f6;
-  --research-ink-fg: #0d1b1d;
-}
-
 /* Experiment workspace — cream paper and ink chrome, one dark viewing box for footage */
 :root {
   --exp-canvas: #fffaf0;
@@ -297,25 +215,6 @@ html.dark {
   /* 目录层级色取自双色印刷的光学教材：单元普鲁士蓝、实验朱红，资源保持墨色 */
   --exp-level-1: #1f4e79;
   --exp-level-2: #b4432a;
-}
-
-html.dark {
-  --exp-canvas: #0d1b1d;
-  --exp-rail: #0a1618;
-  --exp-raised: #17292c;
-  --exp-sheet: #132528;
-  --exp-line: rgba(237, 248, 246, 0.08);
-  --exp-line-strong: rgba(237, 248, 246, 0.14);
-  --exp-ink: #edf8f6;
-  --exp-body: #cfe0dc;
-  --exp-muted: #a3b8b3;
-  --exp-on-ink: #0d1b1d;
-  --exp-stage: #050b0c;
-  --exp-danger: #e5484d;
-  --exp-success: #4cc38a;
-  /* 深色模式不区分层级色，退回墨色 */
-  --exp-level-1: var(--exp-ink);
-  --exp-level-2: var(--exp-ink);
 }
 
 @theme inline {
@@ -2102,35 +2001,19 @@ select::-webkit-scrollbar-thumb {
   background-clip: content-box;
 }
 
-/* Dark mode scrollbar adjustments */
-@media (prefers-color-scheme: dark) {
-  *::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 255, 255, 0.3);
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(255, 255, 255, 0.5);
-  }
-
-  *::-webkit-scrollbar-thumb:active {
-    background-color: rgba(255, 255, 255, 0.7);
-  }
+/* Scrollbar thumbs on light surfaces */
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.3);
 }
 
-/* Light mode scrollbar adjustments */
-@media (prefers-color-scheme: light) {
-  *::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 0, 0, 0.3);
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(0, 0, 0, 0.5);
-  }
-
-  *::-webkit-scrollbar-thumb:active {
-    background-color: rgba(0, 0, 0, 0.7);
-  }
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(0, 0, 0, 0.5);
 }
+
+*::-webkit-scrollbar-thumb:active {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
 
 /* Ensure scrollbar doesn't affect layout */
 html {

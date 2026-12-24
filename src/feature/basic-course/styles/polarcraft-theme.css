@@ -1,7 +1,7 @@
 /* ============================================================================
    PolariScope Basic Course — Brilliant.org Design System V6.0
    Pure White Canvas · Crisp Ink Black (#111111) · Tactile 3D Bottom-Lip Cards
-   Brilliant Cobalt (#2E5BFF) · Emerald Progress (#26B84C) · Volt Streak (#D2F23A)
+   Brilliant Cobalt (#2E5BFF) · Emerald Progress (#177D36) · Volt Streak (#D2F23A)
    Calm, Spacious, Zero-Clutter STEM Learning Architecture
    ============================================================================ */
 
@@ -21,12 +21,12 @@
   --br-cobalt-hover: #2149e0;
   --br-cobalt-lip: #1c3cc4;
   --br-cobalt-soft: #eef2ff;
-  --br-green: #26b84c;
+  --br-green: #177d36;
   --br-green-soft: #eaf9ee;
   --br-volt: #d2f23a;
-  --br-gold: #a67c00;
+  --br-gold: #8a6700;
   --br-gold-soft: #fff8e1;
-  --br-red: #e03e3e;
+  --br-red: #c92f2f;
   --br-red-soft: #fef2f2;
   --br-purple: #6b4eff;
   --br-purple-soft: #f3f0ff;
@@ -821,19 +821,6 @@
   z-index: 12;
 }
 
-.polarcraft-basic-course-root .wb-shell[data-canvas-theme="dark"] .wb-trail-dock {
-  --trail-dock-bg: #17171a;
-  --trail-dock-head-bg: #202024;
-  --trail-dock-border: #303036;
-  --trail-dock-dot: rgba(255, 255, 255, 0.065);
-  --trail-dock-text: #e4e4e7;
-  --trail-dock-muted: #9b9ba4;
-  --trail-dock-pill-bg: rgba(255, 255, 255, 0.08);
-  --trail-dock-btn-bg: #26262b;
-  --trail-dock-btn-border: #3a3a42;
-  --trail-dock-btn-hover: #a78bfa;
-}
-
 .polarcraft-basic-course-root .bc-trail-dock {
   position: relative;
   display: flex;
@@ -1223,41 +1210,6 @@
 
 .polarcraft-basic-course-root .wb-shell.is-resizing .wb-canvas-viewport {
   pointer-events: none;
-}
-
-.polarcraft-basic-course-root .wb-shell[data-canvas-theme="dark"] {
-  --graph-bg: #1e1e1e;
-  --graph-dot: rgba(255, 255, 255, 0.06);
-  --graph-surface: rgba(38, 38, 41, 0.94);
-  --graph-border: rgba(255, 255, 255, 0.12);
-  --graph-node-text: #e4e4e7;
-  --graph-node-sub: #a1a1aa;
-
-  --obs-accent: #a78bfa;
-  --obs-accent-hover: #8b5cf6;
-  --obs-accent-pill: #8b5cf6;
-  --obs-accent-soft: rgba(167, 139, 250, 0.18);
-  --obs-panel-bg: rgba(38, 38, 40, 0.96);
-  --obs-panel-border: #3a3a3f;
-  --obs-panel-divider: #35353a;
-  --obs-panel-text: #e4e4e7;
-  --obs-panel-muted: #9b9ba4;
-  --obs-panel-hover: rgba(255, 255, 255, 0.07);
-  --obs-switch-off: #4a4a52;
-  --obs-slider-track: #44444b;
-  --obs-slider-thumb: #f4f4f5;
-  --obs-bubble-bg: #f4f4f5;
-  --obs-bubble-text: #18181b;
-  --obs-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
-
-  --dir-bg: #18181b;
-  --dir-border: #2c2c32;
-  --dir-text: #f4f4f5;
-  --dir-muted: #9b9ba4;
-  --dir-hover: rgba(255, 255, 255, 0.06);
-  --dir-active-bg: rgba(255, 255, 255, 0.11);
-  --dir-guide: rgba(255, 255, 255, 0.1);
-  --dir-input-bg: #222227;
 }
 
 /* ============================================================================
@@ -1735,12 +1687,6 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
-.polarcraft-basic-course-root .wb-shell[data-canvas-theme="dark"] .wb-canvas-hint kbd {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.18);
-  color: #e4e4e7;
-}
-
 /* Directory Category/Subcategory Inspector List inside Right Drawer */
 .polarcraft-basic-course-root .wb-dir-inspector-tip {
   padding: 10px 12px;
@@ -1942,11 +1888,6 @@
   background: var(--obs-accent-soft);
   color: var(--obs-accent);
   font-weight: 650;
-}
-
-.polarcraft-basic-course-root .wb-shell[data-canvas-theme="dark"] .wb-view-btn.is-active {
-  background: var(--obs-accent-soft);
-  color: var(--obs-accent);
 }
 
 /* ============================================================================
@@ -2923,6 +2864,22 @@
   box-shadow: 0 3px 0 var(--br-red);
 }
 
+.polarcraft-basic-course-root .quiz-option-mark {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.polarcraft-basic-course-root .bc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .polarcraft-basic-course-root .quiz-option-btn.is-selected {
   background: var(--br-cobalt-soft);
   border-color: var(--br-cobalt);
@@ -3447,14 +3404,39 @@
   border-radius: var(--radius-lg);
   padding: 12px;
   overflow: hidden;
+  container-type: inline-size;
+  container-name: sb-chamber;
+}
+
+.polarcraft-basic-course-root .sb-stage-title {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: balance;
 }
 
 .polarcraft-basic-course-root .sb-svg-stage {
   width: 100%;
   min-height: 180px;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
-  justify-content: center;
+  overflow-x: auto;
+}
+
+.polarcraft-basic-course-root .sb-svg-stage:focus-visible,
+.polarcraft-basic-course-root .calc-plot-box:focus-visible,
+.polarcraft-basic-course-root #plot-rot:focus-visible {
+  outline: 2px solid var(--br-cobalt);
+  outline-offset: 2px;
+}
+
+.polarcraft-basic-course-root .sb-scroll-hint {
+  display: none;
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
 }
 
 .polarcraft-basic-course-root .sb-svg-stage svg,
@@ -3464,6 +3446,18 @@
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+/* Diagram labels are drawn in viewBox units; 544px keeps the 15-unit labels at 12px or more. */
+.polarcraft-basic-course-root .sb-svg-stage svg {
+  min-width: 544px;
+  margin-inline: auto;
+}
+
+@container sb-chamber (max-width: 543px) {
+  .polarcraft-basic-course-root .sb-scroll-hint {
+    display: block;
+  }
 }
 
 .polarcraft-basic-course-root .sb-stage-caption {
@@ -3495,8 +3489,8 @@
 
 .polarcraft-basic-course-root .sb-spot-screen {
   flex: 0 0 auto;
-  width: 112px;
-  height: 112px;
+  width: 140px;
+  height: 140px;
   border-radius: 12px;
   background: #11131a;
   border: 1.5px solid #262b3b;
@@ -3547,6 +3541,18 @@
   border-radius: 10px;
   padding: 6px;
   overflow: hidden;
+}
+
+.polarcraft-basic-course-root .sb-decay-label {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.polarcraft-basic-course-root .sb-decay-axis {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
 }
 
 .polarcraft-basic-course-root .optics-seg-bar {
@@ -4231,6 +4237,36 @@
   }
 }
 
+/* Calculator plots use 10.5-unit labels on a ~355-unit viewBox, so 420px keeps them at 12px or more. */
+@container calc-stage (max-width: 456px) {
+  .polarcraft-basic-course-root .calc-plot-box,
+  .polarcraft-basic-course-root #plot-rot {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow-x: auto;
+  }
+  .polarcraft-basic-course-root .calc-plot-box svg,
+  .polarcraft-basic-course-root #plot-rot svg {
+    display: block;
+    flex: none;
+    min-width: 420px;
+  }
+  .polarcraft-basic-course-root .calc-plot-box::after,
+  .polarcraft-basic-course-root #plot-rot::after {
+    content: "左右滑动查看完整图示";
+    position: sticky;
+    inset-inline-start: 0;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--br-muted);
+  }
+  .polarcraft-basic-course-root #plot-rot::after {
+    display: block;
+    color: #a7bdb7;
+  }
+}
+
 @container calc-stage (max-width: 440px) {
   .polarcraft-basic-course-root .calc-ctrl-box--two-col {
     grid-template-columns: minmax(0, 1fr);
@@ -4270,6 +4306,49 @@
   .polarcraft-basic-course-root .bc-hero-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* A selection turns the drawer into a bottom sheet; the graph keeps the space above it. */
+  .polarcraft-basic-course-root .wb-shell.has-sheet {
+    --wb-sheet-height: min(50dvh, 560px);
+    padding-bottom: var(--wb-sheet-height);
+  }
+  .polarcraft-basic-course-root .wb-shell.has-sheet .wb-stage {
+    height: calc(100dvh - var(--bc-sticky-offset, 122px) - var(--wb-sheet-height));
+    min-height: 260px;
+  }
+  .polarcraft-basic-course-root .wb-shell.has-sheet .wb-trail-dock {
+    display: none;
+  }
+  .polarcraft-basic-course-root .wb-shell.has-sheet .wb-drawer {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 24;
+    height: var(--wb-sheet-height);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--br-border);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 24px rgba(10, 10, 10, 0.14);
+  }
+  .polarcraft-basic-course-root .wb-shell.has-sheet .wb-drawer-header {
+    border-radius: 16px 16px 0 0;
+  }
+  .polarcraft-basic-course-root .wb-shell.has-sheet .wb-drawer-header .crumb {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Graph canvases handle their own drag and pinch gestures. */
+.polarcraft-basic-course-root .wb-canvas-viewport,
+.polarcraft-basic-course-root #wb-split-left,
+.polarcraft-basic-course-root #wb-split-right {
+  touch-action: none;
+}
+
+.polarcraft-basic-course-root .wb-drawer:focus-visible {
+  outline: 2px solid var(--br-cobalt);
+  outline-offset: -2px;
 }
 
 @media (max-width: 920px) {
@@ -4302,6 +4381,10 @@
 }
 
 @media (max-width: 720px) {
+  .polarcraft-basic-course-root .wb-shell:not(.has-sheet) .wb-stage {
+    /* Leaves part of the page outside the canvas so it can still be scrolled by touch. */
+    height: min(560px, 64dvh);
+  }
   .polarcraft-basic-course-root .editorial-hairline-grid,
   .polarcraft-basic-course-root .editorial-hairline-grid--4 {
     grid-template-columns: minmax(0, 1fr);
@@ -4312,6 +4395,30 @@
   .polarcraft-basic-course-root .wb-split-pane:first-child {
     border-inline-end: none;
     border-bottom: 1px solid var(--graph-border);
+  }
+  /* The canvas engine never draws shorter than 260px, so stacked panes must not be squeezed below that. */
+  .polarcraft-basic-course-root .wb-shell:not(.has-sheet) .wb-stage[data-graph-view="split-compare"] {
+    height: auto;
+  }
+  /* Only one pane fits above the detail sheet; the tree stays laid out below, clipped. */
+  .polarcraft-basic-course-root .wb-shell.has-sheet .wb-stage[data-graph-view="split-compare"] {
+    overflow: hidden;
+  }
+  .polarcraft-basic-course-root .wb-shell.has-sheet .wb-split-grid {
+    grid-auto-rows: max-content;
+  }
+  .polarcraft-basic-course-root .wb-shell.has-sheet .wb-split-pane:first-child .wb-split-bar {
+    display: none;
+  }
+  .polarcraft-basic-course-root #wb-split-left,
+  .polarcraft-basic-course-root #wb-split-right {
+    min-height: 280px;
+  }
+  .polarcraft-basic-course-root .wb-split-pane:first-child .wb-split-bar {
+    padding-top: 112px;
+  }
+  .polarcraft-basic-course-root .wb-split-pane + .wb-split-pane .wb-split-bar {
+    padding-top: 8px;
   }
 }
 
@@ -4463,6 +4570,11 @@
   display: grid;
   gap: 18px;
   margin-bottom: 18px;
+}
+
+/* Implicit grid tracks grow to the widest formula and push the whole lesson sideways. */
+.polarcraft-basic-course-root :is(.ka-lesson, .ka-section, .ka-prose, .ka-formula-stack, .ka-symbol-list, .ka-step-list, .ka-example-card, .ka-example-steps, .ka-misconception-list) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .polarcraft-basic-course-root .ka-lead-card {

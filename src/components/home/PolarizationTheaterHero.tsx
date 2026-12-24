@@ -302,7 +302,7 @@ export function PolarizationTheaterHero({
       aria-label={title}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative flex min-h-[420px] w-full select-none flex-col justify-between overflow-hidden rounded-[1.5rem] border border-[#252420] bg-[#090d0e] sm:min-h-[480px] lg:min-h-[520px] dark:border-[rgba(118,159,152,0.24)]"
+      className="relative flex min-h-[420px] w-full select-none flex-col justify-between overflow-hidden rounded-[1.5rem] border border-[#252420] bg-[#090d0e] sm:min-h-[480px] lg:min-h-[520px]"
       style={{ cursor: viewMode === "lens" ? "crosshair" : "default" }}
     >
       <canvas

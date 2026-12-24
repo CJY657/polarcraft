@@ -23,11 +23,11 @@ interface BadgeProps {
 export function Badge({ children, color = "gray", size = "sm", className }: BadgeProps) {
   const colors: Record<BadgeColor, string> = {
     gray: "border-[var(--glass-stroke)] bg-[var(--glass-chip)] text-[var(--paper-foreground)]",
-    green: "border-emerald-700/25 bg-emerald-600/12 text-emerald-900 dark:text-emerald-200",
+    green: "border-emerald-700/25 bg-emerald-600/12 text-emerald-900",
     blue: "border-[var(--glass-stroke-strong)] bg-[var(--paper-accent-soft)] text-[var(--paper-foreground)]",
-    yellow: "border-amber-700/25 bg-amber-500/14 text-amber-900 dark:text-amber-200",
-    orange: "border-orange-700/25 bg-orange-500/14 text-orange-900 dark:text-orange-200",
-    red: "border-red-700/25 bg-red-500/12 text-red-900 dark:text-red-200",
+    yellow: "border-amber-700/25 bg-amber-500/14 text-amber-900",
+    orange: "border-orange-700/25 bg-orange-500/14 text-orange-900",
+    red: "border-red-700/25 bg-red-500/12 text-red-900",
     purple: "border-[var(--glass-stroke-strong)] bg-[var(--glass-chip)] text-[var(--paper-foreground)]",
     cyan: "border-[var(--glass-stroke-strong)] bg-[var(--paper-accent-soft)] text-[var(--paper-foreground)]",
     pink: "border-[var(--glass-stroke-strong)] bg-[var(--glass-chip)] text-[var(--paper-foreground)]",

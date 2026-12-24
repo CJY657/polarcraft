@@ -23,10 +23,11 @@ These settings were checked read-only on 2026-12-07. The deployer rejects a diff
 2. Under that environment's **Secrets**, add:
    - `DEPLOY_SSH_KEY`: the complete unencrypted SSH private key, including header/footer and line breaks. Prefer a dedicated deployment key. Its public key must already be authorized for the deployment account. Never commit either credentials or dotenv files.
    - `DEPLOY_KNOWN_HOSTS`: verified OpenSSH known-hosts entries for the host. Obtain its fingerprint through a trusted channel and compare it before copying entries from a trusted local `known_hosts`. Do not trust an unchecked `ssh-keyscan` result, and never disable host checking.
-3. Optional environment **Variables**:
-   - `DEPLOY_HOST` and `DEPLOY_USER` override the defaults above, but must point to the same verified installation.
-   - `VITE_API_URL`: empty by default, using same-origin `/api`.
-   - `VITE_PUBLIC_POSTHOG_KEY`, `VITE_PUBLIC_POSTHOG_HOST`, `VITE_PUBLIC_POSTHOG_SESSION_RECORDING`: copy the existing **public frontend** production settings if analytics should remain enabled. Defaults are no key, US host and recording disabled. Do not copy backend secrets into these variables.
+3. Under that environment's **Variables**, add:
+   - `VITE_PUBLIC_POSTHOG_KEY` (**required**): the public PostHog project key (`phc_...`). It is compiled into the frontend; without it the site silently records no analytics, so the workflow fails before uploading anything if it is empty or missing from the built bundle.
+   - `VITE_PUBLIC_POSTHOG_HOST`, `VITE_PUBLIC_POSTHOG_SESSION_RECORDING` (optional): default to the US host and recording disabled. Do not copy backend secrets into these variables.
+   - `DEPLOY_HOST` and `DEPLOY_USER` (optional) override the defaults above, but must point to the same verified installation.
+   - `VITE_API_URL` (optional): empty by default, using same-origin `/api`.
 4. Confirm Node 24.22.1 is available to `actions/setup-node`, pnpm 10.33.2 is available from npm, and the runner can reach the server's SSH port. Server egress must reach npm and the public site over HTTPS.
 5. Commit and push the workflow, scripts and README together after review. The first push to `main` with credentials configured will deploy. Alternatively, push before configuring credentials (the run fails without changing production), configure them, then use **Actions → Deploy production → Run workflow → main**.
 
