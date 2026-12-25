@@ -144,6 +144,7 @@ describe('UserService.getActivityDashboardForAdmin', () => {
       activity_breakdown: [],
       module_breakdown: [],
       top_users: [],
+      lapsed_users: [],
     };
     getActivityDashboard.mockResolvedValue(dashboard);
 
@@ -175,6 +176,16 @@ describe('UserService.getActivityDashboardForAdmin', () => {
       top_pages: [],
       activity_breakdown: [],
       module_breakdown: [],
+      lapsed_users: [
+        {
+          user_id: 'lapsed-user',
+          username: 'carol',
+          display_name: 'carol',
+          user_type: null,
+          previous_events: 5,
+          last_activity: null,
+        },
+      ],
       top_users: [
         {
           user_id: 'real-name-user',
@@ -230,6 +241,13 @@ describe('UserService.getActivityDashboardForAdmin', () => {
         real_name: null,
         user_type: null,
       },
+      {
+        id: 'lapsed-user',
+        username: 'carol',
+        nickname: null,
+        real_name: 'Carol Li',
+        user_type: 'student',
+      },
     ]);
 
     const result = await UserService.getActivityDashboardForAdmin(
@@ -243,6 +261,10 @@ describe('UserService.getActivityDashboardForAdmin', () => {
       'real-name-user',
       'nickname-user',
       'legacy-user',
+      'lapsed-user',
+    ]);
+    expect(result.lapsed_users).toEqual([
+      expect.objectContaining({ display_name: 'Carol Li', user_type: 'student', previous_events: 5 }),
     ]);
     expect(result.top_users.map((user) => user.display_name)).toEqual([
       'Alice Wang',
@@ -268,6 +290,7 @@ describe('UserService.getActivityDashboardForAdmin', () => {
       activity_breakdown: [],
       module_breakdown: [],
       top_users: [],
+      lapsed_users: [],
     };
     getActivityDashboard.mockResolvedValue(dashboard);
 
@@ -301,6 +324,7 @@ describe('UserService.getActivityDashboardForAdmin', () => {
       top_pages: [],
       activity_breakdown: [],
       module_breakdown: [],
+      lapsed_users: [],
       top_users: [
         {
           user_id: 'renamed-user',

@@ -125,6 +125,83 @@ export interface AdminActivityModuleBreakdown {
   }>;
 }
 
+export interface AdminActivityDay {
+  date: string;
+  active_users: number;
+  /** Meaningful events (absent on older payloads). */
+  events?: number;
+  pageviews: number;
+  learning_actions: number;
+}
+
+export interface AdminActivityAudience {
+  new_users: number;
+  retained_users: number;
+  returning_users: number;
+  lapsed_users: number;
+  previous_new_users: number;
+  average_active_days: number;
+  previous_average_active_days: number;
+  /** `max_days` null means open-ended. */
+  active_day_buckets: Array<{
+    min_days: number;
+    max_days: number | null;
+    users: number;
+  }>;
+}
+
+export interface AdminActivitySessions {
+  count: number;
+  median_seconds: number;
+}
+
+export interface AdminActivityProgress {
+  experiment_users: number;
+  completion_users: number;
+  quiz_started_users: number;
+  quiz_completed_users: number;
+  average_quiz_percent: number | null;
+}
+
+export interface AdminActivityCohort {
+  /** Monday the cohort's week starts on. */
+  week_start: string;
+  size: number;
+  /** Active people by week offset; index 0 is the first week itself. */
+  active: number[];
+}
+
+export interface AdminActivityHour {
+  /** 1 = 周一 … 7 = 周日，hour 0-23，均为中国时区。 */
+  weekday: number;
+  hour: number;
+  count: number;
+}
+
+export interface AdminActivityDevice {
+  device: 'desktop' | 'mobile' | 'tablet' | 'other';
+  sessions: number;
+  unique_users: number;
+}
+
+export interface AdminActivityExperiment {
+  experiment_id: string;
+  title: string | null;
+  opens: number;
+  unique_users: number;
+  completed_users: number;
+}
+
+export interface AdminActivityLapsedUser {
+  user_id: string;
+  username: string;
+  display_name: string;
+  user_type: UserType | null;
+  previous_events: number;
+  last_activity: string | null;
+}
+
+/** Optional fields are absent on older payloads; their panels stay hidden then. */
 export interface AdminActivityResponse {
   status: 'ok' | 'disabled';
   segment: AdminActivityUserType;
@@ -152,12 +229,18 @@ export interface AdminActivityResponse {
     pageviews: number;
     learning_actions: number;
   } | null;
-  daily: Array<{
-    date: string;
-    active_users: number;
-    pageviews: number;
-    learning_actions: number;
-  }>;
+  daily: AdminActivityDay[];
+  /** The preceding window, day by day. */
+  previous_daily?: AdminActivityDay[];
+  audience?: AdminActivityAudience | null;
+  sessions?: AdminActivitySessions | null;
+  previous_sessions?: AdminActivitySessions | null;
+  progress?: AdminActivityProgress | null;
+  previous_progress?: AdminActivityProgress | null;
+  retention?: AdminActivityCohort[];
+  hourly?: AdminActivityHour[];
+  devices?: AdminActivityDevice[];
+  top_experiments?: AdminActivityExperiment[];
   top_pages: Array<{
     path: string;
     pageviews: number;
@@ -177,8 +260,11 @@ export interface AdminActivityResponse {
     events: number;
     pageviews: number;
     learning_actions: number;
+    active_days?: number;
     last_activity: string | null;
   }>;
+  /** Most active first, capped; `audience.lapsed_users` is the full count. */
+  lapsed_users?: AdminActivityLapsedUser[];
 }
 
 export interface AdminUserActivitySummary {

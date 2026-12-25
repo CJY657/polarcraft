@@ -115,6 +115,38 @@ describe('activity analytics query contract', () => {
   });
 });
 
+describe('meaningful events', () => {
+  it('never count what the PostHog SDK sends by itself', async () => {
+    const { analytics, requests } = fakePort();
+
+    await analytics.getActivityDashboard('2026-07-07', '2026-07-09', 10);
+    await analytics.getPublicActivitySnapshot('2026-07-07', '2026-07-09');
+
+    for (const request of requests) {
+      expect(request.query).toContain("'$web_vitals', '$rageclick'");
+    }
+  });
+});
+
+describe('learning actions', () => {
+  it('count finished quizzes and completed experiments, but not un-marking one', async () => {
+    const { analytics, requests } = fakePort();
+
+    await analytics.getUserAnalytics('user-1');
+    await analytics.getActivityDashboard('2026-07-07', '2026-07-09', 10);
+    await analytics.getPublicActivitySnapshot('2026-07-07', '2026-07-09');
+    await analytics.getLearnerActivityDetail('user-1', '2026-07-07', '2026-07-09');
+
+    const counting = requests.filter((request) => request.query.includes('research_task_completed'));
+    expect(counting).toHaveLength(7);
+    for (const request of counting) {
+      expect(request.query).toMatch(
+        /\(event IN \('experiment_opened', 'quiz_completed', [^)]*\) OR \(event = 'experiment_completion_toggled' AND properties\.completed = true\)\)/
+      );
+    }
+  });
+});
+
 describe('activity analytics without PostHog', () => {
   it('reports every read as disabled', async () => {
     const analytics = createActivityAnalytics(null);
@@ -132,10 +164,21 @@ describe('activity analytics without PostHog', () => {
       summary: null,
       previous_summary: null,
       daily: [],
+      previous_daily: [],
+      audience: null,
+      sessions: null,
+      previous_sessions: null,
+      progress: null,
+      previous_progress: null,
+      retention: [],
+      hourly: [],
+      devices: [],
+      top_experiments: [],
       top_pages: [],
       activity_breakdown: [],
       module_breakdown: [],
       top_users: [],
+      lapsed_users: [],
     });
     await expect(analytics.getPublicActivitySnapshot('2026-07-03', '2026-07-09')).resolves.toEqual({
       status: 'disabled',
@@ -242,12 +285,38 @@ describe('activity analytics: dashboard', () => {
   it('assembles the dashboard from each query’s rows', async () => {
     const { analytics } = fakePort({
       'admin user activity comparison': [
-        ['current', 3, 18, 8, 10],
-        ['previous', 2, 11, 6, 5],
+        ['current', 3, 18, 8, 10, 2, 1, 2, 1, 86.666],
+        ['previous', 2, 11, 6, 5, 1, 0, 0, 0, null],
       ],
       'admin user activity daily': [
-        ['2026-07-08', 2, 5, 4],
-        ['2026-07-09', 3, 3, 6],
+        ['2026-07-05', 2, 11, 6, 5],
+        ['2026-07-08', 2, 9, 5, 4],
+        ['2026-07-09', 3, 9, 3, 6],
+      ],
+      'admin user activity audience': [
+        // new this window
+        ['user-1', 'alice', 'student', '2026-07-08', 2, 0, 0, '2026-07-09T12:00:00.000Z', ['2026-07-06']],
+        // active in both windows
+        ['user-2', null, 'student', '2026-06-30', 1, 1, 4, null, ['2026-07-06', '2026-06-29']],
+        // came back after skipping the previous window
+        ['legacy-user', 'legacy', null, '2026-05-01', 3, 0, 0, '2026-07-08T08:00:00.000Z', ['2026-07-06']],
+        // only in the previous window
+        ['user-4', 'dave', 'student', '2026-07-04', 0, 2, 7, '2026-07-05T08:00:00.000Z', ['2026-06-29']],
+        // long gone
+        ['user-5', 'erin', 'student', '2026-04-01', 0, 0, 0, '2026-04-02T08:00:00.000Z', []],
+      ],
+      'admin user activity sessions': [['current', 4, 95.5]],
+      'admin user activity devices': [
+        ['Desktop', 3, 2],
+        ['Watch', 1, 1],
+      ],
+      'admin user activity hourly': [
+        [3, 20, 6],
+        [0, 1, 4],
+      ],
+      'admin user activity top experiments': [
+        ['exp-1', '冰洲石实验', 5, 2, 1],
+        ['exp-2', '', 1, 1, 0],
       ],
       'admin user activity top pages': [
         ['https://polariscope.fun/courses?unit=1', 5, 2],
@@ -258,9 +327,9 @@ describe('activity analytics: dashboard', () => {
         ['project_application_submitted', 4, 2],
       ],
       'admin user activity top users': [
-        ['user-1', 'alice', 'student', 9, 4, 5, '2026-07-09T12:00:00.000Z'],
-        ['user-2', null, 'student', 6, 3, 3, null],
-        ['legacy-user', 'legacy', null, 4, 2, 1, '2026-07-08T08:00:00.000Z'],
+        ['user-1', 'alice', 'student', 9, 4, 5, '2026-07-09T12:00:00.000Z', 2],
+        ['user-2', null, 'student', 6, 3, 3, null, 1],
+        ['legacy-user', 'legacy', null, 4, 2, 1, '2026-07-08T08:00:00.000Z', 3],
       ],
       'admin user activity module usage': [
         ['/courses', 'user-1', 'alice', 3],
@@ -284,9 +353,59 @@ describe('activity analytics: dashboard', () => {
         learning_actions: 5,
       },
       daily: [
-        { date: '2026-07-07', active_users: 0, pageviews: 0, learning_actions: 0 },
-        { date: '2026-07-08', active_users: 2, pageviews: 5, learning_actions: 4 },
-        { date: '2026-07-09', active_users: 3, pageviews: 3, learning_actions: 6 },
+        { date: '2026-07-07', active_users: 0, events: 0, pageviews: 0, learning_actions: 0 },
+        { date: '2026-07-08', active_users: 2, events: 9, pageviews: 5, learning_actions: 4 },
+        { date: '2026-07-09', active_users: 3, events: 9, pageviews: 3, learning_actions: 6 },
+      ],
+      previous_daily: [
+        { date: '2026-07-04', active_users: 0, events: 0, pageviews: 0, learning_actions: 0 },
+        { date: '2026-07-05', active_users: 2, events: 11, pageviews: 6, learning_actions: 5 },
+        { date: '2026-07-06', active_users: 0, events: 0, pageviews: 0, learning_actions: 0 },
+      ],
+      audience: {
+        new_users: 1,
+        retained_users: 1,
+        returning_users: 1,
+        lapsed_users: 1,
+        previous_new_users: 1,
+        average_active_days: 2,
+        previous_average_active_days: 1.5,
+        active_day_buckets: [
+          { min_days: 1, max_days: 1, users: 1 },
+          { min_days: 2, max_days: 2, users: 1 },
+          { min_days: 3, max_days: null, users: 1 },
+        ],
+      },
+      sessions: { count: 4, median_seconds: 96 },
+      previous_sessions: { count: 0, median_seconds: 0 },
+      progress: {
+        experiment_users: 2,
+        completion_users: 1,
+        quiz_started_users: 2,
+        quiz_completed_users: 1,
+        average_quiz_percent: 86.7,
+      },
+      previous_progress: {
+        experiment_users: 1,
+        completion_users: 0,
+        quiz_started_users: 0,
+        quiz_completed_users: 0,
+        average_quiz_percent: null,
+      },
+      // user-2 started the week before the range; nobody can be "week 1" of the
+      // newest cohort yet, so that cohort stops at its own week.
+      retention: [
+        { week_start: '2026-06-29', size: 2, active: [2, 1] },
+        { week_start: '2026-07-06', size: 1, active: [1] },
+      ],
+      hourly: [{ weekday: 3, hour: 20, count: 6 }],
+      devices: [
+        { device: 'desktop', sessions: 3, unique_users: 2 },
+        { device: 'other', sessions: 1, unique_users: 1 },
+      ],
+      top_experiments: [
+        { experiment_id: 'exp-1', title: '冰洲石实验', opens: 5, unique_users: 2, completed_users: 1 },
+        { experiment_id: 'exp-2', title: null, opens: 1, unique_users: 1, completed_users: 0 },
       ],
       top_pages: [
         { path: '/courses', pageviews: 5, unique_users: 2 },
@@ -328,6 +447,7 @@ describe('activity analytics: dashboard', () => {
           events: 9,
           pageviews: 4,
           learning_actions: 5,
+          active_days: 2,
           last_activity: '2026-07-09T12:00:00.000Z',
         },
         {
@@ -338,6 +458,7 @@ describe('activity analytics: dashboard', () => {
           events: 6,
           pageviews: 3,
           learning_actions: 3,
+          active_days: 1,
           last_activity: null,
         },
         {
@@ -348,10 +469,52 @@ describe('activity analytics: dashboard', () => {
           events: 4,
           pageviews: 2,
           learning_actions: 1,
+          active_days: 3,
           last_activity: '2026-07-08T08:00:00.000Z',
         },
       ],
+      lapsed_users: [
+        {
+          user_id: 'user-4',
+          username: 'dave',
+          display_name: 'dave',
+          user_type: 'student',
+          previous_events: 7,
+          last_activity: '2026-07-05T08:00:00.000Z',
+        },
+      ],
     });
+  });
+
+  it('caps the lapsed list, most active first, but counts everyone', async () => {
+    const { analytics } = fakePort({
+      'admin user activity audience': Array.from({ length: 25 }, (_, index) => [
+        `user-${index}`, null, 'student', '2026-07-04', 0, 1, index, null, [],
+      ]),
+    });
+
+    const { audience, lapsed_users } = await analytics.getActivityDashboard('2026-07-07', '2026-07-09', 10);
+
+    expect(audience?.lapsed_users).toBe(25);
+    expect(lapsed_users).toHaveLength(20);
+    expect(lapsed_users[0].previous_events).toBe(24);
+  });
+
+  it.each([
+    [1, [[1, null]]],
+    [7, [[1, 1], [2, 2], [3, 4], [5, null]]],
+    [30, [[1, 1], [2, 3], [4, 7], [8, null]]],
+    [90, [[1, 1], [2, 5], [6, 15], [16, null]]],
+  ])('groups active days to fit a %i-day range', async (days, expected) => {
+    const { analytics } = fakePort();
+    const end = '2026-07-09';
+    const start = new Date(Date.parse(`${end}T00:00:00Z`) - (days - 1) * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+
+    const { audience } = await analytics.getActivityDashboard(start, end, 10);
+
+    expect(audience?.active_day_buckets.map((bucket) => [bucket.min_days, bucket.max_days])).toEqual(expected);
   });
 });
 

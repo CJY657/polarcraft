@@ -178,30 +178,31 @@ export class UserService {
             ...cachedDashboard,
             top_users: cachedDashboard.top_users.slice(0, userLimit),
           };
-    if (dashboard.top_users.length === 0) {
+    const listedUserIds = [...dashboard.top_users, ...dashboard.lapsed_users].map(
+      (user) => user.user_id
+    );
+    if (listedUserIds.length === 0) {
       return dashboard;
     }
 
-    const identities = await UserModel.findIdentitiesByIdsForAdmin(
-      dashboard.top_users.map((user) => user.user_id)
-    );
+    const identities = await UserModel.findIdentitiesByIdsForAdmin(listedUserIds);
     const identityById = new Map(identities.map((identity) => [identity.id, identity]));
+    const withIdentity = <T extends (typeof dashboard.lapsed_users | typeof dashboard.top_users)[number]>(
+      user: T
+    ): T => {
+      const identity = identityById.get(user.user_id);
+      return {
+        ...user,
+        display_name:
+          identity?.real_name?.trim() || identity?.nickname?.trim() || user.username,
+        user_type: identity?.user_type ?? user.user_type,
+      };
+    };
 
     return {
       ...dashboard,
-      top_users: dashboard.top_users.map((user) => {
-        const identity = identityById.get(user.user_id);
-        const displayName =
-          identity?.real_name?.trim() ||
-          identity?.nickname?.trim() ||
-          user.username;
-
-        return {
-          ...user,
-          display_name: displayName,
-          user_type: identity?.user_type ?? user.user_type,
-        };
-      }),
+      top_users: dashboard.top_users.map(withIdentity),
+      lapsed_users: dashboard.lapsed_users.map(withIdentity),
     };
   }
 

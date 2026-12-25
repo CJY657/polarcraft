@@ -12,11 +12,15 @@
 import { config } from '../config/index.js';
 import type { PublicActivitySnapshot } from '../types/stats.types.js';
 import type {
+  AdminUserActivityAudience,
+  AdminUserActivityCohort,
   AdminUserActivityDashboardResponse,
   AdminUserActivityDateRange,
   AdminUserActivityDetailResponse,
   AdminUserActivityModuleBreakdown,
+  AdminUserActivityProgress,
   AdminUserActivitySegment,
+  AdminUserActivitySessions,
   AdminUserPostHogAnalyticsResponse,
   AdminUserPostHogSummary,
 } from '../types/user.types.js';
@@ -64,11 +68,13 @@ const LEARNING_MODULES: Array<{ module: string; label: string; prefixes: string[
 const OTHER_MODULE = { module: 'other', label: '其他页面' };
 
 /**
- * Learning actions (学习行为): opening an experiment, plus taking part in a
- * research group. Browsing is not one; it already counts as a page view.
+ * Learning actions (学习行为): opening or completing an experiment, finishing a
+ * quiz, plus taking part in a research group. Browsing is not one; it already
+ * counts as a page view. Experiment completion is added in LEARNING_ACTION.
  */
 const LEARNING_EVENTS = [
   'experiment_opened',
+  'quiz_completed',
   'project_application_submitted',
   'research_project_created',
   'research_discussion_posted',
@@ -84,14 +90,24 @@ const LEARNING_EVENTS = [
 const MAX_ROWS = 50_000;
 const WEEK_HOURS = 7 * 24;
 const SUMMARY_WINDOW_DAYS = 10;
+const RETENTION_WEEKS = 8;
+const LAPSED_USERS_LIMIT = 20;
 const TIMEZONE = 'Asia/Shanghai';
 const DAY_MS = 86_400_000;
 
-const LEARNING_ACTION = `event IN (${LEARNING_EVENTS.map((event) => `'${event}'`).join(', ')})`;
+/** Un-marking an experiment sends the same event with `completed: false`. */
+const EXPERIMENT_COMPLETED = `event = 'experiment_completion_toggled' AND properties.completed = true`;
+
+const LEARNING_ACTION = `(event IN (${LEARNING_EVENTS.map((event) => `'${event}'`).join(', ')}) OR (${EXPERIMENT_COMPLETED}))`;
+
+/** Events the PostHog SDK sends by itself; nobody chose to do them. */
+const SYSTEM_EVENTS = ['$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick'];
+
+const NOT_SYSTEM_EVENT = `event NOT IN (${SYSTEM_EVENTS.map((event) => `'${event}'`).join(', ')})`;
 
 /** Meaningful events (有效事件): identified visitors, minus system events. */
 const MEANINGFUL_EVENT = `properties.$is_identified = true
-        AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')`;
+        AND ${NOT_SYSTEM_EVENT}`;
 
 /** Prefer the SPA-reported path, fall back to the raw URL. */
 const PAGE = `coalesce(
@@ -205,6 +221,157 @@ function previousRange(range: AdminUserActivityDateRange): AdminUserActivityDate
     days: range.days,
   };
 }
+
+/** The Monday of the week `date` falls in, as `toStartOfWeek(…, 1)` reports it. */
+function weekStart(date: string): string {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return dateOffset(date, -((weekday + 6) % 7));
+}
+
+/** Active-day groups that stay meaningful for the range length. */
+function activeDayBuckets(rangeDays: number): Array<{ min_days: number; max_days: number | null }> {
+  const lowerBounds = rangeDays <= 7 ? [1, 2, 3, 5] : rangeDays <= 31 ? [1, 2, 4, 8] : [1, 2, 6, 16];
+  return lowerBounds
+    .filter((min) => min <= rangeDays)
+    .map((min, index, bounds) => ({
+      min_days: min,
+      max_days: index === bounds.length - 1 ? null : bounds[index + 1] - 1,
+    }));
+}
+
+type AudienceMember = {
+  user_id: string;
+  username: string;
+  user_type: 'student' | 'teacher' | null;
+  first_day: string;
+  active_days: number;
+  previous_active_days: number;
+  previous_events: number;
+  last_activity: string | null;
+  active_weeks: string[];
+};
+
+function parseAudience(rows: unknown[][]): AudienceMember[] {
+  return rows
+    .filter((row) => typeof row[0] === 'string' && typeof row[3] === 'string')
+    .map((row) => {
+      const userId = row[0] as string;
+      return {
+        user_id: userId,
+        username: typeof row[1] === 'string' && row[1] ? row[1] : userId,
+        user_type: row[2] === 'student' || row[2] === 'teacher' ? row[2] : null,
+        first_day: row[3] as string,
+        active_days: numberOrZero(row[4]),
+        previous_active_days: numberOrZero(row[5]),
+        previous_events: numberOrZero(row[6]),
+        last_activity: stringOrNull(row[7]),
+        active_weeks: Array.isArray(row[8])
+          ? row[8].filter((week): week is string => typeof week === 'string')
+          : [],
+      };
+    });
+}
+
+function averageDays(days: number[]): number {
+  return days.length === 0
+    ? 0
+    : roundOneDecimal(days.reduce((total, count) => total + count, 0) / days.length);
+}
+
+function buildAudience(
+  members: AudienceMember[],
+  range: AdminUserActivityDateRange
+): AdminUserActivityAudience {
+  const active = members.filter((member) => member.active_days > 0);
+  const previouslyActive = members.filter((member) => member.previous_active_days > 0);
+  const newUsers = active.filter((member) => member.first_day >= range.start).length;
+  const retained = active.filter((member) => member.previous_active_days > 0).length;
+  const previous = previousRange(range);
+
+  return {
+    new_users: newUsers,
+    retained_users: retained,
+    returning_users: active.length - newUsers - retained,
+    lapsed_users: previouslyActive.length - retained,
+    previous_new_users: previouslyActive.filter((member) => member.first_day >= previous.start).length,
+    average_active_days: averageDays(active.map((member) => member.active_days)),
+    previous_average_active_days: averageDays(
+      previouslyActive.map((member) => member.previous_active_days)
+    ),
+    active_day_buckets: activeDayBuckets(range.days).map((bucket) => ({
+      ...bucket,
+      users: active.filter(
+        ({ active_days: days }) =>
+          days >= bucket.min_days && (bucket.max_days === null || days <= bucket.max_days)
+      ).length,
+    })),
+  };
+}
+
+/** Weekly cohorts by first activity. Weeks after `end` are left out, not reported as zero. */
+function buildRetention(members: AudienceMember[], end: string): AdminUserActivityCohort[] {
+  const lastWeek = weekStart(end);
+  return Array.from({ length: RETENTION_WEEKS }, (_, index) => {
+    const cohortWeek = dateOffset(lastWeek, (index - RETENTION_WEEKS + 1) * 7);
+    const cohort = members.filter((member) => weekStart(member.first_day) === cohortWeek);
+    return {
+      week_start: cohortWeek,
+      size: cohort.length,
+      active: Array.from({ length: RETENTION_WEEKS - index }, (_week, offset) => {
+        const week = dateOffset(cohortWeek, offset * 7);
+        return cohort.filter((member) => member.active_weeks.includes(week)).length;
+      }),
+    };
+  }).filter((cohort) => cohort.size > 0);
+}
+
+function buildLapsedUsers(
+  members: AudienceMember[]
+): AdminUserActivityDashboardResponse['lapsed_users'] {
+  return members
+    .filter((member) => member.previous_active_days > 0 && member.active_days === 0)
+    .sort((a, b) => b.previous_events - a.previous_events)
+    .slice(0, LAPSED_USERS_LIMIT)
+    .map((member) => ({
+      user_id: member.user_id,
+      username: member.username,
+      display_name: member.username,
+      user_type: member.user_type,
+      previous_events: member.previous_events,
+      last_activity: member.last_activity,
+    }));
+}
+
+function parseProgress(row: unknown[]): AdminUserActivityProgress {
+  return {
+    experiment_users: numberOrZero(row[5]),
+    completion_users: numberOrZero(row[6]),
+    quiz_started_users: numberOrZero(row[7]),
+    quiz_completed_users: numberOrZero(row[8]),
+    average_quiz_percent:
+      typeof row[9] === 'number' && Number.isFinite(row[9]) ? roundOneDecimal(row[9]) : null,
+  };
+}
+
+function parseSessions(row: unknown[] | undefined): AdminUserActivitySessions {
+  return { count: numberOrZero(row?.[1]), median_seconds: Math.round(numberOrZero(row?.[2])) };
+}
+
+function parseHourly(rows: unknown[][]): Array<{ weekday: number; hour: number; count: number }> {
+  return rows
+    .map((row) => ({
+      weekday: numberOrZero(row[0]),
+      hour: numberOrZero(row[1]),
+      count: numberOrZero(row[2]),
+    }))
+    .filter((cell) => cell.weekday >= 1 && cell.weekday <= 7 && cell.count > 0);
+}
+
+const DEVICES: Record<string, 'desktop' | 'mobile' | 'tablet'> = {
+  Desktop: 'desktop',
+  Mobile: 'mobile',
+  Tablet: 'tablet',
+};
 
 function summarizeLearnerDays(
   daily: LearnerActivityDetail['daily']
@@ -361,16 +528,40 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
           summary: null,
           previous_summary: null,
           daily: [],
+          previous_daily: [],
+          audience: null,
+          sessions: null,
+          previous_sessions: null,
+          progress: null,
+          previous_progress: null,
+          retention: [],
+          hourly: [],
+          devices: [],
+          top_experiments: [],
           top_pages: [],
           activity_breakdown: [],
           module_breakdown: [],
           top_users: [],
+          lapsed_users: [],
         };
       }
 
       const window = { start, end };
+      const comparisonWindow = { start, previous_start: previous.start, end };
       const filter = cohortFilter('start', segment);
-      const [comparisonRows, dailyRows, pageRows, breakdownRows, userRows, moduleRows] = await Promise.all([
+      const [
+        comparisonRows,
+        dailyRows,
+        pageRows,
+        breakdownRows,
+        userRows,
+        moduleRows,
+        audienceRows,
+        sessionRows,
+        deviceRows,
+        hourlyRows,
+        experimentRows,
+      ] = await Promise.all([
         port.query({
           name: 'admin user activity comparison',
           query: `
@@ -379,12 +570,17 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
               count(DISTINCT person_id),
               count(),
               countIf(event = '$pageview'),
-              countIf(${LEARNING_ACTION})
+              countIf(${LEARNING_ACTION}),
+              uniqExactIf(person_id, event = 'experiment_opened'),
+              uniqExactIf(person_id, ${EXPERIMENT_COMPLETED}),
+              uniqExactIf(person_id, event = 'quiz_started'),
+              uniqExactIf(person_id, event = 'quiz_completed'),
+              avgIf(toFloat(properties.percent), event = 'quiz_completed')
             FROM events
             WHERE ${cohortFilter('previous_start', segment)}
             GROUP BY period
           `,
-          values: { start, previous_start: previous.start, end },
+          values: comparisonWindow,
         }),
         port.query({
           name: 'admin user activity daily',
@@ -392,15 +588,16 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
             SELECT
               toDate(timestamp) AS day,
               count(DISTINCT person_id),
+              count(),
               countIf(event = '$pageview'),
               countIf(${LEARNING_ACTION})
             FROM events
-            WHERE ${filter}
+            WHERE ${cohortFilter('previous_start', segment)}
             GROUP BY day
             ORDER BY day
-            LIMIT ${rowLimit(range.days)}
+            LIMIT ${rowLimit(range.days * 2)}
           `,
-          values: window,
+          values: { previous_start: previous.start, end },
         }),
         port.query({
           name: 'admin user activity top pages',
@@ -440,7 +637,8 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
               count(),
               countIf(event = '$pageview'),
               countIf(${LEARNING_ACTION}),
-              toString(max(timestamp))
+              toString(max(timestamp)),
+              uniqExact(toDate(timestamp))
             FROM events
             WHERE ${filter}
             GROUP BY person_id
@@ -465,6 +663,115 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
           `,
           values: window,
         }),
+        // Reads the whole history: whether someone is new depends on every
+        // event they ever sent, not only the ones in the window.
+        port.query({
+          name: 'admin user activity audience',
+          query: `
+            SELECT
+              argMax(distinct_id, timestamp),
+              any(person.properties.username),
+              any(person.properties.user_type),
+              toString(toDate(min(timestamp))),
+              uniqExactIf(toDate(timestamp), timestamp >= toDate({start})),
+              uniqExactIf(toDate(timestamp), timestamp >= toDate({previous_start}) AND timestamp < toDate({start})),
+              countIf(timestamp >= toDate({previous_start}) AND timestamp < toDate({start})),
+              toString(max(timestamp)),
+              groupUniqArrayIf(toString(toStartOfWeek(timestamp, 1)), timestamp >= toDate({retention_start}))
+            FROM events
+            WHERE timestamp < toDate({end}) + INTERVAL 1 DAY
+              AND person_id IS NOT NULL
+              AND ${SEGMENT_PREDICATES[segment]}
+              AND ${MEANINGFUL_EVENT}
+            GROUP BY person_id
+            LIMIT ${MAX_ROWS}
+          `,
+          values: {
+            ...comparisonWindow,
+            retention_start: dateOffset(weekStart(end), -(RETENTION_WEEKS - 1) * 7),
+          },
+        }),
+        // System events count towards the duration: leaving a page is what
+        // closes the last one a person read.
+        port.query({
+          name: 'admin user activity sessions',
+          query: `
+            SELECT
+              if(started >= toDate({start}), 'current', 'previous') AS period,
+              count(),
+              quantile(0.5)(seconds)
+            FROM (
+              SELECT
+                $session_id AS session,
+                min(timestamp) AS started,
+                dateDiff('second', min(timestamp), max(timestamp)) AS seconds
+              FROM events
+              WHERE timestamp >= toDate({previous_start})
+                AND timestamp < toDate({end}) + INTERVAL 1 DAY
+                AND person_id IS NOT NULL
+                AND ${SEGMENT_PREDICATES[segment]}
+                AND properties.$is_identified = true
+                AND notEmpty($session_id)
+              GROUP BY session
+              HAVING countIf(${NOT_SYSTEM_EVENT}) > 0
+            )
+            GROUP BY period
+          `,
+          values: comparisonWindow,
+        }),
+        port.query({
+          name: 'admin user activity devices',
+          query: `
+            SELECT
+              toString(properties.$device_type),
+              count(DISTINCT $session_id),
+              count(DISTINCT person_id)
+            FROM events
+            WHERE ${filter}
+              AND notEmpty($session_id)
+            GROUP BY 1
+            ORDER BY 2 DESC
+          `,
+          values: window,
+        }),
+        port.query({
+          name: 'admin user activity hourly',
+          query: `
+            SELECT
+              toDayOfWeek(toTimeZone(timestamp, '${TIMEZONE}')),
+              toHour(toTimeZone(timestamp, '${TIMEZONE}')),
+              count()
+            FROM events
+            WHERE ${filter}
+            GROUP BY 1, 2
+            LIMIT ${WEEK_HOURS}
+          `,
+          values: window,
+        }),
+        port.query({
+          name: 'admin user activity top experiments',
+          query: `
+            SELECT
+              toString(properties.experiment_id),
+              argMaxIf(
+                toString(properties.experiment_title_zh),
+                timestamp,
+                notEmpty(toString(properties.experiment_title_zh))
+              ),
+              countIf(event = 'experiment_opened') AS opens,
+              uniqExactIf(person_id, event = 'experiment_opened') AS openers,
+              uniqExactIf(person_id, ${EXPERIMENT_COMPLETED})
+            FROM events
+            WHERE ${filter}
+              AND event IN ('experiment_opened', 'experiment_completion_toggled')
+              AND notEmpty(toString(properties.experiment_id))
+            GROUP BY 1
+            HAVING openers > 0
+            ORDER BY openers DESC, opens DESC
+            LIMIT 10
+          `,
+          values: window,
+        }),
       ]);
 
       const current = comparisonRows.find((row) => row[0] === 'current') ?? [];
@@ -477,11 +784,24 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
             {
               date: row[0] as string,
               active_users: numberOrZero(row[1]),
-              pageviews: numberOrZero(row[2]),
-              learning_actions: numberOrZero(row[3]),
+              events: numberOrZero(row[2]),
+              pageviews: numberOrZero(row[3]),
+              learning_actions: numberOrZero(row[4]),
             },
           ])
       );
+      const dailySeries = (from: string, to: string) =>
+        denseDates(from, to).map(
+          (date) =>
+            dailyByDate.get(date) ?? {
+              date,
+              active_users: 0,
+              events: 0,
+              pageviews: 0,
+              learning_actions: 0,
+            }
+        );
+      const members = parseAudience(audienceRows);
 
       return {
         status: 'ok',
@@ -501,9 +821,29 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
           pageviews: numberOrZero(before[3]),
           learning_actions: numberOrZero(before[4]),
         },
-        daily: denseDates(start, end).map(
-          (date) => dailyByDate.get(date) ?? { date, active_users: 0, pageviews: 0, learning_actions: 0 }
-        ),
+        daily: dailySeries(start, end),
+        previous_daily: dailySeries(previous.start, previous.end),
+        audience: buildAudience(members, range),
+        sessions: parseSessions(sessionRows.find((row) => row[0] === 'current')),
+        previous_sessions: parseSessions(sessionRows.find((row) => row[0] === 'previous')),
+        progress: parseProgress(current),
+        previous_progress: parseProgress(before),
+        retention: buildRetention(members, end),
+        hourly: parseHourly(hourlyRows),
+        devices: deviceRows.map((row) => ({
+          device: (typeof row[0] === 'string' && DEVICES[row[0]]) || 'other',
+          sessions: numberOrZero(row[1]),
+          unique_users: numberOrZero(row[2]),
+        })),
+        top_experiments: experimentRows
+          .filter((row) => typeof row[0] === 'string' && row[0].length > 0)
+          .map((row) => ({
+            experiment_id: row[0] as string,
+            title: typeof row[1] === 'string' && row[1] ? row[1] : null,
+            opens: numberOrZero(row[2]),
+            unique_users: numberOrZero(row[3]),
+            completed_users: numberOrZero(row[4]),
+          })),
         top_pages: pageRows
           .filter((row) => typeof row[0] === 'string' && row[0].length > 0)
           .map((row) => ({
@@ -532,9 +872,11 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
               events: numberOrZero(row[3]),
               pageviews: numberOrZero(row[4]),
               learning_actions: numberOrZero(row[5]),
+              active_days: numberOrZero(row[7]),
               last_activity: stringOrNull(row[6]),
             };
           }),
+        lapsed_users: buildLapsedUsers(members),
       };
     },
 
@@ -790,13 +1132,7 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
             active_days: counts.filter((count) => count > 0).length,
           };
         }),
-        hourly: hourlyRows
-          .map((row) => ({
-            weekday: numberOrZero(row[0]),
-            hour: numberOrZero(row[1]),
-            count: numberOrZero(row[2]),
-          }))
-          .filter((cell) => cell.weekday >= 1 && cell.weekday <= 7 && cell.count > 0),
+        hourly: parseHourly(hourlyRows),
       };
     },
   };

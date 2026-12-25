@@ -11,8 +11,9 @@ any(person.properties.username),
 any(person.properties.user_type),
 count(),
 countIf(event = '$pageview'),
-countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed')),
-toString(max(timestamp))
+countIf((event IN ('experiment_opened', 'quiz_completed', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed') OR (event = 'experiment_completion_toggled' AND properties.completed = true))),
+toString(max(timestamp)),
+uniqExact(toDate(timestamp))
 FROM events
 WHERE timestamp >= toDate({start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
@@ -22,7 +23,7 @@ AND (person.properties.user_type IN ('student', 'teacher') OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY person_id
 ORDER BY count() DESC
 LIMIT 50000",
@@ -41,15 +42,16 @@ any(person.properties.username),
 any(person.properties.user_type),
 count(),
 countIf(event = '$pageview'),
-countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed')),
-toString(max(timestamp))
+countIf((event IN ('experiment_opened', 'quiz_completed', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed') OR (event = 'experiment_completion_toggled' AND properties.completed = true))),
+toString(max(timestamp)),
+uniqExact(toDate(timestamp))
 FROM events
 WHERE timestamp >= toDate({start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
 AND person_id IS NOT NULL
 AND person.properties.user_type = 'teacher'
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY person_id
 ORDER BY count() DESC
 LIMIT 50000",
@@ -76,13 +78,13 @@ toString(properties.$current_url)
 toString(max(timestamp)),
 count(),
 countIf(event = '$pageview'),
-countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+countIf((event IN ('experiment_opened', 'quiz_completed', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed') OR (event = 'experiment_completion_toggled' AND properties.completed = true)))
 FROM events
 WHERE timestamp >= toDate({previous_start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
 AND distinct_id = {user_id}
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY 1, 2
 ORDER BY 1
 LIMIT 50000",
@@ -106,7 +108,7 @@ WHERE timestamp >= toDate({start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
 AND distinct_id = {user_id}
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 AND event = '$pageview'
 GROUP BY 1
 ORDER BY count() DESC
@@ -128,7 +130,7 @@ WHERE timestamp >= toDate({start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
 AND distinct_id = {user_id}
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY 1, 2
 LIMIT 168",
     "values": {
@@ -149,13 +151,13 @@ toDate(timestamp) AS day,
 toString(max(timestamp)) AS last_activity,
 count() AS meaningful_events,
 countIf(event = '$pageview') AS pageviews,
-countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed')) AS learning_actions
+countIf((event IN ('experiment_opened', 'quiz_completed', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed') OR (event = 'experiment_completion_toggled' AND properties.completed = true))) AS learning_actions
 FROM events
 WHERE distinct_id = {user_id}
 AND timestamp >= toStartOfDay(now()) - INTERVAL 9 DAY
 AND timestamp < toStartOfDay(now()) + INTERVAL 1 DAY
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY day
 ORDER BY day",
     "values": {
@@ -173,7 +175,7 @@ exports[`activity analytics query contract > reads the public snapshot without u
 toDate(timestamp) AS day,
 count(DISTINCT person_id),
 countIf(event = '$pageview'),
-countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+countIf((event IN ('experiment_opened', 'quiz_completed', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed') OR (event = 'experiment_completion_toggled' AND properties.completed = true)))
 FROM events
 WHERE timestamp >= toDate({start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
@@ -183,7 +185,7 @@ AND (person.properties.user_type = 'student' OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY day
 ORDER BY day
 LIMIT 2",
@@ -210,7 +212,7 @@ AND (person.properties.user_type = 'student' OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 AND event = '$pageview'
 GROUP BY 1
 ORDER BY count() DESC
@@ -226,7 +228,7 @@ LIMIT 10",
 argMax(distinct_id, timestamp),
 count(),
 countIf(event = '$pageview'),
-countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+countIf((event IN ('experiment_opened', 'quiz_completed', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed') OR (event = 'experiment_completion_toggled' AND properties.completed = true)))
 FROM events
 WHERE timestamp >= toDate({start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
@@ -236,7 +238,7 @@ AND (person.properties.user_type = 'student' OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY person_id
 ORDER BY count() DESC
 LIMIT 50000",
@@ -257,7 +259,12 @@ if(timestamp >= toDate({start}), 'current', 'previous') AS period,
 count(DISTINCT person_id),
 count(),
 countIf(event = '$pageview'),
-countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+countIf((event IN ('experiment_opened', 'quiz_completed', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed') OR (event = 'experiment_completion_toggled' AND properties.completed = true))),
+uniqExactIf(person_id, event = 'experiment_opened'),
+uniqExactIf(person_id, event = 'experiment_completion_toggled' AND properties.completed = true),
+uniqExactIf(person_id, event = 'quiz_started'),
+uniqExactIf(person_id, event = 'quiz_completed'),
+avgIf(toFloat(properties.percent), event = 'quiz_completed')
 FROM events
 WHERE timestamp >= toDate({previous_start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
@@ -267,7 +274,7 @@ AND (person.properties.user_type = 'student' OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY period",
     "values": {
       "end": "2026-07-09",
@@ -280,10 +287,11 @@ GROUP BY period",
     "query": "SELECT
 toDate(timestamp) AS day,
 count(DISTINCT person_id),
+count(),
 countIf(event = '$pageview'),
-countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+countIf((event IN ('experiment_opened', 'quiz_completed', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed') OR (event = 'experiment_completion_toggled' AND properties.completed = true)))
 FROM events
-WHERE timestamp >= toDate({start})
+WHERE timestamp >= toDate({previous_start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
 AND person_id IS NOT NULL
 AND (person.properties.user_type = 'student' OR (
@@ -291,13 +299,13 @@ AND (person.properties.user_type = 'student' OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY day
 ORDER BY day
-LIMIT 3",
+LIMIT 6",
     "values": {
       "end": "2026-07-09",
-      "start": "2026-07-07",
+      "previous_start": "2026-07-04",
     },
   },
   {
@@ -319,7 +327,7 @@ AND (person.properties.user_type = 'student' OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 AND event = '$pageview'
 GROUP BY 1
 ORDER BY count() DESC
@@ -341,7 +349,7 @@ AND (person.properties.user_type = 'student' OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY event
 ORDER BY count() DESC
 LIMIT 10",
@@ -358,8 +366,9 @@ any(person.properties.username),
 any(person.properties.user_type),
 count(),
 countIf(event = '$pageview'),
-countIf(event IN ('experiment_opened', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed')),
-toString(max(timestamp))
+countIf((event IN ('experiment_opened', 'quiz_completed', 'project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed') OR (event = 'experiment_completion_toggled' AND properties.completed = true))),
+toString(max(timestamp)),
+uniqExact(toDate(timestamp))
 FROM events
 WHERE timestamp >= toDate({start})
 AND timestamp < toDate({end}) + INTERVAL 1 DAY
@@ -369,7 +378,7 @@ AND (person.properties.user_type = 'student' OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 GROUP BY person_id
 ORDER BY count() DESC
 LIMIT 10",
@@ -398,10 +407,151 @@ AND (person.properties.user_type = 'student' OR (
 AND person.properties.role = 'user'
 ))
 AND properties.$is_identified = true
-AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set')
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
 AND event = '$pageview'
 GROUP BY 1, person_id
 LIMIT 50000",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity audience",
+    "query": "SELECT
+argMax(distinct_id, timestamp),
+any(person.properties.username),
+any(person.properties.user_type),
+toString(toDate(min(timestamp))),
+uniqExactIf(toDate(timestamp), timestamp >= toDate({start})),
+uniqExactIf(toDate(timestamp), timestamp >= toDate({previous_start}) AND timestamp < toDate({start})),
+countIf(timestamp >= toDate({previous_start}) AND timestamp < toDate({start})),
+toString(max(timestamp)),
+groupUniqArrayIf(toString(toStartOfWeek(timestamp, 1)), timestamp >= toDate({retention_start}))
+FROM events
+WHERE timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
+GROUP BY person_id
+LIMIT 50000",
+    "values": {
+      "end": "2026-07-09",
+      "previous_start": "2026-07-04",
+      "retention_start": "2026-05-18",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity sessions",
+    "query": "SELECT
+if(started >= toDate({start}), 'current', 'previous') AS period,
+count(),
+quantile(0.5)(seconds)
+FROM (
+SELECT
+$session_id AS session,
+min(timestamp) AS started,
+dateDiff('second', min(timestamp), max(timestamp)) AS seconds
+FROM events
+WHERE timestamp >= toDate({previous_start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND notEmpty($session_id)
+GROUP BY session
+HAVING countIf(event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')) > 0
+)
+GROUP BY period",
+    "values": {
+      "end": "2026-07-09",
+      "previous_start": "2026-07-04",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity devices",
+    "query": "SELECT
+toString(properties.$device_type),
+count(DISTINCT $session_id),
+count(DISTINCT person_id)
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
+AND notEmpty($session_id)
+GROUP BY 1
+ORDER BY 2 DESC",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity hourly",
+    "query": "SELECT
+toDayOfWeek(toTimeZone(timestamp, 'Asia/Shanghai')),
+toHour(toTimeZone(timestamp, 'Asia/Shanghai')),
+count()
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
+GROUP BY 1, 2
+LIMIT 168",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-07",
+    },
+  },
+  {
+    "name": "admin user activity top experiments",
+    "query": "SELECT
+toString(properties.experiment_id),
+argMaxIf(
+toString(properties.experiment_title_zh),
+timestamp,
+notEmpty(toString(properties.experiment_title_zh))
+),
+countIf(event = 'experiment_opened') AS opens,
+uniqExactIf(person_id, event = 'experiment_opened') AS openers,
+uniqExactIf(person_id, event = 'experiment_completion_toggled' AND properties.completed = true)
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND person_id IS NOT NULL
+AND (person.properties.user_type = 'student' OR (
+(person.properties.user_type IS NULL OR person.properties.user_type = '')
+AND person.properties.role = 'user'
+))
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
+AND event IN ('experiment_opened', 'experiment_completion_toggled')
+AND notEmpty(toString(properties.experiment_id))
+GROUP BY 1
+HAVING openers > 0
+ORDER BY openers DESC, opens DESC
+LIMIT 10",
     "values": {
       "end": "2026-07-09",
       "start": "2026-07-07",

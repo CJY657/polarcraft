@@ -207,7 +207,7 @@ function PulseDashboard({ result }: { result: PublicActivityResponse }) {
       label: "学习行为",
       value: summary.learning_actions,
       unit: "次",
-      description: "进入实验，以及在虚拟课题组里建课题、提交申请、讨论、交证据、完成任务的合计次数。",
+      description: "进入实验、标记实验完成、完成测验，以及在虚拟课题组里建课题、提交申请、讨论、交证据、完成任务的合计次数。",
       Icon: Activity,
     },
   ];

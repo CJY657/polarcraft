@@ -162,6 +162,55 @@ export interface AdminUserActivityModuleBreakdown {
   }>;
 }
 
+/** Who made up the active users, and who dropped off / 活跃用户构成与流失 */
+export interface AdminUserActivityAudience {
+  /** First meaningful event ever falls inside the range / 首次活跃落在本期 */
+  new_users: number;
+  /** Also active in the preceding window / 上期也活跃 */
+  retained_users: number;
+  /** Active before, but not in the preceding window / 更早活跃过、上期没来、本期回来 */
+  returning_users: number;
+  /** Active in the preceding window, not in this one / 上期活跃、本期没来 */
+  lapsed_users: number;
+  previous_new_users: number;
+  average_active_days: number;
+  previous_average_active_days: number;
+  /** Active users by number of active days; `max_days` null means open-ended. */
+  active_day_buckets: Array<{
+    min_days: number;
+    max_days: number | null;
+    users: number;
+  }>;
+}
+
+/**
+ * Browser sessions / 浏览器会话。Server-side events carry no session, so they
+ * are not counted here.
+ */
+export interface AdminUserActivitySessions {
+  count: number;
+  median_seconds: number;
+}
+
+/** How many people reached each learning step / 各学习环节的人数 */
+export interface AdminUserActivityProgress {
+  experiment_users: number;
+  completion_users: number;
+  quiz_started_users: number;
+  quiz_completed_users: number;
+  /** Mean quiz score in percent, null when nobody finished one. */
+  average_quiz_percent: number | null;
+}
+
+/** People first active in one week, and how many were active N weeks later / 每周新用户的后续活跃 */
+export interface AdminUserActivityCohort {
+  /** Monday the cohort's week starts on / 所在周的周一 */
+  week_start: string;
+  size: number;
+  /** Active people by week offset; index 0 is the first week itself. */
+  active: number[];
+}
+
 /** Administrator user activity dashboard / 管理员用户行为看板 */
 export interface AdminUserActivityDashboardResponse {
   status: 'ok' | 'disabled';
@@ -185,8 +234,36 @@ export interface AdminUserActivityDashboardResponse {
   daily: Array<{
     date: string;
     active_users: number;
+    events: number;
     pageviews: number;
     learning_actions: number;
+  }>;
+  /** Day-by-day series of the preceding window / 上一周期的逐日数据 */
+  previous_daily: AdminUserActivityDashboardResponse['daily'];
+  audience: AdminUserActivityAudience | null;
+  sessions: AdminUserActivitySessions | null;
+  previous_sessions: AdminUserActivitySessions | null;
+  progress: AdminUserActivityProgress | null;
+  previous_progress: AdminUserActivityProgress | null;
+  /** Oldest cohort first; the last eight weeks up to `range.end`. */
+  retention: AdminUserActivityCohort[];
+  /** weekday: 1 = Monday … 7 = Sunday, hour: 0-23, both in Asia/Shanghai. */
+  hourly: Array<{
+    weekday: number;
+    hour: number;
+    count: number;
+  }>;
+  devices: Array<{
+    device: 'desktop' | 'mobile' | 'tablet' | 'other';
+    sessions: number;
+    unique_users: number;
+  }>;
+  top_experiments: Array<{
+    experiment_id: string;
+    title: string | null;
+    opens: number;
+    unique_users: number;
+    completed_users: number;
   }>;
   top_pages: Array<{
     path: string;
@@ -207,6 +284,16 @@ export interface AdminUserActivityDashboardResponse {
     events: number;
     pageviews: number;
     learning_actions: number;
+    active_days: number;
+    last_activity: string | null;
+  }>;
+  /** Most active first, capped; `audience.lapsed_users` is the full count. */
+  lapsed_users: Array<{
+    user_id: string;
+    username: string;
+    display_name: string;
+    user_type: UserType | null;
+    previous_events: number;
     last_activity: string | null;
   }>;
 }
