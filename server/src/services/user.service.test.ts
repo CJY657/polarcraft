@@ -370,13 +370,20 @@ describe('UserService.getLearnerActivityForAdmin', () => {
     vi.clearAllMocks();
   });
 
-  it('adds the selected account identity from the database to the activity detail', async () => {
+  it('adds the selected account identity and metadata from the database to the activity detail', async () => {
     findByIdForAdmin.mockResolvedValue({
       id: 'teacher-1',
       username: 'teacher-account',
       nickname: '林老师',
       real_name: '林教授',
       user_type: 'teacher',
+      role: 'admin',
+      avatar_url: 'https://example.com/avatar.png',
+      email: 'lin@example.com',
+      email_verified: true,
+      is_active: true,
+      created_at: new Date('2026-05-01T00:00:00.000Z'),
+      last_login_at: new Date('2026-07-06T08:00:00.000Z'),
     });
     getLearnerActivityDetail.mockResolvedValue({
       status: 'ok',
@@ -387,6 +394,14 @@ describe('UserService.getLearnerActivityForAdmin', () => {
       summary: null,
       previous_summary: null,
       daily: [],
+      previous_daily: [],
+      sessions: null,
+      previous_sessions: null,
+      learning_progress: null,
+      devices: [],
+      experiments: [],
+      activity_breakdown: [],
+      recent_events: [],
       top_pages: [],
       module_breakdown: [],
       hourly: [],
@@ -398,6 +413,14 @@ describe('UserService.getLearnerActivityForAdmin', () => {
       username: 'teacher-account',
       display_name: '林教授',
       user_type: 'teacher',
+      account: {
+        id: 'teacher-1',
+        role: 'admin',
+        avatar_url: 'https://example.com/avatar.png',
+        email: 'lin@example.com',
+        email_verified: true,
+        is_active: true,
+      },
     });
     expect(getLearnerActivityDetail).toHaveBeenCalledWith(
       'teacher-1',

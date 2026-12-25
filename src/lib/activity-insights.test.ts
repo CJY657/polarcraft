@@ -3,13 +3,17 @@ import { describe, expect, it } from 'vitest';
 import {
   averageRetention,
   buildActivityInsights,
+  buildLearnerActivityCsv,
+  buildLearnerInsights,
+  computeActivityStreaks,
   findBusiestSlot,
   formatDayBucket,
   formatDuration,
   percentOf,
+  summarizeTimeOfDay,
   weekdayLabel,
 } from './activity-insights';
-import type { AdminActivityResponse } from './admin-user.service';
+import type { AdminActivityResponse, AdminUserActivityResponse } from './admin-user.service';
 
 const base: AdminActivityResponse = {
   status: 'ok',
@@ -143,5 +147,105 @@ describe('activity insights', () => {
     expect(formatDayBucket(8, null)).toBe('8 天及以上');
     expect(weekdayLabel('2026-12-25')).toBe('周五');
     expect(percentOf(1, 0)).toBe(0);
+  });
+
+  it('computes activity streaks and peak day', () => {
+    expect(
+      computeActivityStreaks([
+        { date: '2026-08-01', events: 2 },
+        { date: '2026-08-02', events: 5 },
+        { date: '2026-08-03', events: 3 },
+        { date: '2026-08-04', events: 0 },
+        { date: '2026-08-05', events: 4 },
+        { date: '2026-08-06', events: 1 },
+      ]),
+    ).toEqual({
+      longestStreak: 3,
+      currentStreak: 2,
+      peakDay: { date: '2026-08-02', events: 5 },
+    });
+  });
+
+  it('summarizes time-of-day buckets and weekday/weekend share', () => {
+    const summary = summarizeTimeOfDay([
+      { weekday: 1, hour: 9, count: 4 },
+      { weekday: 3, hour: 15, count: 2 },
+      { weekday: 5, hour: 21, count: 2 },
+      { weekday: 7, hour: 1, count: 2 },
+    ]);
+
+    expect(summary.total).toBe(10);
+    expect(summary.weekdayShare).toBe(80);
+    expect(summary.weekendShare).toBe(20);
+    expect(summary.buckets.map((b) => [b.id, b.count, b.share])).toEqual([
+      ['morning', 4, 40],
+      ['afternoon', 2, 20],
+      ['evening', 2, 20],
+      ['night', 2, 20],
+    ]);
+  });
+
+  it('builds learner portrait insights and CSV export with BOM', () => {
+    const learner: AdminUserActivityResponse = {
+      status: 'ok',
+      username: 'alice',
+      display_name: '林晓光',
+      user_type: 'student',
+      range: { start: '2026-08-04', end: '2026-08-05', days: 2 },
+      previous_range: { start: '2026-08-02', end: '2026-08-03', days: 2 },
+      generated_at: '2026-08-05T08:00:00.000Z',
+      last_activity: '2026-08-05T07:30:00.000Z',
+      summary: {
+        meaningful_events: 20,
+        pageviews: 8,
+        learning_actions: 12,
+        active_days: 2,
+        average_meaningful_events_per_active_day: 10,
+        learning_action_rate: 60,
+      },
+      previous_summary: {
+        meaningful_events: 10,
+        pageviews: 5,
+        learning_actions: 5,
+        active_days: 1,
+        average_meaningful_events_per_active_day: 10,
+        learning_action_rate: 50,
+      },
+      daily: [
+        { date: '2026-08-04', events: 8, pageviews: 3, learning_actions: 5 },
+        { date: '2026-08-05', events: 12, pageviews: 5, learning_actions: 7 },
+      ],
+      previous_daily: [
+        { date: '2026-08-02', events: 4, pageviews: 2, learning_actions: 2 },
+        { date: '2026-08-03', events: 6, pageviews: 3, learning_actions: 3 },
+      ],
+      learning_progress: {
+        experiments_opened: 2,
+        experiments_completed: 1,
+        quizzes_started: 1,
+        quizzes_completed: 1,
+        average_quiz_percent: 90,
+        best_quiz_percent: 90,
+        research_actions: 2,
+      },
+      devices: [{ device: 'desktop', sessions: 2, events: 20 }],
+      top_pages: [],
+      module_breakdown: [
+        { module: 'module1', label: '实验内容', pageviews: 6, active_days: 2 },
+        { module: 'module2', label: '偏振挑战', pageviews: 2, active_days: 1 },
+      ],
+      hourly: [{ weekday: 3, hour: 20, count: 10 }],
+    };
+
+    const insights = buildLearnerInsights(learner);
+    expect(insights).toHaveLength(5);
+    expect(insights[0].text).toContain('最长连续活跃 2 天');
+    expect(insights[0].text).toContain('较上期增长 100%');
+    expect(insights[3].text).toContain('最高 90%');
+    expect(insights[4].text).toContain('主要使用电脑');
+
+    const csv = buildLearnerActivityCsv(learner);
+    expect(csv.startsWith('\uFEFF日期,有效活动,页面访问,学习行为,上期对应日日期,上期对应日有效活动')).toBe(true);
+    expect(csv).toContain('2026-08-04,8,3,5,2026-08-02,4');
   });
 });

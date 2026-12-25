@@ -28,7 +28,7 @@ import { createPostHogHttpPort, type PostHogReadPort } from './posthog-read.port
 
 export type LearnerActivityDetail = Omit<
   AdminUserActivityDetailResponse,
-  'username' | 'display_name' | 'user_type'
+  'username' | 'display_name' | 'user_type' | 'account'
 >;
 
 export interface ActivityAnalytics {
@@ -355,6 +355,41 @@ function parseProgress(row: unknown[]): AdminUserActivityProgress {
 
 function parseSessions(row: unknown[] | undefined): AdminUserActivitySessions {
   return { count: numberOrZero(row?.[1]), median_seconds: Math.round(numberOrZero(row?.[2])) };
+}
+
+function parseDetailSessions(
+  row: unknown[] | undefined
+): AdminUserActivitySessions & { total_seconds: number } {
+  return {
+    count: numberOrZero(row?.[1]),
+    median_seconds: Math.round(numberOrZero(row?.[2])),
+    total_seconds: Math.round(numberOrZero(row?.[3])),
+  };
+}
+
+function nullableString(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function nullableFiniteNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function parseDeviceOrNull(
+  value: unknown
+): 'desktop' | 'mobile' | 'tablet' | 'other' | null {
+  const raw = nullableString(value);
+  if (!raw) return null;
+  return DEVICES[raw] ?? 'other';
+}
+
+function parseCompletedFlag(value: unknown): boolean | null {
+  if (typeof value === 'boolean') return value;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return null;
 }
 
 function parseHourly(rows: unknown[][]): Array<{ weekday: number; hour: number; count: number }> {
@@ -1006,6 +1041,14 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
           summary: null,
           previous_summary: null,
           daily: [],
+          previous_daily: [],
+          sessions: null,
+          previous_sessions: null,
+          learning_progress: null,
+          devices: [],
+          experiments: [],
+          activity_breakdown: [],
+          recent_events: [],
           top_pages: [],
           module_breakdown: [],
           hourly: [],
@@ -1013,8 +1056,19 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
       }
 
       const window = { user_id: userId, start, end };
+      const comparisonWindow = { user_id: userId, start, previous_start: previous.start, end };
       const filter = learnerFilter('start');
-      const [dayPageRows, pageRows, hourlyRows] = await Promise.all([
+      const [
+        dayPageRows,
+        pageRows,
+        hourlyRows,
+        sessionRows,
+        deviceRows,
+        breakdownRows,
+        progressRows,
+        experimentRows,
+        recentEventRows,
+      ] = await Promise.all([
         // One row per (day, page) across both windows: daily totals sum the
         // pages, and the module split classifies them with classifyModule.
         port.query({
@@ -1064,6 +1118,124 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
           `,
           values: window,
         }),
+        port.query({
+          name: 'admin learner detail sessions',
+          query: `
+            SELECT
+              if(started >= toDate({start}), 'current', 'previous') AS period,
+              count(),
+              quantile(0.5)(seconds),
+              sum(seconds)
+            FROM (
+              SELECT
+                $session_id AS session,
+                min(timestamp) AS started,
+                dateDiff('second', min(timestamp), max(timestamp)) AS seconds
+              FROM events
+              WHERE timestamp >= toDate({previous_start})
+                AND timestamp < toDate({end}) + INTERVAL 1 DAY
+                AND distinct_id = {user_id}
+                AND properties.$is_identified = true
+                AND notEmpty($session_id)
+              GROUP BY session
+              HAVING countIf(${NOT_SYSTEM_EVENT}) > 0
+            )
+            GROUP BY period
+          `,
+          values: comparisonWindow,
+        }),
+        port.query({
+          name: 'admin learner detail devices',
+          query: `
+            SELECT
+              toString(properties.$device_type),
+              count(DISTINCT $session_id),
+              count()
+            FROM events
+            WHERE ${filter}
+            GROUP BY 1
+            ORDER BY 2 DESC, 3 DESC
+            LIMIT 10
+          `,
+          values: window,
+        }),
+        port.query({
+          name: 'admin learner detail breakdown',
+          query: `
+            SELECT
+              event,
+              count(),
+              toString(max(timestamp))
+            FROM events
+            WHERE ${filter}
+            GROUP BY event
+            ORDER BY count() DESC, event ASC
+            LIMIT 25
+          `,
+          values: window,
+        }),
+        port.query({
+          name: 'admin learner detail progress',
+          query: `
+            SELECT
+              uniqExactIf(toString(properties.experiment_id), event = 'experiment_opened' AND notEmpty(toString(properties.experiment_id))),
+              uniqExactIf(toString(properties.experiment_id), ${EXPERIMENT_COMPLETED} AND notEmpty(toString(properties.experiment_id))),
+              countIf(event = 'quiz_started'),
+              countIf(event = 'quiz_completed'),
+              avgIf(toFloat(properties.percent), event = 'quiz_completed'),
+              maxIf(toFloat(properties.percent), event = 'quiz_completed'),
+              countIf(event IN ('project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+            FROM events
+            WHERE ${filter}
+          `,
+          values: window,
+        }),
+        port.query({
+          name: 'admin learner detail experiments',
+          query: `
+            SELECT
+              toString(properties.experiment_id),
+              argMaxIf(
+                toString(properties.experiment_title_zh),
+                timestamp,
+                notEmpty(toString(properties.experiment_title_zh))
+              ),
+              countIf(event = 'experiment_opened') AS opens,
+              countIf(${EXPERIMENT_COMPLETED}) AS completions,
+              toString(max(timestamp))
+            FROM events
+            WHERE ${filter}
+              AND event IN ('experiment_opened', 'experiment_completion_toggled')
+              AND notEmpty(toString(properties.experiment_id))
+            GROUP BY 1
+            ORDER BY completions DESC, opens DESC, 5 DESC
+            LIMIT 15
+          `,
+          values: window,
+        }),
+        port.query({
+          name: 'admin learner detail recent events',
+          query: `
+            SELECT
+              toString(timestamp),
+              event,
+              ${PAGE},
+              toString(properties.experiment_id),
+              toString(properties.experiment_title_zh),
+              if(event = 'quiz_completed', toFloat(properties.score), NULL),
+              if(event = 'quiz_completed', toFloat(properties.percent), NULL),
+              toString(properties.tier),
+              toString(properties.project_id),
+              toString(properties.project_name_zh),
+              toString(properties.$device_type),
+              if(event = 'experiment_completion_toggled', toString(properties.completed), '')
+            FROM events
+            WHERE ${filter}
+            ORDER BY timestamp DESC
+            LIMIT 50
+          `,
+          values: window,
+        }),
       ]);
 
       const days = new Map<string, { events: number; pageviews: number; learning_actions: number; last: string | null }>();
@@ -1099,12 +1271,18 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
       };
       const inRange = (date: string) => date >= start && date <= end;
       const daily = denseDates(start, end).map(totalsOn);
+      const previousDaily = denseDates(previous.start, previous.end).map(totalsOn);
       const summary = summarizeLearnerDays(daily);
       const lastActivity = summary.meaningful_events === 0
         ? null
         : [...days.entries()]
           .filter(([date]) => inRange(date))
           .reduce<string | null>((latest, [, day]) => (day.last && (!latest || day.last > latest) ? day.last : latest), null);
+
+      const progressRow = progressRows[0] ?? [];
+      const quizzesCompleted = numberOrZero(progressRow[3]);
+      const avgQuizRaw = nullableFiniteNumber(progressRow[4]);
+      const bestQuizRaw = nullableFiniteNumber(progressRow[5]);
 
       return {
         status: 'ok',
@@ -1113,8 +1291,57 @@ export function createActivityAnalytics(port: PostHogReadPort | null): ActivityA
         generated_at: generatedAt,
         last_activity: lastActivity,
         summary,
-        previous_summary: summarizeLearnerDays(denseDates(previous.start, previous.end).map(totalsOn)),
+        previous_summary: summarizeLearnerDays(previousDaily),
         daily,
+        previous_daily: previousDaily,
+        sessions: parseDetailSessions(sessionRows.find((row) => row[0] === 'current')),
+        previous_sessions: parseDetailSessions(sessionRows.find((row) => row[0] === 'previous')),
+        learning_progress: {
+          experiments_opened: numberOrZero(progressRow[0]),
+          experiments_completed: numberOrZero(progressRow[1]),
+          quizzes_started: numberOrZero(progressRow[2]),
+          quizzes_completed: quizzesCompleted,
+          average_quiz_percent: quizzesCompleted > 0 && avgQuizRaw !== null ? roundOneDecimal(avgQuizRaw) : null,
+          best_quiz_percent: quizzesCompleted > 0 && bestQuizRaw !== null ? roundOneDecimal(bestQuizRaw) : null,
+          research_actions: numberOrZero(progressRow[6]),
+        },
+        devices: deviceRows.map((row) => ({
+          device: (typeof row[0] === 'string' && DEVICES[row[0]]) || 'other',
+          sessions: numberOrZero(row[1]),
+          events: numberOrZero(row[2]),
+        })),
+        experiments: experimentRows
+          .filter((row) => typeof row[0] === 'string' && row[0].length > 0)
+          .map((row) => ({
+            experiment_id: row[0] as string,
+            title: nullableString(row[1]),
+            opens: numberOrZero(row[2]),
+            completed: numberOrZero(row[3]) > 0,
+            last_interacted_at: stringOrNull(row[4]),
+          })),
+        activity_breakdown: breakdownRows
+          .filter((row) => typeof row[0] === 'string' && row[0].length > 0)
+          .map((row) => ({
+            event: row[0] as string,
+            count: numberOrZero(row[1]),
+            last_at: stringOrNull(row[2]),
+          })),
+        recent_events: recentEventRows
+          .filter((row) => typeof row[0] === 'string' && typeof row[1] === 'string')
+          .map((row) => ({
+            timestamp: row[0] as string,
+            event: row[1] as string,
+            path: typeof row[2] === 'string' ? displayPath(row[2]) : '',
+            experiment_id: nullableString(row[3]),
+            experiment_title: nullableString(row[4]),
+            quiz_score: nullableFiniteNumber(row[5]),
+            quiz_percent: nullableFiniteNumber(row[6]) !== null ? roundOneDecimal(row[6] as number) : null,
+            quiz_tier: nullableString(row[7]),
+            project_id: nullableString(row[8]),
+            project_name: nullableString(row[9]),
+            device: parseDeviceOrNull(row[10]),
+            completed: parseCompletedFlag(row[11]),
+          })),
         top_pages: pageRows
           .filter((row) => typeof row[0] === 'string' && row[0].length > 0)
           .map((row) => ({

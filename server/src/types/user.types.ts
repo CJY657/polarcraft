@@ -308,12 +308,75 @@ export interface AdminUserActivityDetailSummary {
   learning_action_rate: number;
 }
 
+/** Per-user learning progress & milestone counts / 单个学习者的实验、测验与课题里程碑 */
+export interface AdminUserActivityProgressSummary {
+  experiments_opened: number;
+  experiments_completed: number;
+  quizzes_started: number;
+  quizzes_completed: number;
+  average_quiz_percent: number | null;
+  best_quiz_percent: number | null;
+  research_actions: number;
+}
+
+/** Per-user interacted experiment / 单个学习者交互过的实验 */
+export interface AdminUserActivityExperimentItem {
+  experiment_id: string;
+  title: string | null;
+  opens: number;
+  completed: boolean;
+  last_interacted_at: string | null;
+}
+
+/** Per-user event breakdown / 单个学习者的行为构成 */
+export interface AdminUserActivityBreakdownItem {
+  event: string;
+  count: number;
+  last_at: string | null;
+}
+
+/** Per-user device breakdown / 单个学习者的设备分布 */
+export interface AdminUserActivityDeviceItem {
+  device: 'desktop' | 'mobile' | 'tablet' | 'other';
+  sessions: number;
+  events: number;
+}
+
+/** Per-user recent event timeline entry / 单个学习者的最近行为轨迹 */
+export interface AdminUserActivityRecentEventItem {
+  timestamp: string;
+  event: string;
+  path: string;
+  experiment_id: string | null;
+  experiment_title: string | null;
+  quiz_score: number | null;
+  quiz_percent: number | null;
+  quiz_tier: string | null;
+  project_id: string | null;
+  project_name: string | null;
+  device: 'desktop' | 'mobile' | 'tablet' | 'other' | null;
+  completed: boolean | null;
+}
+
+/** Account metadata attached to single-learner activity detail / 账号基础信息 */
+export interface AdminUserActivityAccountMeta {
+  id: string;
+  role: UserRole;
+  avatar_url: string | null;
+  email: string | null;
+  email_verified: boolean;
+  is_active: boolean;
+  created_at: Date | string | null;
+  last_login_at: Date | string | null;
+}
+
 /** Single-learner activity detail / 管理员查看的单个学生活动详情 */
 export interface AdminUserActivityDetailResponse {
   status: 'ok' | 'disabled';
   username: string;
   display_name: string;
   user_type: UserType | null;
+  account?: AdminUserActivityAccountMeta;
   range: AdminUserActivityDateRange;
   previous_range: AdminUserActivityDateRange;
   generated_at: string;
@@ -326,6 +389,19 @@ export interface AdminUserActivityDetailResponse {
     pageviews: number;
     learning_actions: number;
   }>;
+  previous_daily: Array<{
+    date: string;
+    events: number;
+    pageviews: number;
+    learning_actions: number;
+  }>;
+  sessions: (AdminUserActivitySessions & { total_seconds: number }) | null;
+  previous_sessions: (AdminUserActivitySessions & { total_seconds: number }) | null;
+  learning_progress: AdminUserActivityProgressSummary | null;
+  devices: AdminUserActivityDeviceItem[];
+  experiments: AdminUserActivityExperimentItem[];
+  activity_breakdown: AdminUserActivityBreakdownItem[];
+  recent_events: AdminUserActivityRecentEventItem[];
   top_pages: Array<{
     path: string;
     pageviews: number;

@@ -4,18 +4,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { getActivity, getActivityDetail, themeState } = vi.hoisted(() => ({
+const { getActivity, getActivityDetail, getDetail } = vi.hoisted(() => ({
   getActivity: vi.fn(),
   getActivityDetail: vi.fn(),
-  themeState: { current: 'light' },
+  getDetail: vi.fn(),
 }))
 
 vi.mock('@/lib/admin-user.service', () => ({
-  adminUserApi: { getActivity, getActivityDetail },
-}))
-
-vi.mock('@/contexts/ThemeContext', () => ({
-  useTheme: () => ({ theme: themeState.current }),
+  adminUserApi: { getActivity, getActivityDetail, getDetail },
 }))
 
 vi.mock('@/components/shared/PersistentHeader', () => ({
@@ -79,6 +75,136 @@ const detail = {
   hourly: [{ weekday: 3, hour: 15, count: 6 }],
 }
 
+const richDetail = {
+  ...detail,
+  account: {
+    id: 'learner-1',
+    role: 'user' as const,
+    avatar_url: null,
+    email: 'lin@example.com',
+    email_verified: true,
+    is_active: true,
+    created_at: '2026-05-01T00:00:00.000Z',
+    last_login_at: '2026-08-05T07:00:00.000Z',
+  },
+  previous_daily: [
+    { date: '2026-07-05', events: 6, pageviews: 4, learning_actions: 2 },
+    { date: '2026-07-06', events: 10, pageviews: 6, learning_actions: 4 },
+  ],
+  sessions: { count: 4, median_seconds: 125, total_seconds: 600 },
+  previous_sessions: { count: 2, median_seconds: 100, total_seconds: 200 },
+  learning_progress: {
+    experiments_opened: 3,
+    experiments_completed: 2,
+    quizzes_started: 2,
+    quizzes_completed: 1,
+    average_quiz_percent: 85,
+    best_quiz_percent: 92,
+    research_actions: 4,
+  },
+  devices: [
+    { device: 'desktop' as const, sessions: 3, events: 24 },
+    { device: 'mobile' as const, sessions: 1, events: 8 },
+  ],
+  experiments: [
+    {
+      experiment_id: 'calcite',
+      title: '冰洲石双折射实验',
+      opens: 5,
+      completed: true,
+      last_interacted_at: '2026-08-05T07:20:00.000Z',
+    },
+  ],
+  activity_breakdown: [
+    { event: 'experiment_opened', count: 10, last_at: '2026-08-05T07:20:00.000Z' },
+    { event: '$pageview', count: 12, last_at: '2026-08-05T07:30:00.000Z' },
+  ],
+  recent_events: [
+    {
+      timestamp: '2026-08-05T07:30:00.000Z',
+      event: '$pageview',
+      path: '/experiments/calcite',
+      experiment_id: null,
+      experiment_title: null,
+      quiz_score: null,
+      quiz_percent: null,
+      quiz_tier: null,
+      project_id: null,
+      project_name: null,
+      device: 'desktop' as const,
+      completed: null,
+    },
+    {
+      timestamp: '2026-08-05T07:10:00.000Z',
+      event: 'quiz_completed',
+      path: '/quiz',
+      experiment_id: null,
+      experiment_title: null,
+      quiz_score: 18,
+      quiz_percent: 92,
+      quiz_tier: 'master',
+      project_id: null,
+      project_name: null,
+      device: 'desktop' as const,
+      completed: null,
+    },
+    {
+      timestamp: '2026-08-04T09:15:00.000Z',
+      event: 'experiment_completion_toggled',
+      path: '/experiments/calcite',
+      experiment_id: 'calcite',
+      experiment_title: '冰洲石双折射实验',
+      quiz_score: null,
+      quiz_percent: null,
+      quiz_tier: null,
+      project_id: null,
+      project_name: null,
+      device: 'mobile' as const,
+      completed: false,
+    },
+  ],
+}
+
+const profile = {
+  user: {
+    id: 'learner-1',
+    username: 'learner-account',
+    nickname: '小光',
+    real_name: '林晓光',
+    show_real_name_publicly: false,
+    role: 'user' as const,
+    user_type: 'student' as const,
+    avatar_url: null,
+    email: 'lin@example.com',
+    email_verified: true,
+    is_active: true,
+    created_at: '2026-05-01T00:00:00.000Z',
+    last_login_at: '2026-08-05T07:00:00.000Z',
+  },
+  educations: [
+    {
+      id: 'edu-1',
+      organization: '零一学院',
+      major: '物理学',
+      degree_level: '本科',
+      start_date: '2024-09-01',
+      end_date: null,
+      is_current: true,
+    },
+  ],
+  research: {
+    memberships: [
+      {
+        project_id: 'proj-1',
+        project_name: '偏振成像研究',
+        role: 'owner' as const,
+        joined_at: '2026-05-10T00:00:00.000Z',
+      },
+    ],
+    applications: [],
+  },
+}
+
 function renderPage(
   initialEntries: string[] = ['/admin/activity/user/learner-1'],
   initialIndex = initialEntries.length - 1
@@ -110,12 +236,11 @@ function ActivityTestRoute() {
 
 describe('AdminUserActivityPage', () => {
   beforeEach(() => {
-    // 固定“今天”为夹具日期，避免依赖真实时钟（shouldAdvanceTime 保证 waitFor 正常）
     vi.useFakeTimers({ shouldAdvanceTime: true })
     vi.setSystemTime(new Date('2026-08-05T12:00:00'))
     vi.clearAllMocks()
-    themeState.current = 'light'
     getActivityDetail.mockResolvedValue(detail)
+    getDetail.mockResolvedValue(profile)
   })
 
   afterEach(() => {
@@ -143,6 +268,71 @@ describe('AdminUserActivityPage', () => {
     expect(within(metrics).getByText('62.5%')).toBeDefined()
     expect(screen.getByText(/六大模块覆盖 9 \/ 12 次页面访问（75%）/)).toBeDefined()
     expect(screen.getByText('9 次 · 2 天 · 75%')).toBeDefined()
+  })
+
+  it('renders rich dossier, session KPIs, mastery panels, devices, timeline filter, and CSV export', async () => {
+    getActivityDetail.mockResolvedValue(richDetail)
+    const createObjectUrlSpy = vi.fn(() => 'blob:learner-csv')
+    const revokeObjectUrlSpy = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', {
+      value: createObjectUrlSpy,
+      configurable: true,
+      writable: true,
+    })
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      value: revokeObjectUrlSpy,
+      configurable: true,
+      writable: true,
+    })
+    const anchorClickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined)
+
+    renderPage(['/admin/activity/user/learner-1?start=2026-07-01&end=2026-07-31'])
+
+    await waitFor(() =>
+      expect(getActivityDetail).toHaveBeenCalledWith('learner-1', {
+        start: '2026-07-01',
+        end: '2026-07-31',
+      })
+    )
+
+    expect(await screen.findByText(/零一学院 · 物理学 · 本科/)).toBeDefined()
+    expect(screen.getByText('偏振成像研究')).toBeDefined()
+    expect(screen.getByText('组长')).toBeDefined()
+
+    const metrics = screen.getByLabelText('账号活动指标')
+    expect(within(metrics).getByText('4 次')).toBeDefined()
+    expect(within(metrics).getByText('2 分 5 秒')).toBeDefined()
+
+    expect(screen.getByRole('heading', { name: '本期行为画像' })).toBeDefined()
+    expect(screen.getByRole('heading', { name: '学习里程碑' })).toBeDefined()
+    expect(screen.getByText('92%')).toBeDefined()
+    expect(screen.getByRole('heading', { name: '实验学习记录' })).toBeDefined()
+    expect(screen.getAllByText('冰洲石双折射实验').length).toBeGreaterThanOrEqual(1)
+
+    const mixPanel = screen.getByRole('heading', { name: '行为构成与设备' }).closest('section')!
+    expect(within(mixPanel).getByText('电脑')).toBeDefined()
+    expect(within(mixPanel).getByText('75%')).toBeDefined()
+
+    const timeline = screen.getByRole('heading', { name: '最近行为轨迹' }).closest('section')!
+    expect(within(timeline).getByText('取消实验完成标记')).toBeDefined()
+    fireEvent.click(within(timeline).getByRole('button', { name: '学习行为' }))
+    expect(within(timeline).getByText('得分 92% · 18 分')).toBeDefined()
+    expect(within(timeline).queryByText('实验内容 · 课程详情')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '导出 CSV' }))
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1)
+    expect(anchorClickSpy).toHaveBeenCalledTimes(1)
+    expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:learner-csv')
+
+    const metricTabs = screen.getByRole('group', { name: '趋势指标' })
+    fireEvent.click(within(metricTabs).getByRole('button', { name: '有效活动' }))
+    expect(screen.getByRole('img', { name: '每日有效活动趋势' })).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: '柱状图' }))
+    expect(screen.getByTestId('learner-histogram-bars').querySelectorAll('rect')).toHaveLength(2)
+
+    anchorClickSpy.mockRestore()
   })
 
   it('normalizes three different metric peaks independently', async () => {
@@ -242,12 +432,11 @@ describe('AdminUserActivityPage', () => {
     expect(singleChart.outerHTML).not.toContain('NaN')
   })
 
-  it('uses the light outline in dark theme so overlapping line patterns stay visible', async () => {
-    themeState.current = 'dark'
+  it('uses distinct dash patterns and white outlines in the warm-paper light theme', async () => {
     renderPage()
 
     const chart = await screen.findByRole('img', { name: '每日三指标相对趋势' })
-    expect(chart.querySelector('[data-series-outline="events"]')?.getAttribute('stroke')).toBe('#f8fafc')
+    expect(chart.querySelector('[data-series-outline="events"]')?.getAttribute('stroke')).toBe('#ffffff')
     expect(chart.querySelector('[data-series="events"]')?.getAttribute('stroke-dasharray')).toBeNull()
     expect(chart.querySelector('[data-series="pageviews"]')?.getAttribute('stroke-dasharray')).toBe('12 6')
     expect(chart.querySelector('[data-series="learning_actions"]')?.getAttribute('stroke-dasharray')).toBe('3 6')

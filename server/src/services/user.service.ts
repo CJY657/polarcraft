@@ -44,7 +44,7 @@ const activityDashboards = createSwrCache<AdminUserActivityDashboardResponse>(
   32
 );
 const learnerActivities = createSwrCache<
-  Omit<AdminUserActivityDetailResponse, 'username' | 'display_name' | 'user_type'>
+  Omit<AdminUserActivityDetailResponse, 'username' | 'display_name' | 'user_type' | 'account'>
 >(
   'admin learner activity',
   ACTIVITY_CACHE_TTL_MS,
@@ -226,6 +226,16 @@ export class UserService {
       display_name:
         user.real_name?.trim() || user.nickname?.trim() || user.username,
       user_type: user.user_type,
+      account: {
+        id: user.id,
+        role: user.role ?? 'user',
+        avatar_url: user.avatar_url ?? null,
+        email: user.email ?? null,
+        email_verified: Boolean(user.email_verified),
+        is_active: user.is_active ?? true,
+        created_at: user.created_at ?? null,
+        last_login_at: user.last_login_at ?? null,
+      },
     };
   }
 

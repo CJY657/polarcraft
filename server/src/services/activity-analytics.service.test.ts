@@ -107,7 +107,7 @@ describe('activity analytics query contract', () => {
     await analytics.getUserAnalytics(hostileId);
     await analytics.getLearnerActivityDetail(hostileId, '2026-07-08', '2026-07-09');
 
-    expect(requests).toHaveLength(4);
+    expect(requests).toHaveLength(10);
     for (const request of requests) {
       expect(request.values?.user_id).toBe(hostileId);
       expect(request.query).not.toContain('brien');
@@ -137,13 +137,23 @@ describe('learning actions', () => {
     await analytics.getPublicActivitySnapshot('2026-07-07', '2026-07-09');
     await analytics.getLearnerActivityDetail('user-1', '2026-07-07', '2026-07-09');
 
-    const counting = requests.filter((request) => request.query.includes('research_task_completed'));
+    const counting = requests.filter(
+      (request) =>
+        request.name !== 'admin learner detail progress' &&
+        request.query.includes('research_task_completed')
+    );
     expect(counting).toHaveLength(7);
     for (const request of counting) {
       expect(request.query).toMatch(
         /\(event IN \('experiment_opened', 'quiz_completed', [^)]*\) OR \(event = 'experiment_completion_toggled' AND properties\.completed = true\)\)/
       );
     }
+    const progressQuery = requests.find(
+      (request) => request.name === 'admin learner detail progress'
+    );
+    expect(progressQuery?.query).toContain(
+      "event = 'experiment_completion_toggled' AND properties.completed = true"
+    );
   });
 });
 
@@ -198,6 +208,14 @@ describe('activity analytics without PostHog', () => {
       summary: null,
       previous_summary: null,
       daily: [],
+      previous_daily: [],
+      sessions: null,
+      previous_sessions: null,
+      learning_progress: null,
+      devices: [],
+      experiments: [],
+      activity_breakdown: [],
+      recent_events: [],
       top_pages: [],
       module_breakdown: [],
       hourly: [],
@@ -572,6 +590,55 @@ describe('activity analytics: learner detail', () => {
         [5, 9, 3],
         [0, 1, 4],
       ],
+      'admin learner detail sessions': [
+        ['current', 2, 180.4, 420.2],
+        ['previous', 1, 90.2, 90.2],
+      ],
+      'admin learner detail devices': [
+        ['Desktop', 2, 7],
+        ['Watch', 0, 2],
+      ],
+      'admin learner detail breakdown': [
+        ['$pageview', 5, '2026-07-09T11:30:00.000Z'],
+        ['experiment_opened', 2, '2026-07-09T09:00:00.000Z'],
+      ],
+      'admin learner detail progress': [
+        [2, 1, 1, 1, 86.666, 92.444, 3],
+      ],
+      'admin learner detail experiments': [
+        ['exp-1', '冰洲石双折射', 3, 1, '2026-07-09T09:00:00.000Z'],
+        ['exp-2', '', 1, 0, '2026-07-09T08:00:00.000Z'],
+      ],
+      'admin learner detail recent events': [
+        [
+          '2026-07-09T11:30:00.000Z',
+          'experiment_completion_toggled',
+          'https://polariscope.fun/experiments/exp-1?tab=1',
+          'exp-1',
+          '冰洲石双折射',
+          null,
+          null,
+          '',
+          '',
+          '',
+          'Desktop',
+          'false',
+        ],
+        [
+          '2026-07-09T10:00:00.000Z',
+          'quiz_completed',
+          '/quiz',
+          '',
+          '',
+          18,
+          90.123,
+          'master',
+          '',
+          '',
+          '',
+          '',
+        ],
+      ],
     });
 
     await expect(analytics.getLearnerActivityDetail('user-1', '2026-07-08', '2026-07-09')).resolves.toEqual({
@@ -600,6 +667,75 @@ describe('activity analytics: learner detail', () => {
         { date: '2026-07-08', events: 0, pageviews: 0, learning_actions: 0 },
         { date: '2026-07-09', events: 9, pageviews: 5, learning_actions: 2 },
       ],
+      previous_daily: [
+        { date: '2026-07-06', events: 0, pageviews: 0, learning_actions: 0 },
+        { date: '2026-07-07', events: 4, pageviews: 2, learning_actions: 1 },
+      ],
+      sessions: { count: 2, median_seconds: 180, total_seconds: 420 },
+      previous_sessions: { count: 1, median_seconds: 90, total_seconds: 90 },
+      learning_progress: {
+        experiments_opened: 2,
+        experiments_completed: 1,
+        quizzes_started: 1,
+        quizzes_completed: 1,
+        average_quiz_percent: 86.7,
+        best_quiz_percent: 92.4,
+        research_actions: 3,
+      },
+      devices: [
+        { device: 'desktop', sessions: 2, events: 7 },
+        { device: 'other', sessions: 0, events: 2 },
+      ],
+      experiments: [
+        {
+          experiment_id: 'exp-1',
+          title: '冰洲石双折射',
+          opens: 3,
+          completed: true,
+          last_interacted_at: '2026-07-09T09:00:00.000Z',
+        },
+        {
+          experiment_id: 'exp-2',
+          title: null,
+          opens: 1,
+          completed: false,
+          last_interacted_at: '2026-07-09T08:00:00.000Z',
+        },
+      ],
+      activity_breakdown: [
+        { event: '$pageview', count: 5, last_at: '2026-07-09T11:30:00.000Z' },
+        { event: 'experiment_opened', count: 2, last_at: '2026-07-09T09:00:00.000Z' },
+      ],
+      recent_events: [
+        {
+          timestamp: '2026-07-09T11:30:00.000Z',
+          event: 'experiment_completion_toggled',
+          path: '/experiments/exp-1',
+          experiment_id: 'exp-1',
+          experiment_title: '冰洲石双折射',
+          quiz_score: null,
+          quiz_percent: null,
+          quiz_tier: null,
+          project_id: null,
+          project_name: null,
+          device: 'desktop',
+          completed: false,
+        },
+        {
+          timestamp: '2026-07-09T10:00:00.000Z',
+          event: 'quiz_completed',
+          path: '/quiz',
+          experiment_id: null,
+          experiment_title: null,
+          quiz_score: 18,
+          quiz_percent: 90.1,
+          quiz_tier: 'master',
+          project_id: null,
+          project_name: null,
+          device: null,
+          completed: null,
+        },
+      ],
       top_pages: [
         { path: '/experiments/calcite', pageviews: 3 },
         { path: '/lab/explore', pageviews: 2 },
@@ -618,6 +754,24 @@ describe('activity analytics: learner detail', () => {
         { weekday: 4, hour: 20, count: 6 },
         { weekday: 5, hour: 9, count: 3 },
       ],
+    });
+  });
+
+  it('returns null quiz scores when no quizzes were completed even if maxIf emits 0', async () => {
+    const { analytics } = fakePort({
+      'admin learner detail progress': [[1, 0, 2, 0, null, 0, 0]],
+    });
+
+    const detail = await analytics.getLearnerActivityDetail('user-1', '2026-07-08', '2026-07-09');
+
+    expect(detail.learning_progress).toEqual({
+      experiments_opened: 1,
+      experiments_completed: 0,
+      quizzes_started: 2,
+      quizzes_completed: 0,
+      average_quiz_percent: null,
+      best_quiz_percent: null,
+      research_actions: 0,
     });
   });
 

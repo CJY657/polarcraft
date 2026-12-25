@@ -139,6 +139,161 @@ LIMIT 168",
       "user_id": "user-1",
     },
   },
+  {
+    "name": "admin learner detail sessions",
+    "query": "SELECT
+if(started >= toDate({start}), 'current', 'previous') AS period,
+count(),
+quantile(0.5)(seconds),
+sum(seconds)
+FROM (
+SELECT
+$session_id AS session,
+min(timestamp) AS started,
+dateDiff('second', min(timestamp), max(timestamp)) AS seconds
+FROM events
+WHERE timestamp >= toDate({previous_start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND distinct_id = {user_id}
+AND properties.$is_identified = true
+AND notEmpty($session_id)
+GROUP BY session
+HAVING countIf(event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')) > 0
+)
+GROUP BY period",
+    "values": {
+      "end": "2026-07-09",
+      "previous_start": "2026-07-06",
+      "start": "2026-07-08",
+      "user_id": "user-1",
+    },
+  },
+  {
+    "name": "admin learner detail devices",
+    "query": "SELECT
+toString(properties.$device_type),
+count(DISTINCT $session_id),
+count()
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND distinct_id = {user_id}
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
+GROUP BY 1
+ORDER BY 2 DESC, 3 DESC
+LIMIT 10",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+      "user_id": "user-1",
+    },
+  },
+  {
+    "name": "admin learner detail breakdown",
+    "query": "SELECT
+event,
+count(),
+toString(max(timestamp))
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND distinct_id = {user_id}
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
+GROUP BY event
+ORDER BY count() DESC, event ASC
+LIMIT 25",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+      "user_id": "user-1",
+    },
+  },
+  {
+    "name": "admin learner detail progress",
+    "query": "SELECT
+uniqExactIf(toString(properties.experiment_id), event = 'experiment_opened' AND notEmpty(toString(properties.experiment_id))),
+uniqExactIf(toString(properties.experiment_id), event = 'experiment_completion_toggled' AND properties.completed = true AND notEmpty(toString(properties.experiment_id))),
+countIf(event = 'quiz_started'),
+countIf(event = 'quiz_completed'),
+avgIf(toFloat(properties.percent), event = 'quiz_completed'),
+maxIf(toFloat(properties.percent), event = 'quiz_completed'),
+countIf(event IN ('project_application_submitted', 'research_project_created', 'research_discussion_posted', 'research_evidence_submitted', 'research_task_completed'))
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND distinct_id = {user_id}
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+      "user_id": "user-1",
+    },
+  },
+  {
+    "name": "admin learner detail experiments",
+    "query": "SELECT
+toString(properties.experiment_id),
+argMaxIf(
+toString(properties.experiment_title_zh),
+timestamp,
+notEmpty(toString(properties.experiment_title_zh))
+),
+countIf(event = 'experiment_opened') AS opens,
+countIf(event = 'experiment_completion_toggled' AND properties.completed = true) AS completions,
+toString(max(timestamp))
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND distinct_id = {user_id}
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
+AND event IN ('experiment_opened', 'experiment_completion_toggled')
+AND notEmpty(toString(properties.experiment_id))
+GROUP BY 1
+ORDER BY completions DESC, opens DESC, 5 DESC
+LIMIT 15",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+      "user_id": "user-1",
+    },
+  },
+  {
+    "name": "admin learner detail recent events",
+    "query": "SELECT
+toString(timestamp),
+event,
+coalesce(
+nullIf(toString(properties.pathname), ''),
+nullIf(toString(properties.route), ''),
+toString(properties.$current_url)
+),
+toString(properties.experiment_id),
+toString(properties.experiment_title_zh),
+if(event = 'quiz_completed', toFloat(properties.score), NULL),
+if(event = 'quiz_completed', toFloat(properties.percent), NULL),
+toString(properties.tier),
+toString(properties.project_id),
+toString(properties.project_name_zh),
+toString(properties.$device_type),
+if(event = 'experiment_completion_toggled', toString(properties.completed), '')
+FROM events
+WHERE timestamp >= toDate({start})
+AND timestamp < toDate({end}) + INTERVAL 1 DAY
+AND distinct_id = {user_id}
+AND properties.$is_identified = true
+AND event NOT IN ('$autocapture', '$pageleave', '$identify', '$set', '$web_vitals', '$rageclick')
+ORDER BY timestamp DESC
+LIMIT 50",
+    "values": {
+      "end": "2026-07-09",
+      "start": "2026-07-08",
+      "user_id": "user-1",
+    },
+  },
 ]
 `;
 
