@@ -380,7 +380,7 @@ it("shows a single empty hint when the active experiment has no files at all", (
     expect(screen.getByText("暂无资源")).toBeTruthy();
   });
 
-  it("renders 已完成 / 进行中 / 未开始 markers and unit-level x / y 已完成 bars when progress is provided", () => {
+  it("renders 已完成 / 进行中 / 未开始 markers, overall progress bar, and expanded-unit progress bar", () => {
     renderTree({
       navigation: {
         activeExperimentId: "course-2",
@@ -395,16 +395,22 @@ it("shows a single empty hint when the active experiment has no files at all", (
     });
 
     expect(screen.getByTestId("curriculum-overall-progress").textContent).toBe("1 / 3 已完成");
+    const overallBar = screen.getByTestId("curriculum-overall-progress-bar");
+    expect(overallBar.getAttribute("role")).toBe("progressbar");
+    expect(overallBar.getAttribute("aria-label")).toBe("实验目录总完成进度");
+    expect(overallBar.getAttribute("aria-valuenow")).toBe("1");
+    expect(overallBar.getAttribute("aria-valuemax")).toBe("3");
 
+    // 顶部静态图例已移除
+    expect(screen.queryByText("未开始")).toBeNull();
+
+    // 仅当前展开单元显示细进度条，折叠单元保持单行干净
     const unit1Progress = screen.getByTestId("curriculum-unit-progress-unit-1");
-    expect(unit1Progress.textContent).toContain("1 / 2 已完成");
     expect(unit1Progress.textContent).toContain("50%");
     const unit1Bar = screen.getByRole("progressbar", { name: "第一单元完成进度" });
     expect(unit1Bar.getAttribute("aria-valuenow")).toBe("1");
     expect(unit1Bar.getAttribute("aria-valuemax")).toBe("2");
-
-    const unit2Progress = screen.getByTestId("curriculum-unit-progress-unit-2");
-    expect(unit2Progress.textContent).toContain("0 / 1 已完成");
+    expect(screen.queryByTestId("curriculum-unit-progress-unit-2")).toBeNull();
 
     expect(screen.getByTestId("curriculum-status-course-1").getAttribute("data-status")).toBe(
       "completed",
@@ -415,11 +421,217 @@ it("shows a single empty hint when the active experiment has no files at all", (
     );
     expect(screen.getByTestId("curriculum-status-course-2").getAttribute("title")).toBe("进行中");
 
-    // 展开第二单元后，未开始实验显示未开始标记
+    // 展开第二单元后，进度条切换至第二单元，且未开始实验显示未开始标记
     fireEvent.click(screen.getByRole("button", { name: /第二单元/ }));
+    expect(screen.queryByTestId("curriculum-unit-progress-unit-1")).toBeNull();
+    const unit2Progress = screen.getByTestId("curriculum-unit-progress-unit-2");
+    expect(unit2Progress.textContent).toContain("0%");
     expect(screen.getByTestId("curriculum-status-course-3").getAttribute("data-status")).toBe(
       "not_started",
     );
     expect(screen.getByTestId("curriculum-status-course-3").getAttribute("title")).toBe("未开始");
+  });
+
+  it("exposes title fallback on unit labels for truncation recovery", () => {
+    renderTree();
+
+    const unitButton = screen.getByRole("button", { name: /第一单元/ });
+    const unitTitleSpan = unitButton.querySelector('[title="第一单元"]');
+    expect(unitTitleSpan).toBeTruthy();
+  });
+
+  it("disambiguates primary and secondary active files across presentation and data slots", () => {
+    renderTree();
+
+    const pptButton = screen.getByRole("button", { name: /课件一/ });
+    const videoButton = screen.getByRole("button", { name: /实验视频/ });
+
+    expect(pptButton.getAttribute("aria-current")).toBe("true");
+    expect(videoButton.getAttribute("aria-current")).toBe("true");
+    expect(pptButton.getAttribute("data-active-slot")).toBe("presentation");
+    expect(pptButton.getAttribute("data-active-priority")).toBe("primary");
+    expect(videoButton.getAttribute("data-active-slot")).toBe("data");
+    expect(videoButton.getAttribute("data-active-priority")).toBe("secondary");
+
+    // 点击实验视频后，将其提升为主聚焦项，课件一降为次级驻留项
+    fireEvent.click(videoButton);
+    expect(videoButton.getAttribute("data-active-priority")).toBe("primary");
+    expect(pptButton.getAttribute("data-active-priority")).toBe("secondary");
+  });
+
+  it("highlights a 100% completed unit count in exp-success", () => {
+    renderTree({
+      navigation: {
+        progress: {
+          statuses: {
+            "course-1": "completed",
+            "course-2": "completed",
+            "course-3": "not_started",
+          },
+        },
+      },
+    });
+
+    const unit1Button = screen.getByRole("button", { name: /第一单元/ });
+    const unit2Button = screen.getByRole("button", { name: /第二单元/ });
+    const completedBadge = unit1Button.querySelector(".text-exp-success");
+    expect(completedBadge?.textContent).toBe("2/2");
+    expect(unit2Button.querySelector(".text-exp-success")).toBeNull();
+  });
+
+  it("supports arrow-key navigation, expand/collapse, and parent traversal", () => {
+    renderTree();
+
+    const unit1 = screen.getByRole("button", { name: /第一单元/ });
+    const unit2 = screen.getByRole("button", { name: /第二单元/ });
+    const exp1 = screen.getByRole("button", { name: /冰洲石实验/ });
+    const file1 = screen.getByRole("button", { name: /课件一/ });
+
+    unit1.focus();
+    fireEvent.keyDown(unit1, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(exp1);
+
+    fireEvent.keyDown(exp1, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(file1);
+
+    fireEvent.keyDown(file1, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(exp1);
+
+    fireEvent.keyDown(exp1, { key: "ArrowLeft" });
+    expect(exp1.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.keyDown(exp1, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(unit1);
+
+    fireEvent.keyDown(unit1, { key: "End" });
+    expect(document.activeElement).toBe(unit2);
+
+    fireEvent.keyDown(unit2, { key: "ArrowRight" });
+    expect(unit2.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("filters curriculum on demand, auto-expands matching units, and restores on clear/Escape", () => {
+    renderTree();
+
+    const toggle = screen.getByTestId("curriculum-filter-toggle");
+    fireEvent.click(toggle);
+
+    const input = screen.getByTestId("curriculum-filter-input") as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: "色偏振" } });
+    expect(screen.getByRole("button", { name: /第二单元/ }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("button", { name: /色偏振/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /第一单元/ })).toBeNull();
+
+    fireEvent.change(input, { target: { value: "不存在的实验" } });
+    expect(screen.getByTestId("curriculum-filter-empty").textContent).toContain("不存在的实验");
+
+    fireEvent.click(screen.getByRole("button", { name: "清除筛选" }));
+    expect(input.value).toBe("");
+    expect(screen.getByRole("button", { name: /第一单元/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /第二单元/ })).toBeTruthy();
+
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(document.getElementById("curriculum-filter-panel")?.hidden).toBe(true);
+    expect(screen.queryByRole("textbox", { name: "筛选目录内容" })).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("auto-scrolls the newly active experiment into view across unit changes", () => {
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoViewMock = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
+
+    try {
+      const baseProps: TreeProps = {
+        navigation: {
+          units,
+          activeExperimentId: "course-1",
+          isLoading: false,
+          error: null,
+          onRetry: vi.fn(),
+          onSelectExperiment: vi.fn(),
+        },
+        presentationFiles,
+        experimentalDataFiles,
+        activePresentationFileId: "ppt-1",
+        activeExperimentalDataFileId: "video-1",
+        onSelectFile: vi.fn(),
+        isZh: true,
+      };
+
+      const { rerender } = render(<ExperimentCurriculumTree {...baseProps} />);
+      scrollIntoViewMock.mockClear();
+
+      rerender(
+        <ExperimentCurriculumTree
+          {...baseProps}
+          navigation={{ ...baseProps.navigation, activeExperimentId: "course-3" }}
+        />,
+      );
+
+      expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
+      expect(scrollIntoViewMock.mock.instances[0]).toBe(
+        screen.getByRole("button", { name: /色偏振/ }),
+      );
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({
+        block: "nearest",
+        behavior: "smooth",
+      });
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
+
+  it("marks newly completed experiments for checkmark pop only on status transition", () => {
+    const baseProps: TreeProps = {
+      navigation: {
+        units,
+        activeExperimentId: "course-1",
+        isLoading: false,
+        error: null,
+        onRetry: vi.fn(),
+        onSelectExperiment: vi.fn(),
+        progress: {
+          statuses: {
+            "course-1": "completed",
+            "course-2": "in_progress",
+            "course-3": "not_started",
+          },
+        },
+      },
+      presentationFiles,
+      experimentalDataFiles,
+      activePresentationFileId: "ppt-1",
+      activeExperimentalDataFileId: "video-1",
+      onSelectFile: vi.fn(),
+      isZh: true,
+    };
+
+    const { rerender } = render(<ExperimentCurriculumTree {...baseProps} />);
+    expect(screen.getByTestId("curriculum-status-course-1").getAttribute("data-just-completed")).toBeNull();
+    expect(screen.getByTestId("curriculum-status-course-2").getAttribute("data-just-completed")).toBeNull();
+
+    rerender(
+      <ExperimentCurriculumTree
+        {...baseProps}
+        navigation={{
+          ...baseProps.navigation,
+          progress: {
+            statuses: {
+              "course-1": "completed",
+              "course-2": "completed",
+              "course-3": "not_started",
+            },
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("curriculum-status-course-1").getAttribute("data-just-completed")).toBeNull();
+    expect(screen.getByTestId("curriculum-status-course-2").getAttribute("data-just-completed")).toBe("true");
   });
 });

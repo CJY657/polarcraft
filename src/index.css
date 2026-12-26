@@ -214,7 +214,7 @@ html.light {
   --exp-success: #1f7a4c;
   /* 目录层级色取自双色印刷的光学教材：单元普鲁士蓝、实验朱红，资源保持墨色 */
   --exp-level-1: #1f4e79;
-  --exp-level-2: #b4432a;
+  --exp-level-2: #9e3820;
 }
 
 @theme inline {
@@ -238,6 +238,75 @@ html.light {
 
 .exp-workspace .lucide {
   stroke-width: 1.75;
+}
+
+/* Asymmetric disclosure timing (interior-tree-view): 260ms/180ms ease-out open, 200ms/140ms ease-in close */
+.exp-tree-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.exp-tree-collapse[data-open="false"] {
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.exp-tree-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding-inline: 4px;
+  margin-inline: -4px;
+}
+
+.exp-tree-panel {
+  opacity: 1;
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    display 200ms allow-discrete;
+}
+
+.exp-tree-panel[hidden] {
+  display: none;
+  opacity: 0;
+  transition:
+    opacity 140ms cubic-bezier(0.4, 0, 1, 1),
+    display 200ms allow-discrete;
+}
+
+@starting-style {
+  .exp-tree-panel:not([hidden]) {
+    opacity: 0;
+  }
+}
+
+@keyframes exp-status-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.exp-status-complete-pop {
+  transform-origin: center;
+  animation: exp-status-pop 280ms var(--ease-exp) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-tree-collapse,
+  .exp-tree-collapse[data-open="false"],
+  .exp-tree-panel,
+  .exp-tree-panel[hidden] {
+    transition: none;
+  }
+
+  .exp-status-complete-pop {
+    animation: none;
+  }
 }
 
 html {
@@ -1883,6 +1952,25 @@ a:focus-visible {
   opacity: 1 !important;
 }
 
+.exp-workspace .persistent-scrollbar,
+.exp-workspace.persistent-scrollbar {
+  scrollbar-color: rgba(10, 10, 10, 0.18) transparent;
+}
+
+.exp-workspace .persistent-scrollbar::-webkit-scrollbar-thumb,
+.exp-workspace.persistent-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(10, 10, 10, 0.18);
+}
+
+.exp-workspace .persistent-scrollbar:hover::-webkit-scrollbar-thumb,
+.exp-workspace .persistent-scrollbar:focus-within::-webkit-scrollbar-thumb,
+.exp-workspace .persistent-scrollbar:active::-webkit-scrollbar-thumb,
+.exp-workspace.persistent-scrollbar:hover::-webkit-scrollbar-thumb,
+.exp-workspace.persistent-scrollbar:focus-within::-webkit-scrollbar-thumb,
+.exp-workspace.persistent-scrollbar:active::-webkit-scrollbar-thumb {
+  background-color: rgba(10, 10, 10, 0.3);
+}
+
 /* Firefox auto-hide scrollbar */
 @supports (scrollbar-width: thin) {
   * {
@@ -1902,6 +1990,20 @@ a:focus-visible {
   .persistent-scrollbar:active {
     scrollbar-width: thin;
     scrollbar-color: rgba(148, 163, 184, 0.7) transparent;
+  }
+
+  .exp-workspace .persistent-scrollbar,
+  .exp-workspace.persistent-scrollbar {
+    scrollbar-color: rgba(10, 10, 10, 0.18) transparent;
+  }
+
+  .exp-workspace .persistent-scrollbar:hover,
+  .exp-workspace .persistent-scrollbar:focus-within,
+  .exp-workspace .persistent-scrollbar:active,
+  .exp-workspace.persistent-scrollbar:hover,
+  .exp-workspace.persistent-scrollbar:focus-within,
+  .exp-workspace.persistent-scrollbar:active {
+    scrollbar-color: rgba(10, 10, 10, 0.3) transparent;
   }
 }
 

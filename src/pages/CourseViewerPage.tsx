@@ -63,7 +63,7 @@ function ExperimentWorkspaceShell({
 }) {
   return (
     <div className="exp-workspace flex min-h-[calc(100vh-64px)] flex-col overflow-visible border-t border-exp-line bg-exp-canvas lg:h-[calc(100vh-64px)] lg:flex-row lg:overflow-hidden">
-      <aside className="persistent-scrollbar w-full flex-shrink-0 overflow-visible border-b border-exp-line bg-exp-rail lg:h-full lg:w-[248px] lg:overflow-y-auto lg:border-b-0 lg:border-r xl:w-[264px] 2xl:w-[280px]">
+      <aside className="persistent-scrollbar w-full flex-shrink-0 overflow-visible border-b border-exp-line bg-exp-rail lg:h-full lg:w-[248px] lg:overflow-y-auto lg:overscroll-contain lg:border-b-0 lg:border-r xl:w-[264px] 2xl:w-[280px]">
         <ExperimentCurriculumTree
           navigation={navigation}
           presentationFiles={EMPTY_PRESENTATION_FILES}

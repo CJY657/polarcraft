@@ -7,7 +7,13 @@
  * 以便键盘与读屏行为保持原生语义。
  */
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import {
   CheckCircle2,
   ChevronRight,
@@ -18,6 +24,8 @@ import {
   Image as ImageIcon,
   Play,
   RotateCcw,
+  Search,
+  X,
 } from "lucide-react";
 
 import {
@@ -63,7 +71,7 @@ interface ExperimentCurriculumTreeProps {
   activePresentationFileId: string | null;
   activeExperimentalDataFileId: string | null;
   onSelectFile: (file: ExperimentFile) => void;
-  theme: "dark" | "light";
+  theme?: "dark" | "light";
   isZh: boolean;
   /** 桌面侧栏与移动端抽屉同时挂载时保持 DOM id 唯一 */
   idPrefix?: string;
@@ -107,6 +115,61 @@ export function ExperimentCurriculumTree({
     ids: new Set([presentationCategoryId, dataCategoryId].filter((id): id is string => Boolean(id))),
   }));
   const [isActiveExperimentExpanded, setIsActiveExperimentExpanded] = useState(true);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [filterQuery, setFilterQuery] = useState("");
+  const treeListRef = useRef<HTMLUListElement>(null);
+  const activeExperimentButtonRef = useRef<HTMLButtonElement>(null);
+  const filterInputRef = useRef<HTMLInputElement>(null);
+  const filterToggleRef = useRef<HTMLButtonElement>(null);
+  const prevStatusesRef = useRef<Record<string, CurriculumItemStatus> | undefined>(
+    progress?.statuses,
+  );
+  const [justCompletedIds, setJustCompletedIds] = useState<Set<string>>(() => new Set());
+  const hasInitialScrolledRef = useRef(false);
+  const lastScrolledExperimentIdRef = useRef<string | null>(null);
+  const trimmedFilterQuery = filterQuery.trim();
+  const normalizedFilterQuery = trimmedFilterQuery.toLowerCase();
+  const isFiltering = normalizedFilterQuery.length > 0;
+  const [slotFocusState, setSlotFocusState] = useState<{
+    experimentId: string | null;
+    presentationId: string | null;
+    dataId: string | null;
+    slot: "presentation" | "data";
+  }>({
+    experimentId: activeExperimentId,
+    presentationId: activePresentationFileId,
+    dataId: activeExperimentalDataFileId,
+    slot: activePresentationFileId ? "presentation" : "data",
+  });
+
+  let effectiveFocusedSlot: "presentation" | "data" = slotFocusState.slot;
+  if (slotFocusState.experimentId !== activeExperimentId) {
+    effectiveFocusedSlot = activePresentationFileId ? "presentation" : "data";
+  } else if (
+    slotFocusState.dataId !== activeExperimentalDataFileId &&
+    activeExperimentalDataFileId !== null
+  ) {
+    effectiveFocusedSlot = "data";
+  } else if (
+    slotFocusState.presentationId !== activePresentationFileId &&
+    activePresentationFileId !== null
+  ) {
+    effectiveFocusedSlot = "presentation";
+  }
+
+  if (
+    slotFocusState.experimentId !== activeExperimentId ||
+    slotFocusState.presentationId !== activePresentationFileId ||
+    slotFocusState.dataId !== activeExperimentalDataFileId ||
+    slotFocusState.slot !== effectiveFocusedSlot
+  ) {
+    setSlotFocusState({
+      experimentId: activeExperimentId,
+      presentationId: activePresentationFileId,
+      dataId: activeExperimentalDataFileId,
+      slot: effectiveFocusedSlot,
+    });
+  }
 
   // 只保持激活路径展开：单元与实验跟随当前实验同步
   useEffect(() => {
@@ -127,6 +190,60 @@ export function ExperimentCurriculumTree({
     setIsActiveExperimentExpanded(true);
   }, [activeExperimentId]);
 
+  useEffect(() => {
+    if (isFilterOpen) {
+      filterInputRef.current?.focus();
+    }
+  }, [isFilterOpen]);
+
+  useEffect(() => {
+    const currentStatuses = progress?.statuses;
+    const prevStatuses = prevStatusesRef.current;
+    prevStatusesRef.current = currentStatuses;
+    if (!currentStatuses || !prevStatuses) {
+      return;
+    }
+    const newlyCompleted: string[] = [];
+    for (const [id, status] of Object.entries(currentStatuses)) {
+      const previous = prevStatuses[id] ?? "not_started";
+      if (status === "completed" && previous !== "completed") {
+        newlyCompleted.push(id);
+      }
+    }
+    if (newlyCompleted.length > 0) {
+      setJustCompletedIds(new Set(newlyCompleted));
+    }
+  }, [progress?.statuses]);
+
+  useEffect(() => {
+    if (!activeExperimentId) {
+      lastScrolledExperimentIdRef.current = null;
+      return;
+    }
+    if (activeUnitId && expandedUnitId !== activeUnitId) {
+      return;
+    }
+    if (lastScrolledExperimentIdRef.current === activeExperimentId) {
+      return;
+    }
+    const isInitial = !hasInitialScrolledRef.current;
+    hasInitialScrolledRef.current = true;
+    lastScrolledExperimentIdRef.current = activeExperimentId;
+
+    const activeButton = activeExperimentButtonRef.current;
+    if (!activeButton || typeof activeButton.scrollIntoView !== "function") {
+      return;
+    }
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    activeButton.scrollIntoView({
+      block: "nearest",
+      behavior: isInitial || prefersReducedMotion ? "auto" : "smooth",
+    });
+  }, [activeExperimentId, activeUnitId, expandedUnitId]);
+
   const toggleUnit = useCallback((unitId: string) => {
     setExpandedUnitId((currentUnitId) => (currentUnitId === unitId ? null : unitId));
   }, []);
@@ -143,13 +260,148 @@ export function ExperimentCurriculumTree({
     });
   }, []);
 
+  const handleTreeKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLUListElement>) => {
+      const target = event.target;
+      if (!(target instanceof HTMLButtonElement) || !target.dataset.treeItem) {
+        return;
+      }
+
+      const listEl = treeListRef.current;
+      if (!listEl) {
+        return;
+      }
+
+      const visibleButtons = Array.from(
+        listEl.querySelectorAll<HTMLButtonElement>("button[data-tree-item]"),
+      ).filter((btn) => !btn.closest("[hidden]"));
+      const currentIndex = visibleButtons.indexOf(target);
+      if (currentIndex === -1) {
+        return;
+      }
+
+      const itemType = target.dataset.treeItem;
+      const isExpanded = target.getAttribute("aria-expanded") === "true";
+      const parentId = target.dataset.parentTreeId;
+
+      switch (event.key) {
+        case "ArrowDown": {
+          const next = visibleButtons[currentIndex + 1];
+          if (next) {
+            event.preventDefault();
+            next.focus();
+          }
+          break;
+        }
+        case "ArrowUp": {
+          const prev = visibleButtons[currentIndex - 1];
+          if (prev) {
+            event.preventDefault();
+            prev.focus();
+          }
+          break;
+        }
+        case "Home": {
+          const first = visibleButtons[0];
+          if (first) {
+            event.preventDefault();
+            first.focus();
+          }
+          break;
+        }
+        case "End": {
+          const last = visibleButtons[visibleButtons.length - 1];
+          if (last) {
+            event.preventDefault();
+            last.focus();
+          }
+          break;
+        }
+        case "ArrowRight": {
+          if (itemType === "unit") {
+            const unitId = target.dataset.unitId;
+            if (!unitId) return;
+            event.preventDefault();
+            if (!isExpanded && !isFiltering) {
+              toggleUnit(unitId);
+            } else {
+              const next = visibleButtons[currentIndex + 1];
+              if (next && next.dataset.parentTreeId === target.id) {
+                next.focus();
+              }
+            }
+          } else if (itemType === "experiment") {
+            if (target.dataset.experimentId !== activeExperimentId) {
+              return;
+            }
+            event.preventDefault();
+            if (!isExpanded && !isFiltering) {
+              setIsActiveExperimentExpanded(true);
+            } else {
+              const next = visibleButtons[currentIndex + 1];
+              if (next && next.dataset.parentTreeId === target.id) {
+                next.focus();
+              }
+            }
+          } else if (itemType === "category") {
+            const categoryId = target.dataset.categoryId;
+            if (categoryId === undefined) return;
+            event.preventDefault();
+            if (!isExpanded && !isFiltering) {
+              toggleCategory(categoryId);
+            } else {
+              const next = visibleButtons[currentIndex + 1];
+              if (next && next.dataset.parentTreeId === target.id) {
+                next.focus();
+              }
+            }
+          }
+          break;
+        }
+        case "ArrowLeft": {
+          if (itemType === "unit") {
+            const unitId = target.dataset.unitId;
+            if (isExpanded && !isFiltering && unitId) {
+              event.preventDefault();
+              toggleUnit(unitId);
+            }
+          } else if (itemType === "experiment") {
+            if (isExpanded && !isFiltering && target.dataset.experimentId === activeExperimentId) {
+              event.preventDefault();
+              setIsActiveExperimentExpanded(false);
+            } else if (parentId) {
+              event.preventDefault();
+              document.getElementById(parentId)?.focus();
+            }
+          } else if (itemType === "category") {
+            const categoryId = target.dataset.categoryId;
+            if (isExpanded && !isFiltering && categoryId !== undefined) {
+              event.preventDefault();
+              toggleCategory(categoryId);
+            } else if (parentId) {
+              event.preventDefault();
+              document.getElementById(parentId)?.focus();
+            }
+          } else if (itemType === "file" && parentId) {
+            event.preventDefault();
+            document.getElementById(parentId)?.focus();
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    },
+    [activeExperimentId, isFiltering, toggleCategory, toggleUnit],
+  );
+
   const focusRingClass =
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-exp-ink";
   const rowBaseClass = `relative flex w-full items-center gap-2 rounded-lg px-2 text-left transition-colors duration-150 ease-exp ${focusRingClass}`;
   const nestedRowClass = `${rowBaseClass} min-h-8 py-1.5`;
   const iconClass = "h-4 w-4 shrink-0 text-exp-muted";
-  const chevronClass = `${iconClass} transition-transform duration-150 ease-exp`;
-  const chevronMotionClass = "h-4 w-4 shrink-0 transition-transform duration-150 ease-exp";
+  const chevronClass = `${iconClass} transition-transform duration-200 ease-exp`;
+  const chevronMotionClass = "h-4 w-4 shrink-0 transition-transform duration-200 ease-exp";
   const countClass = "shrink-0 font-mono text-xs tabular-nums text-exp-muted";
   const noteClass = "px-2 py-1.5 text-xs text-exp-muted";
 
@@ -163,7 +415,9 @@ export function ExperimentCurriculumTree({
   const activeMarkerClass =
     "before:absolute before:inset-y-1.5 before:-left-[9px] before:w-0.5 before:rounded-full before:bg-exp-ink";
   const restingRowClass = "font-medium text-exp-body hover:bg-exp-ink/5 hover:text-exp-ink";
-  const activeRowClass = `bg-exp-raised font-semibold text-exp-ink ${activeMarkerClass}`;
+  const primaryActiveRowClass = `bg-exp-raised ring-1 ring-inset ring-exp-line-strong font-semibold text-exp-ink ${activeMarkerClass}`;
+  const secondaryActiveRowClass =
+    "bg-exp-ink/[0.04] ring-1 ring-inset ring-exp-line font-medium text-exp-ink hover:bg-exp-ink/[0.07] before:absolute before:inset-y-2 before:-left-[9px] before:w-0.5 before:rounded-full before:bg-exp-ink/35";
 
   const isApplication = contentKind === "application";
   const headingLabel = isZh
@@ -268,6 +522,13 @@ export function ExperimentCurriculumTree({
     );
   }
 
+  const matchesFilter = (label: { "zh-CN"?: string; "en-US"?: string }) => {
+    if (!isFiltering) return true;
+    return [label["zh-CN"], label["en-US"]].some(
+      (text) => Boolean(text && text.toLowerCase().includes(normalizedFilterQuery)),
+    );
+  };
+
   const uncategorizedFiles = activeExperimentFiles.filter((file) =>
     !file.experimentCategoryId || !categoryIds.has(file.experimentCategoryId));
   const filesByCategory = new Map<ExperimentFile['experimentCategoryId'], ExperimentFile[]>(
@@ -277,39 +538,136 @@ export function ExperimentCurriculumTree({
       filesByCategory.get(file.experimentCategoryId)?.push(file);
     }
   }
-  const isActiveFileId = (fileId: string) =>
-    fileId === activePresentationFileId || fileId === activeExperimentalDataFileId;
+  const categoryEntries = visibleCategories.map((category, categoryIndex) => {
+    const files = filesByCategory.get(category.id)!;
+    const categorySelfMatches = matchesFilter(category.name);
+    const matchingFiles = isFiltering
+      ? files.filter((file) => matchesFilter(file.title))
+      : files;
+    return { category, categoryIndex, files, categorySelfMatches, matchingFiles };
+  });
+  const matchingUncategorizedFiles = isFiltering
+    ? uncategorizedFiles.filter((file) => matchesFilter(file.title))
+    : uncategorizedFiles;
+  const activeExperimentHasChildMatch =
+    isFiltering &&
+    (categoryEntries.some((entry) => entry.categorySelfMatches || entry.matchingFiles.length > 0) ||
+      matchingUncategorizedFiles.length > 0);
+
+  const displayedUnits = isFiltering
+    ? units
+        .map((unit) => {
+          const unitSelfMatches = matchesFilter(unit.title);
+          const filteredExperiments = unit.experiments.filter(
+            (experiment) =>
+              unitSelfMatches ||
+              matchesFilter(experiment.title) ||
+              (experiment.id === activeExperimentId && activeExperimentHasChildMatch),
+          );
+          if (filteredExperiments.length === 0 && !(unitSelfMatches && unit.experiments.length === 0)) {
+            return null;
+          }
+          return { unit, unitSelfMatches, experiments: filteredExperiments };
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+    : units.map((unit) => ({ unit, unitSelfMatches: false, experiments: unit.experiments }));
 
   const totalExperimentCount = countExperiments(units);
   const totalCompletedCount = progress
     ? units.reduce((sum, unit) => sum + summarizeUnitProgress(unit, progress.statuses).completed, 0)
     : 0;
+  const overallPercent =
+    totalExperimentCount > 0 ? Math.round((totalCompletedCount / totalExperimentCount) * 100) : 0;
 
-  const renderFile = (file: ExperimentFile) => {
-    const isActiveFile = isActiveFileId(file.id);
+  const hasDualActiveFiles = Boolean(
+    activePresentationFileId &&
+      activeExperimentalDataFileId &&
+      activePresentationFileId !== activeExperimentalDataFileId,
+  );
+
+  const renderFile = (file: ExperimentFile, index: number, parentBtnId: string) => {
+    const isActivePresentation = file.id === activePresentationFileId;
+    const isActiveData = file.id === activeExperimentalDataFileId;
+    const isActiveFile = isActivePresentation || isActiveData;
+    const isPrimaryActive =
+      isActiveFile &&
+      (!hasDualActiveFiles ||
+        (effectiveFocusedSlot === "data" ? isActiveData : isActivePresentation));
+    const isSecondaryActive = isActiveFile && !isPrimaryActive;
     const FileIcon =
       file.type === "video" ? Play : file.type === "image" ? ImageIcon : file.type === "html" ? Globe : FileText;
     const fileLabel =
       file.title[isZh ? "zh-CN" : "en-US"] || file.title["zh-CN"] || file.title["en-US"] || "";
+    const fileTitle = isActivePresentation
+      ? `${fileLabel} · ${isZh ? "当前课件" : "Active courseware"}`
+      : isActiveData
+        ? `${fileLabel} · ${isZh ? "当前预览" : "Active preview"}`
+        : fileLabel;
+    const fileIconColor = isPrimaryActive
+      ? "text-exp-ink"
+      : isSecondaryActive
+        ? "text-exp-body"
+        : "text-exp-muted";
 
     return (
-      <li key={file.id}>
+      <li key={`${file.id}-${index}`}>
         <button
           type="button"
+          data-tree-item="file"
+          data-parent-tree-id={parentBtnId}
           onClick={() => {
+            const isInDataOnly =
+              experimentalDataFiles.includes(file) && !presentationFiles.includes(file);
+            const isInPresentationOnly =
+              presentationFiles.includes(file) && !experimentalDataFiles.includes(file);
+            const nextSlot: "presentation" | "data" = isInDataOnly
+              ? "data"
+              : isInPresentationOnly
+                ? "presentation"
+                : file.id === activeExperimentalDataFileId &&
+                    file.id !== activePresentationFileId
+                  ? "data"
+                  : "presentation";
+            setSlotFocusState({
+              experimentId: activeExperimentId,
+              presentationId: activePresentationFileId,
+              dataId: activeExperimentalDataFileId,
+              slot: nextSlot,
+            });
             onSelectFile(file);
             onAfterSelect?.();
           }}
           aria-current={isActiveFile ? "true" : undefined}
-          className={`${nestedRowClass} text-[13px] ${isActiveFile ? activeRowClass : restingRowClass}`}
+          data-active-slot={
+            isActivePresentation ? "presentation" : isActiveData ? "data" : undefined
+          }
+          data-active-priority={
+            isPrimaryActive ? "primary" : isSecondaryActive ? "secondary" : undefined
+          }
+          title={fileTitle}
+          className={`${nestedRowClass} text-[13px] ${
+            isPrimaryActive
+              ? primaryActiveRowClass
+              : isSecondaryActive
+                ? secondaryActiveRowClass
+                : restingRowClass
+          }`}
         >
           <FileIcon
             aria-hidden="true"
-            className={iconClass}
+            className={`h-4 w-4 shrink-0 ${fileIconColor}`}
           />
           <span className="min-w-0 flex-1 truncate" title={fileLabel}>
             {fileLabel}
           </span>
+          {isPrimaryActive ? (
+            <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-exp-ink" />
+          ) : isSecondaryActive ? (
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-inset ring-exp-ink/45"
+            />
+          ) : null}
         </button>
       </li>
     );
@@ -322,40 +680,69 @@ export function ExperimentCurriculumTree({
 
     const status: CurriculumItemStatus = progress.statuses[experimentId] ?? "not_started";
     const statusLabel = getStatusLabel(status);
+    const isJustCompleted = status === "completed" && justCompletedIds.has(experimentId);
 
     return (
       <span
         data-testid={`${idPrefix}-status-${experimentId}`}
         data-status={status}
+        data-just-completed={isJustCompleted ? "true" : undefined}
         title={statusLabel}
         className="inline-flex shrink-0 items-center"
       >
         {status === "completed" ? (
-          <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-exp-success" />
+          <CheckCircle2
+            aria-hidden="true"
+            className={`h-4 w-4 text-exp-success ${isJustCompleted ? "exp-status-complete-pop" : ""}`}
+          />
         ) : status === "in_progress" ? (
           <CircleDot aria-hidden="true" className="h-4 w-4 text-exp-level-2" />
         ) : (
-          <Circle aria-hidden="true" className="h-3.5 w-3.5 text-exp-muted/45" />
+          <Circle aria-hidden="true" className="h-3.5 w-3.5 text-exp-muted/75" />
         )}
         <span className="sr-only"> · {statusLabel}</span>
       </span>
     );
   };
 
-  const renderExperiment = (experiment: ExperimentSummary) => {
+  const renderExperiment = (
+    experiment: ExperimentSummary,
+    unitBtnId: string,
+    currentUnitSelfMatches: boolean,
+  ) => {
     const isActiveExperiment = experiment.id === activeExperimentId;
-    const isExpanded = isActiveExperiment && isActiveExperimentExpanded;
+    const isExpanded = isActiveExperiment && (isFiltering || isActiveExperimentExpanded);
+    const experimentBtnId = `${idPrefix}-exp-btn-${experiment.id}`;
     const experimentPanelId = `${idPrefix}-experiment-${experiment.id}`;
     const experimentLabel =
       experiment.title[isZh ? "zh-CN" : "en-US"] ||
       experiment.title["zh-CN"] ||
       experiment.title["en-US"] ||
       "";
+    const filterChildrenNarrowly =
+      isFiltering &&
+      isActiveExperiment &&
+      activeExperimentHasChildMatch &&
+      !matchesFilter(experiment.title) &&
+      !currentUnitSelfMatches;
+    const visibleCategoryEntries = filterChildrenNarrowly
+      ? categoryEntries.filter(
+          (entry) => entry.categorySelfMatches || entry.matchingFiles.length > 0,
+        )
+      : categoryEntries;
+    const renderedUncategorizedFiles = filterChildrenNarrowly
+      ? matchingUncategorizedFiles
+      : uncategorizedFiles;
 
     return (
       <li key={experiment.id}>
         <button
+          id={experimentBtnId}
+          ref={isActiveExperiment ? activeExperimentButtonRef : undefined}
           type="button"
+          data-tree-item="experiment"
+          data-experiment-id={experiment.id}
+          data-parent-tree-id={unitBtnId}
           onClick={() => {
             if (isActiveExperiment) {
               setIsActiveExperimentExpanded((current) => !current);
@@ -366,17 +753,17 @@ export function ExperimentCurriculumTree({
             onAfterSelect?.();
           }}
           aria-expanded={isExpanded}
-          aria-controls={isExpanded ? experimentPanelId : undefined}
+          aria-controls={isActiveExperiment ? experimentPanelId : undefined}
           aria-current={isActiveExperiment ? "true" : undefined}
           className={`${nestedRowClass} text-sm text-exp-level-2 ${
             isActiveExperiment
-              ? "bg-exp-level-2/10 font-semibold hover:bg-exp-level-2/15"
+              ? "bg-exp-level-2/10 font-semibold hover:bg-exp-level-2/14 before:absolute before:inset-y-1.5 before:-left-[9px] before:w-0.5 before:rounded-full before:bg-exp-level-2"
               : "font-medium hover:bg-exp-level-2/10"
           }`}
         >
           <ChevronRight
             aria-hidden="true"
-            className={`${chevronMotionClass} text-exp-level-2/60 ${isExpanded ? "rotate-90" : ""}`}
+            className={`${chevronMotionClass} text-exp-level-2/85 ${isExpanded ? "rotate-90" : ""}`}
           />
           <span className="min-w-0 flex-1 truncate" title={experimentLabel}>
             {experimentLabel}
@@ -384,39 +771,89 @@ export function ExperimentCurriculumTree({
           {renderExperimentStatusMarker(experiment.id)}
         </button>
 
-        {isExpanded ? (
-          <ul
-            id={experimentPanelId}
-            className={experimentListClass}
-          >
-            {visibleCategories.map((category) => {
-              const files = filesByCategory.get(category.id)!;
-              const expanded = expandedCategories.ids.has(category.id);
-              const panelId = `${idPrefix}-experiment-${experiment.id}-category-${category.id}`;
-              const holdsActiveFile = category.id === presentationCategoryId || category.id === dataCategoryId;
-              return (
-                <li key={category.id}>
-                  <button type="button" onClick={() => toggleCategory(category.id)}
-                    aria-expanded={expanded} aria-controls={panelId}
-                    className={`${nestedRowClass} text-[13px] ${holdsActiveFile ? "font-semibold text-exp-ink hover:bg-exp-ink/5" : restingRowClass}`}>
-                    <ChevronRight aria-hidden="true" className={`${chevronClass} ${expanded ? "rotate-90" : ""}`} />
-                    <span className="min-w-0 flex-1 break-words">{category.name[isZh ? 'zh-CN' : 'en-US'] || category.name['zh-CN'] || category.name['en-US']}</span>
-                    <span className={countClass}>{files.length}</span>
-                  </button>
-                  <ul id={panelId} hidden={!expanded} className={nestedListClass}>
-                    {files.length ? files.map(renderFile) : <li className={noteClass}>{emptyCategoryLabel}</li>}
-                  </ul>
-                </li>
-              );
-            })}
-            {activeExperimentFiles.length === 0 && visibleCategories.length === 0 ? (
-              <li className={noteClass}>
-                {isZh ? "暂无资源" : "No resources"}
-              </li>
-            ) : (
-              uncategorizedFiles.map(renderFile)
-            )}
-          </ul>
+        {isActiveExperiment ? (
+          <div className="exp-tree-collapse" data-open={isExpanded ? "true" : "false"}>
+            <div className="exp-tree-collapse-inner">
+              <ul
+                id={experimentPanelId}
+                hidden={!isExpanded}
+                className={`exp-tree-panel ${experimentListClass} py-0.5`}
+              >
+                {visibleCategoryEntries.map(
+                  ({ category, categoryIndex, files, categorySelfMatches, matchingFiles }) => {
+                    const expanded =
+                      (filterChildrenNarrowly &&
+                        (categorySelfMatches || matchingFiles.length > 0)) ||
+                      expandedCategories.ids.has(category.id);
+                    const catBtnId = `${idPrefix}-cat-btn-${experiment.id}-${categoryIndex}`;
+                    const panelId = `${idPrefix}-experiment-${experiment.id}-category-${category.id || categoryIndex}-${categoryIndex}`;
+                    const holdsActiveFile =
+                      category.id === presentationCategoryId || category.id === dataCategoryId;
+                    const categoryLabel =
+                      category.name[isZh ? "zh-CN" : "en-US"] ||
+                      category.name["zh-CN"] ||
+                      category.name["en-US"] ||
+                      "";
+                    const filesToRender =
+                      filterChildrenNarrowly && !categorySelfMatches ? matchingFiles : files;
+                    return (
+                      <li key={`${category.id}-${categoryIndex}`}>
+                        <button
+                          id={catBtnId}
+                          type="button"
+                          data-tree-item="category"
+                          data-category-id={category.id}
+                          data-parent-tree-id={experimentBtnId}
+                          onClick={() => toggleCategory(category.id)}
+                          aria-expanded={expanded}
+                          aria-controls={panelId}
+                          className={`${nestedRowClass} text-[13px] ${holdsActiveFile ? "font-semibold text-exp-ink hover:bg-exp-ink/5" : restingRowClass}`}
+                        >
+                          <ChevronRight
+                            aria-hidden="true"
+                            className={`${chevronClass} ${expanded ? "rotate-90" : ""}`}
+                          />
+                          <span className="min-w-0 flex-1 truncate" title={categoryLabel}>
+                            {categoryLabel}
+                          </span>
+                          <span className={countClass}>{filesToRender.length}</span>
+                        </button>
+                        <div
+                          className="exp-tree-collapse"
+                          data-open={expanded ? "true" : "false"}
+                        >
+                          <div className="exp-tree-collapse-inner">
+                            <ul
+                              id={panelId}
+                              hidden={!expanded}
+                              className={`exp-tree-panel ${nestedListClass} py-0.5`}
+                            >
+                              {filesToRender.length ? (
+                                filesToRender.map((file, fileIndex) =>
+                                  renderFile(file, fileIndex, catBtnId),
+                                )
+                              ) : (
+                                <li className={noteClass}>{emptyCategoryLabel}</li>
+                              )}
+                            </ul>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  },
+                )}
+                {activeExperimentFiles.length === 0 && visibleCategories.length === 0 ? (
+                  <li className={noteClass}>
+                    {isZh ? "暂无资源" : "No resources"}
+                  </li>
+                ) : (
+                  renderedUncategorizedFiles.map((file, fileIndex) =>
+                    renderFile(file, fileIndex, experimentBtnId),
+                  )
+                )}
+              </ul>
+            </div>
+          </div>
         ) : null}
       </li>
     );
@@ -431,128 +868,256 @@ export function ExperimentCurriculumTree({
       <div className="px-2 pb-2.5">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-medium text-exp-muted">{headingLabel}</p>
-          {progress && totalExperimentCount > 0 ? (
-            <span
-              data-testid={`${idPrefix}-overall-progress`}
-              className={countClass}
+          <div className="flex items-center gap-1.5">
+            {progress && totalExperimentCount > 0 ? (
+              <span
+                data-testid={`${idPrefix}-overall-progress`}
+                className={countClass}
+              >
+                {isZh
+                  ? `${totalCompletedCount} / ${totalExperimentCount} 已完成`
+                  : `${totalCompletedCount} / ${totalExperimentCount} completed`}
+              </span>
+            ) : null}
+            <button
+              ref={filterToggleRef}
+              type="button"
+              data-testid={`${idPrefix}-filter-toggle`}
+              aria-label={
+                isZh
+                  ? isFilterOpen
+                    ? "收起目录筛选"
+                    : "筛选目录"
+                  : isFilterOpen
+                    ? "Close curriculum filter"
+                    : "Filter curriculum"
+              }
+              aria-expanded={isFilterOpen}
+              aria-controls={`${idPrefix}-filter-panel`}
+              onClick={() => {
+                if (isFilterOpen) {
+                  setFilterQuery("");
+                  setIsFilterOpen(false);
+                } else {
+                  setIsFilterOpen(true);
+                }
+              }}
+              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors duration-150 ease-exp ${
+                isFilterOpen
+                  ? "bg-exp-raised text-exp-ink"
+                  : "text-exp-muted hover:bg-exp-ink/5 hover:text-exp-ink"
+              } ${focusRingClass}`}
             >
-              {isZh
-                ? `${totalCompletedCount} / ${totalExperimentCount} 已完成`
-                : `${totalCompletedCount} / ${totalExperimentCount} completed`}
-            </span>
-          ) : null}
+              <Search aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
-        {progress ? (
+        {progress && totalExperimentCount > 0 ? (
           <div
-            aria-hidden="true"
-            className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-exp-muted"
+            role="progressbar"
+            data-testid={`${idPrefix}-overall-progress-bar`}
+            aria-label={
+              isZh
+                ? `${headingLabel}总完成进度`
+                : `${headingLabel} overall completion progress`
+            }
+            aria-valuemin={0}
+            aria-valuemax={totalExperimentCount}
+            aria-valuenow={totalCompletedCount}
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-exp-ink/12 ring-1 ring-inset ring-exp-line-strong"
           >
-            <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="h-3 w-3 text-exp-success" />
-              {isZh ? "已完成" : "Done"}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <CircleDot className="h-3 w-3 text-exp-level-2" />
-              {isZh ? "进行中" : "Active"}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Circle className="h-2.5 w-2.5 text-exp-muted/50" />
-              {isZh ? "未开始" : "Unstarted"}
-            </span>
+            <div
+              className="h-full rounded-full bg-exp-success transition-[width] duration-300 ease-exp"
+              style={{ width: `${overallPercent}%` }}
+            />
           </div>
         ) : null}
+        <div className="exp-tree-collapse" data-open={isFilterOpen ? "true" : "false"}>
+          <div className="exp-tree-collapse-inner">
+            <div
+              id={`${idPrefix}-filter-panel`}
+              hidden={!isFilterOpen}
+              className="exp-tree-panel pt-2"
+            >
+              <label htmlFor={`${idPrefix}-filter-input`} className="sr-only">
+                {isZh ? "筛选目录内容" : "Filter curriculum items"}
+              </label>
+              <div className="relative">
+                <input
+                  ref={filterInputRef}
+                  id={`${idPrefix}-filter-input`}
+                  data-testid={`${idPrefix}-filter-input`}
+                  type="text"
+                  value={filterQuery}
+                  onChange={(event) => setFilterQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      if (filterQuery) {
+                        setFilterQuery("");
+                      } else {
+                        setIsFilterOpen(false);
+                        filterToggleRef.current?.focus();
+                      }
+                    }
+                  }}
+                  placeholder={isZh ? "搜索实验或资源…" : "Filter lessons or files…"}
+                  className={`h-8 w-full rounded-lg border border-exp-line-strong bg-exp-sheet pl-2.5 pr-7 text-base text-exp-ink placeholder:text-exp-muted/70 sm:text-[13px] ${focusRingClass}`}
+                />
+                {filterQuery.length > 0 ? (
+                  <button
+                    type="button"
+                    data-testid={`${idPrefix}-filter-clear`}
+                    aria-label={isZh ? "清除筛选词" : "Clear filter"}
+                    onClick={() => {
+                      setFilterQuery("");
+                      filterInputRef.current?.focus();
+                    }}
+                    className={`absolute right-1 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-exp-muted transition-colors duration-150 ease-exp hover:bg-exp-ink/5 hover:text-exp-ink ${focusRingClass}`}
+                  >
+                    <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <ul className="space-y-1.5">
-        {units.map((unit) => {
-          const isUnitExpanded = expandedUnitId === unit.id;
-          const unitPanelId = `${idPrefix}-unit-${unit.id}`;
-          const unitTitle =
-            unit.title[isZh ? "zh-CN" : "en-US"] ||
-            unit.title["zh-CN"] ||
-            unit.title["en-US"] ||
-            "";
-          const unitProgress = progress
-            ? summarizeUnitProgress(unit, progress.statuses)
-            : null;
+      {isFiltering && displayedUnits.length === 0 ? (
+        <div
+          data-testid={`${idPrefix}-filter-empty`}
+          className="px-2 py-6 text-center"
+        >
+          <p className="text-[13px] text-exp-muted">
+            {isZh
+              ? `未找到“${trimmedFilterQuery}”相关内容`
+              : `No matches for “${trimmedFilterQuery}”`}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setFilterQuery("");
+              filterInputRef.current?.focus();
+            }}
+            className={`mt-2.5 inline-flex h-8 items-center rounded-lg border border-exp-line-strong px-3 text-[13px] font-medium text-exp-ink transition-colors duration-150 ease-exp hover:bg-exp-ink/5 ${focusRingClass}`}
+          >
+            {isZh ? "清除筛选" : "Clear filter"}
+          </button>
+        </div>
+      ) : (
+        <ul ref={treeListRef} onKeyDown={handleTreeKeyDown} className="space-y-1.5">
+          {displayedUnits.map(({ unit, unitSelfMatches, experiments }) => {
+            const isUnitExpanded = isFiltering || expandedUnitId === unit.id;
+            const unitBtnId = `${idPrefix}-unit-btn-${unit.id}`;
+            const unitPanelId = `${idPrefix}-unit-${unit.id}`;
+            const unitTitle =
+              unit.title[isZh ? "zh-CN" : "en-US"] ||
+              unit.title["zh-CN"] ||
+              unit.title["en-US"] ||
+              "";
+            const unitProgress = progress
+              ? summarizeUnitProgress(unit, progress.statuses)
+              : null;
+            const isUnitCompleted = Boolean(
+              unitProgress && unitProgress.total > 0 && unitProgress.completed === unitProgress.total,
+            );
 
-          return (
-            <li key={unit.id}>
-              <button
-                type="button"
-                onClick={() => toggleUnit(unit.id)}
-                aria-expanded={isUnitExpanded}
-                aria-controls={unitPanelId}
-                className={`${rowBaseClass} min-h-9 py-2 text-sm font-semibold text-exp-level-1 ${
-                  isUnitExpanded
-                    ? "bg-exp-level-1/8 hover:bg-exp-level-1/12"
-                    : "hover:bg-exp-level-1/8"
-                }`}
-              >
-                <ChevronRight
-                  aria-hidden="true"
-                  className={`${chevronMotionClass} text-exp-level-1/60 ${isUnitExpanded ? "rotate-90" : ""}`}
-                />
-                <span className="min-w-0 flex-1 truncate">
-                  {unitTitle}
-                </span>
-                <span className={countClass}>
-                  {unitProgress
-                    ? `${unitProgress.completed}/${unitProgress.total}`
-                    : listUnitExperiments(unit).length}
-                </span>
-              </button>
-
-              {unitProgress ? (
-                <div
-                  data-testid={`${idPrefix}-unit-progress-${unit.id}`}
-                  className="mx-2 mt-1 mb-1.5 space-y-1"
+            return (
+              <li key={unit.id}>
+                <button
+                  id={unitBtnId}
+                  type="button"
+                  data-tree-item="unit"
+                  data-unit-id={unit.id}
+                  onClick={() => toggleUnit(unit.id)}
+                  aria-expanded={isUnitExpanded}
+                  aria-controls={unitPanelId}
+                  className={`${rowBaseClass} min-h-9 py-2 text-sm font-semibold text-exp-level-1 ${
+                    isUnitExpanded
+                      ? "bg-exp-level-1/8 hover:bg-exp-level-1/12"
+                      : "hover:bg-exp-level-1/8"
+                  }`}
                 >
-                  <div className="flex items-center justify-between text-xs text-exp-muted">
-                    <span className="font-mono tabular-nums">
+                  <ChevronRight
+                    aria-hidden="true"
+                    className={`${chevronMotionClass} text-exp-level-1/85 ${isUnitExpanded ? "rotate-90" : ""}`}
+                  />
+                  <span className="min-w-0 flex-1 line-clamp-2 break-words leading-5" title={unitTitle}>
+                    {unitTitle}
+                  </span>
+                  {isUnitCompleted && unitProgress ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-semibold tabular-nums text-exp-success">
+                      <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-exp-success" />
+                      {unitProgress.completed}/{unitProgress.total}
+                    </span>
+                  ) : (
+                    <span className={countClass}>
+                      {unitProgress
+                        ? `${unitProgress.completed}/${unitProgress.total}`
+                        : listUnitExperiments(unit).length}
+                    </span>
+                  )}
+                </button>
+
+                {unitProgress && isUnitExpanded ? (
+                  <div
+                    data-testid={`${idPrefix}-unit-progress-${unit.id}`}
+                    className="mx-2 mt-1 mb-1.5 flex items-center gap-2"
+                  >
+                    <div
+                      role="progressbar"
+                      aria-label={
+                        isZh
+                          ? `${unitTitle}完成进度`
+                          : `${unitTitle} completion progress`
+                      }
+                      aria-valuemin={0}
+                      aria-valuemax={unitProgress.total}
+                      aria-valuenow={unitProgress.completed}
+                      className="h-1 flex-1 overflow-hidden rounded-full bg-exp-ink/12 ring-1 ring-inset ring-exp-line-strong"
+                    >
+                      <div
+                        className="h-full rounded-full bg-exp-success transition-[width] duration-300 ease-exp"
+                        style={{ width: `${unitProgress.percent}%` }}
+                      />
+                    </div>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-exp-muted">
+                      {unitProgress.percent}%
+                    </span>
+                    <span className="sr-only">
                       {isZh
                         ? `${unitProgress.completed} / ${unitProgress.total} 已完成`
                         : `${unitProgress.completed} / ${unitProgress.total} completed`}
                     </span>
-                    <span className="font-mono tabular-nums">{unitProgress.percent}%</span>
                   </div>
-                  <div
-                    role="progressbar"
-                    aria-label={
-                      isZh
-                        ? `${unitTitle}完成进度`
-                        : `${unitTitle} completion progress`
-                    }
-                    aria-valuemin={0}
-                    aria-valuemax={unitProgress.total}
-                    aria-valuenow={unitProgress.completed}
-                    className="h-1.5 w-full overflow-hidden rounded-full bg-exp-ink/8"
-                  >
-                    <div
-                      className="h-full rounded-full bg-exp-success transition-[width] duration-300 ease-exp"
-                      style={{ width: `${unitProgress.percent}%` }}
-                    />
+                ) : null}
+
+                <div className="exp-tree-collapse" data-open={isUnitExpanded ? "true" : "false"}>
+                  <div className="exp-tree-collapse-inner">
+                    <ul
+                      id={unitPanelId}
+                      hidden={!isUnitExpanded}
+                      className={`exp-tree-panel ${unitListClass} py-0.5 mb-2`}
+                    >
+                      {experiments.length === 0 ? (
+                        <li className={noteClass}>
+                          {emptyUnitLabel}
+                        </li>
+                      ) : (
+                        experiments.map((experiment) =>
+                          renderExperiment(experiment, unitBtnId, unitSelfMatches),
+                        )
+                      )}
+                    </ul>
                   </div>
                 </div>
-              ) : null}
-
-              <ul
-                id={unitPanelId}
-                hidden={!isUnitExpanded}
-                className={`${unitListClass} mb-2`}
-              >
-                {unit.experiments.length === 0 ? (
-                  <li className={noteClass}>
-                    {emptyUnitLabel}
-                  </li>
-                ) : (
-                  unit.experiments.map(renderExperiment)
-                )}
-              </ul>
-            </li>
-          );
-        })}
-      </ul>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </nav>
   );
 }

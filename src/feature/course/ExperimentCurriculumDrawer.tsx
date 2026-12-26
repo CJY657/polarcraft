@@ -93,7 +93,7 @@ export function ExperimentCurriculumDrawer({
         aria-label={title}
         tabIndex={-1}
         data-testid="curriculum-drawer"
-        className="persistent-scrollbar absolute inset-y-0 left-0 flex w-[88%] max-w-[320px] flex-col overflow-y-auto border-r border-exp-line bg-exp-rail shadow-[0_8px_24px_rgba(0,0,0,0.12)] focus:outline-none"
+        className="persistent-scrollbar absolute inset-y-0 left-0 flex w-[88%] max-w-[320px] flex-col overflow-y-auto overscroll-contain border-r border-exp-line bg-exp-rail shadow-[0_8px_24px_rgba(0,0,0,0.12)] focus:outline-none"
       >
         <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-exp-line bg-exp-rail px-4">
           <p className="text-sm font-semibold text-exp-ink">{title}</p>
