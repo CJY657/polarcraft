@@ -280,11 +280,13 @@ function SafeOpticsPhoto({
   alt,
   aspectClass,
   imgClassName,
+  loading,
 }: {
   src: string;
   alt: string;
   aspectClass: string;
   imgClassName?: string;
+  loading?: "lazy" | "eager";
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -296,6 +298,7 @@ function SafeOpticsPhoto({
     <img
       src={src}
       alt={alt}
+      loading={loading}
       onError={() => setFailed(true)}
       className={cn(aspectClass, "w-full object-cover", imgClassName)}
     />
@@ -925,6 +928,7 @@ export function HomePage() {
               <img
                 src="/images/combined-logo.png"
                 alt="PolariScope Logo"
+                loading="lazy"
                 onError={() => setLogoFailed(true)}
                 className="mx-auto h-11 w-auto object-contain"
               />
@@ -1114,6 +1118,7 @@ export function HomePage() {
                 src="/images/chromatic-polarization/透明胶条（重叠阵列）-正交偏振系统-正视图.jpg"
                 alt="透明胶条在正交偏振系统中的彩色纹理"
                 aspectClass="aspect-square"
+                loading="lazy"
               />
             </div>
           </figure>

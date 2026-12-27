@@ -192,11 +192,14 @@ export function PersistentHeader({
             title={t("common.home", "首页")}
           >
             <div className="flex h-10 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/8 bg-white px-1.5 sm:w-[4.75rem]">
-              <img
-                src="/images/polariscope-navbar-logo.png"
-                alt=""
-                className="h-auto w-full transition-transform duration-200 group-hover:scale-105"
-              />
+              <picture className="w-full">
+                <source type="image/webp" srcSet="/images/polariscope-navbar-logo.webp" />
+                <img
+                  src="/images/polariscope-navbar-logo.png"
+                  alt=""
+                  className="h-auto w-full transition-transform duration-200 group-hover:scale-105"
+                />
+              </picture>
             </div>
 
             <div className="min-w-0">

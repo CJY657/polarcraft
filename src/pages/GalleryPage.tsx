@@ -331,7 +331,7 @@ export function ExperimentsPage() {
     setResultsError(null);
 
     try {
-      const courses = await courseApi.getPublicCourses();
+      const courses = await courseApi.getPublicCourses({ scope: 'gallery-results' });
       setResultCourses(courses);
     } catch {
       setResultCourses([]);
@@ -789,6 +789,7 @@ export function ExperimentsPage() {
                           <WorksGrid
                             works={projectWorks.slice(0, 3)}
                             from="gallery"
+                            eagerCount={featuredWorks.length ? 0 : 3}
                             onWorkClick={handleWorkClick}
                           />
                         </section>
@@ -806,6 +807,7 @@ export function ExperimentsPage() {
                           <WorksGrid
                             works={pptWorks.slice(0, 3)}
                             from="gallery"
+                            eagerCount={0}
                             onWorkClick={handleWorkClick}
                           />
                         </section>
@@ -823,6 +825,7 @@ export function ExperimentsPage() {
                           <WorksGrid
                             works={posterWorks.slice(0, 3)}
                             from="gallery"
+                            eagerCount={0}
                             onWorkClick={handleWorkClick}
                           />
                         </section>
@@ -872,6 +875,7 @@ export function ExperimentsPage() {
                           : undefined
                       }
                       from="gallery"
+                      eagerCount={3}
                       onWorkClick={handleWorkClick}
                     />
                   </section>

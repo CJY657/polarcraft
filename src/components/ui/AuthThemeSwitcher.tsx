@@ -3,8 +3,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useSystem } from '@/contexts/SystemContext'
 import { cn } from '@/utils/classNames'
 import { useAuthDialogStore } from '@/stores/authDialogStore'
-import { useNotificationStore } from '@/stores/notificationStore'
-import { useEffect } from 'react'
 import { InboxDropdown } from '@/components/ui/InboxDropdown'
 import { UserDropdown } from '@/components/ui/UserDropdown'
 import { WebsiteUpdatesDropdown } from '@/components/ui/WebsiteUpdatesDropdown'
@@ -19,7 +17,6 @@ export function AuthThemeSwitcher({ className, compact = false }: AuthThemeSwitc
   const { isAuthenticated } = useAuth()
   const { isSystemHealthy } = useSystem()
   const openDialog = useAuthDialogStore((state) => state.openDialog)
-  const fetchUnreadCount = useNotificationStore((state) => state.fetchUnreadCount)
 
   const ghostButtonClass = cn(
     'glass-button inline-flex items-center justify-center rounded-full text-sm font-medium whitespace-nowrap',
@@ -32,27 +29,6 @@ export function AuthThemeSwitcher({ className, compact = false }: AuthThemeSwitc
     compact ? 'hidden px-3.5 py-1.5 sm:inline-flex' : 'inline-flex px-4 py-2',
     'text-white'
   )
-
-  // Fetch unread notification count when authenticated
-  useEffect(() => {
-    if (!isAuthenticated) {
-      return undefined
-    }
-
-    fetchUnreadCount()
-    const interval = setInterval(fetchUnreadCount, 15000)
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        fetchUnreadCount()
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    return () => {
-      clearInterval(interval)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [isAuthenticated, fetchUnreadCount])
 
   if (compact) {
     return (

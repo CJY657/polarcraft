@@ -1,9 +1,23 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  routeBoundaryKey,
   shouldHideGlobalFooter,
   shouldResetScrollOnNavigation,
 } from "./App";
+
+describe("routeBoundaryKey", () => {
+  it.each(["/experiments", "/applications"])("retains the directory inside %s only", (root) => {
+    expect(routeBoundaryKey(root, "")).toBe(routeBoundaryKey(`${root}/first`, ""));
+    expect(routeBoundaryKey(`${root}/second`, "")).toBe(root);
+    expect(routeBoundaryKey(`${root}/second`, "?tab=2")).not.toBe(root);
+  });
+
+  it("keeps the original reset behavior for unrelated routes", () => {
+    expect(routeBoundaryKey("/admin/experiments/1", "?edit")).toBe("/admin/experiments/1?edit");
+    expect(routeBoundaryKey("/lab/projects/2", "")).toBe("/lab/projects/2");
+  });
+});
 
 describe("shouldHideGlobalFooter", () => {
   it("hides the footer on the basic course workbench", () => {

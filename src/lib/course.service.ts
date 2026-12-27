@@ -237,6 +237,12 @@ export interface DeleteMediaBatchResult {
   deletedCount: number;
 }
 
+export type PublicCoursesScope = "gallery-results";
+
+export interface GetPublicCoursesOptions {
+  scope?: PublicCoursesScope;
+}
+
 // =====================================================
 // Course API Service / 课程 API 服务
 // =====================================================
@@ -273,8 +279,11 @@ export const courseApi = {
    * Get all courses (public)
    * 获取所有课程 (公开)
    */
-  async getPublicCourses(): Promise<Course[]> {
-    const response = await api.get<Course[]>("/api/courses/public");
+  async getPublicCourses(options?: GetPublicCoursesOptions): Promise<Course[]> {
+    const query = options?.scope
+      ? `?scope=${encodeURIComponent(options.scope)}`
+      : "";
+    const response = await api.get<Course[]>(`/api/courses/public${query}`);
     return unwrapApiData(response, "Failed to fetch courses");
   },
 

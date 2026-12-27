@@ -14,6 +14,8 @@ interface WorksGridProps {
   emptyHint?: string;
   showCta?: boolean;
   from?: 'gallery' | 'lab';
+  /** Number of leading covers to load immediately. Defaults to the whole grid. */
+  eagerCount?: number;
   onWorkClick?: (work: GalleryWork) => void;
   cta?: {
     title: string;
@@ -29,6 +31,7 @@ export function WorksGrid({
   emptyHint,
   showCta = false,
   from = 'gallery',
+  eagerCount = works.length,
   onWorkClick,
   cta,
 }: WorksGridProps) {
@@ -63,10 +66,11 @@ export function WorksGrid({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {works.map((work) => (
+          {works.map((work, index) => (
             <WorkCard
               key={work.id}
               work={work}
+              coverLoading={index < eagerCount ? undefined : 'lazy'}
               onClick={() => handleCardClick(work)}
             />
           ))}

@@ -33,6 +33,12 @@ const courseDiscussionCommentsCollection = () => getCollection('course_discussio
 const usersCollection = () => getCollection('users');
 
 const DEFAULT_KNOWLEDGE_TAG: KnowledgeTag = 'foundation';
+const GALLERY_RESULTS_UNIT_ID = 'gallery-results';
+const GALLERY_RESULT_TAGS: readonly KnowledgeTag[] = [
+  'student_ppt',
+  'student_poster',
+  'student_project',
+];
 
 type UserIdentity = {
   username: string;
@@ -110,6 +116,23 @@ export class CourseModel {
   static async getAllCourses(): Promise<CourseRow[]> {
     return normalizeDocuments<CourseRow>(
       await coursesCollection().find({}).sort({ created_at: -1 }).toArray()
+    );
+  }
+
+  /**
+   * Get gallery result courses filtered on server
+   * 获取公开画廊成果课程（服务端过滤 unit_id 与 3 类学生成果标签）
+   */
+  static async getGalleryResultCourses(): Promise<CourseRow[]> {
+    return normalizeDocuments<CourseRow>(
+      await coursesCollection()
+        .find({
+          unit_id: GALLERY_RESULTS_UNIT_ID,
+          knowledge_tag: { $in: GALLERY_RESULT_TAGS },
+        })
+        // Preserve getAllCourses ordering, including ties in the UI's sort order.
+        .sort({ created_at: -1 })
+        .toArray()
     );
   }
 
@@ -473,6 +496,23 @@ export class CourseModel {
       await courseMediaCollection()
         .find({ course_id: courseId })
         .sort({ sort_order: 1, created_at: 1 })
+        .toArray()
+    );
+  }
+
+  /**
+   * Batch get media for multiple courses sorted by sort_order and created_at
+   * 批量获取多个课程的媒体资源
+   */
+  static async getMediaByCourseIds(courseIds: string[]): Promise<MediaRow[]> {
+    if (courseIds.length === 0) {
+      return [];
+    }
+
+    return normalizeDocuments<MediaRow>(
+      await courseMediaCollection()
+        .find({ course_id: { $in: courseIds } })
+        .sort({ course_id: 1, sort_order: 1, created_at: 1 })
         .toArray()
     );
   }

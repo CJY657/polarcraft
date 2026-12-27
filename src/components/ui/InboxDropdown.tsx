@@ -60,19 +60,41 @@ export function InboxDropdown({ className }: InboxDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const { notifications, unreadCount, isLoading, fetchNotifications, markAsRead } =
+  const { notifications, unreadCount, isLoading, fetchNotifications, fetchUnreadCount, markAsRead } =
     useNotificationStore();
+  const pending = useRef({ list: false, count: false });
 
-  // Fetch notifications when dropdown opens and while it stays open
+  // The list response already updates the badge. Only poll one endpoint at a time.
   useEffect(() => {
-    if (!isOpen) {
-      return undefined;
-    }
+    const poll = async () => {
+      const key = isOpen ? 'list' : 'count';
+      if (document.visibilityState !== 'visible' || pending.current[key]) return;
+      pending.current[key] = true;
+      try {
+        if (isOpen) await fetchNotifications({ limit: 5 });
+        else await fetchUnreadCount();
+      } catch {
+        // Keep the last successful result and retry on the next tick.
+      } finally {
+        pending.current[key] = false;
+      }
+    };
 
-    fetchNotifications({ limit: 5 });
-    const interval = setInterval(() => fetchNotifications({ limit: 5 }), 15000);
-    return () => clearInterval(interval);
-  }, [isOpen, fetchNotifications]);
+    let interval: number | undefined;
+    const syncVisibility = () => {
+      window.clearInterval(interval);
+      if (document.visibilityState === 'visible') {
+        void poll();
+        interval = window.setInterval(poll, 15000);
+      }
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
+  }, [isOpen, fetchNotifications, fetchUnreadCount]);
 
   // Close dropdown when clicking outside
   useEffect(() => {

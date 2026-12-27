@@ -1,7 +1,7 @@
 /**
  * useExperimentHierarchy - 实验层级数据加载
  *
- * 复用现有的公开单元接口，组装 单元 → 内容条目 的层级视图模型。
+ * 通过轻量公开目录接口加载单元与内容条目。
  * 按指定 knowledgeTag 过滤，并保持接口返回的排序。
  */
 
@@ -24,6 +24,22 @@ export interface ExperimentHierarchyState {
   error: string | null;
   loadedKnowledgeTag: KnowledgeTag | null;
   retry: () => void;
+}
+
+async function fetchDirectory() {
+  const directory = await unitApi.getPublicDirectory();
+  return directory.map(({ courses, ...unit }) => ({ unit, courses }));
+}
+
+// All viewers request the same public data. Share only concurrent loads, never
+// cache a resolved or failed response across workspace visits or manual retries.
+let pendingDirectory: ReturnType<typeof fetchDirectory> | null = null;
+
+function loadDirectory() {
+  pendingDirectory ??= fetchDirectory().finally(() => {
+    pendingDirectory = null;
+  });
+  return pendingDirectory;
 }
 
 export function useExperimentHierarchy({
@@ -54,13 +70,7 @@ export function useExperimentHierarchy({
 
     const loadHierarchy = async () => {
       try {
-        const publicUnits = await unitApi.getPublicUnits();
-        const entries = await Promise.all(
-          publicUnits.map(async (unit) => ({
-            unit,
-            courses: await unitApi.getPublicUnitCourses(unit.id),
-          })),
-        );
+        const entries = await loadDirectory();
 
         if (isCancelled) {
           return;

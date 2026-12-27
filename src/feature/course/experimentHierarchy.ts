@@ -11,7 +11,7 @@ import {
   type KnowledgeTag,
   type LabelI18n,
 } from "@/lib/course.service";
-import type { Unit, UnitCourse } from "@/lib/unit.service";
+import type { PublicUnitDirectoryUnit } from "@/lib/unit.service";
 
 /** 层级中的实验条目（仅展示所需字段） */
 export interface ExperimentSummary {
@@ -85,7 +85,10 @@ export function buildExperimentalDataFiles(
 
 /** 把公开单元与其课程摘要转换成指定内容分类的层级视图模型 */
 export function toHierarchyUnits(
-  entries: Array<{ unit: Unit; courses: UnitCourse[] }>,
+  entries: Array<{
+    unit: Omit<PublicUnitDirectoryUnit, "courses">;
+    courses: PublicUnitDirectoryUnit["courses"];
+  }>,
   knowledgeTag: KnowledgeTag = "foundation",
 ): HierarchyUnit[] {
   return entries

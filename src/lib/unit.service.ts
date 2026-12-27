@@ -56,6 +56,10 @@ export interface UnitCourse {
   mediaCount?: number;
 }
 
+export interface PublicUnitDirectoryUnit extends Pick<Unit, "id" | "title" | "color"> {
+  courses: Pick<UnitCourse, "id" | "title" | "color" | "knowledgeTag">[];
+}
+
 // =====================================================
 // Input Types / 输入类型
 // =====================================================
@@ -98,6 +102,17 @@ export const unitApi = {
   // =====================================================
   // Public Units / 公开单元 (无需认证)
   // =====================================================
+
+  /**
+   * Get lightweight public unit & course directory
+   * 获取轻量公开单元与课程目录
+   */
+  async getPublicDirectory(): Promise<PublicUnitDirectoryUnit[]> {
+    const response = await api.get<PublicUnitDirectoryUnit[]>(
+      "/api/units/public/directory"
+    );
+    return unwrapApiData(response, "Failed to fetch unit directory");
+  },
 
   /**
    * Get all units (public)

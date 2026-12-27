@@ -137,6 +137,7 @@ describe('GalleryPage', () => {
     renderGallery('/gallery');
 
     const featuredSection = await screen.findByTestId('gallery-featured-section');
+    expect(mockGetPublicCourses).toHaveBeenCalledWith({ scope: 'gallery-results' });
     expect(within(featuredSection).getByText('精选成果')).toBeTruthy();
 
     const categoryRows = screen.getByTestId('gallery-category-rows');

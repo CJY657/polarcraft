@@ -873,7 +873,8 @@ export class ObsidianGalaxyEngine {
     }
     this._bindEvents();
     this._resize();
-    this._startLoop();
+    this._onFontsLoaded = () => this._requestDraw();
+    document.fonts?.addEventListener?.("loadingdone", this._onFontsLoaded);
   }
 
   _buildGraphModel(customSprouts = []) {
@@ -1113,6 +1114,7 @@ export class ObsidianGalaxyEngine {
     if (reheat) {
       this.alpha = Math.max(this.alpha, 0.45);
     }
+    this._requestDraw();
   }
 
   replayAnimation() {
@@ -1138,9 +1140,11 @@ export class ObsidianGalaxyEngine {
       total: Math.max(1, ordered.length),
     };
     this.alpha = 1.0;
+    this._requestDraw();
   }
 
   _resize() {
+    this._requestDraw();
     const rect = this.viewportEl.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     this.width = Math.max(260, rect.width);
@@ -1192,12 +1196,14 @@ export class ObsidianGalaxyEngine {
   }
 
   _notifyZoom() {
+    this._requestDraw();
     if (this.options.onZoomChange) {
       this.options.onZoomChange(Math.round(this.scale * 100));
     }
   }
 
   _animateCameraTo(targetTx, targetTy, targetScale, durationMs = 240) {
+    this._requestDraw();
     const reduceMotion =
       typeof window !== "undefined" &&
       window.matchMedia &&
@@ -1355,6 +1361,7 @@ export class ObsidianGalaxyEngine {
         this.draggingNode = hit;
         this._dragMoved = false;
         this.alpha = Math.max(this.alpha, 0.42);
+        this._requestDraw();
         return;
       }
       this.isPanning = true;
@@ -1406,12 +1413,14 @@ export class ObsidianGalaxyEngine {
         }
         this.tx = e.clientX - this.panStart.x;
         this.ty = e.clientY - this.panStart.y;
+        this._requestDraw();
         this.tooltip.style.display = "none";
         return;
       }
 
       if (e.pointerType === "mouse" && sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
         const hit = this._pickNode(sx, sy);
+        if (hit !== this.hoveredNode) this._requestDraw();
         this.hoveredNode = hit;
         this.canvas.style.cursor = hit ? "pointer" : "grab";
         if (hit) {
@@ -1447,6 +1456,7 @@ export class ObsidianGalaxyEngine {
           this.tooltip.style.display = "none";
         }
       } else {
+        if (this.hoveredNode) this._requestDraw();
         this.hoveredNode = null;
         this.tooltip.style.display = "none";
       }
@@ -1469,6 +1479,7 @@ export class ObsidianGalaxyEngine {
           : null;
       this._tapNode = null;
       if (clicked) {
+        this._requestDraw();
         if (clicked.id === this.selectedId && this.options.onClearHighlight) {
           this.selectedId = null;
           this.options.onClearHighlight();
@@ -1538,8 +1549,12 @@ export class ObsidianGalaxyEngine {
     return this._getNeighborhood(this.selectedId);
   }
 
+  _physicsActive() {
+    return this.alpha >= 0.004 || Boolean(this.draggingNode);
+  }
+
   _tickPhysics() {
-    if (this.alpha < 0.004 && !this.draggingNode) return;
+    if (!this._physicsActive()) return;
     const nodes = this.nodes;
     const edges = this._getFilteredEdges();
     const aScale = Math.max(0.08, this.alpha);
@@ -2058,8 +2073,10 @@ export class ObsidianGalaxyEngine {
     ctx.restore();
   }
 
-  _startLoop() {
-    const step = (now) => {
+  // Coalesce input changes into one frame; a settled graph needs no idle loop.
+  _requestDraw() {
+    if (this._destroyed || this._raf !== null) return;
+    this._raf = requestAnimationFrame((now) => {
       if (this._camAnim) {
         const a = this._camAnim;
         const t = Math.min(1, (now - a.startTs) / a.duration);
@@ -2072,13 +2089,15 @@ export class ObsidianGalaxyEngine {
       }
       this._tickPhysics();
       this._draw(now);
-      this._raf = requestAnimationFrame(step);
-    };
-    this._raf = requestAnimationFrame(step);
+      this._raf = null;
+      if (this._physicsActive() || this._camAnim || this._bloomAnim) this._requestDraw();
+    });
   }
 
   destroy() {
-    if (this._raf) cancelAnimationFrame(this._raf);
+    this._destroyed = true;
+    document.fonts?.removeEventListener?.("loadingdone", this._onFontsLoaded);
+    if (this._raf !== null) cancelAnimationFrame(this._raf);
     if (this._ro) this._ro.disconnect();
     window.removeEventListener("pointermove", this._onWinMove);
     window.removeEventListener("pointerup", this._onWinUp);

@@ -137,7 +137,7 @@ export function anglesFromDirection(d: Vector3): { azimuth: number; elevation: n
 }
 
 /** 晶体当前姿态四元数 */
-export function crystalOrientation(config: ISimulationConfig): Quaternion {
+export function crystalOrientation(config: Pick<ISimulationConfig, 'crystalPitch' | 'crystalYaw'>): Quaternion {
   return new Quaternion().setFromEuler(
     new Euler(config.crystalPitch * DEG, config.crystalYaw * DEG, 0, 'YXZ'),
   );

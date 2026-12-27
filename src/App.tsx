@@ -228,6 +228,15 @@ export function shouldResetScrollOnNavigation(navigationType: string, hash: stri
   return navigationType !== "POP" && hash === "";
 }
 
+// Keep the directory mounted while selecting an item in the same workspace.
+// Leaving the workspace still clears it, including after editing courses in admin.
+export function routeBoundaryKey(pathname: string, search: string) {
+  for (const root of ["/experiments", "/applications"]) {
+    if (matchPath(`${root}/:id?`, pathname)) return root + search;
+  }
+  return pathname + search;
+}
+
 function AppRouterContent() {
   const location = useLocation();
   const shouldHideFooter = shouldHideGlobalFooter(location.pathname, location.search);
@@ -237,7 +246,7 @@ function AppRouterContent() {
       <AnalyticsBridge />
       <ScrollToTopOnRouteChange />
       <Suspense
-        key={`${location.pathname}${location.search}`}
+        key={routeBoundaryKey(location.pathname, location.search)}
         fallback={<PageLoader />}
       >
         <Routes>

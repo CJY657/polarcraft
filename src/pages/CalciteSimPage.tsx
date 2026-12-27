@@ -99,10 +99,10 @@ export default function CalciteSimPage() {
     setViewResetToken(t => t + 1);
   }, []);
 
-  const orientation = useMemo(() => crystalOrientation(config), [config]);
+  const { crystalShape, crystalPitch, crystalYaw, crystalDims: { width, height, depth } } = config;
   const polyhedron = useMemo(
-    () => buildCrystal(config.crystalShape, config.crystalDims, orientation),
-    [config.crystalShape, config.crystalDims, orientation],
+    () => buildCrystal(crystalShape, { width, height, depth }, crystalOrientation({ crystalPitch, crystalYaw })),
+    [crystalShape, width, height, depth, crystalPitch, crystalYaw],
   );
   const result = useMemo(() => computeRefraction(config, polyhedron), [config, polyhedron]);
 

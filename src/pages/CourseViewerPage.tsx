@@ -99,8 +99,10 @@ export default function CourseViewerPage() {
   const navigate = useNavigate();
   const resolvedContentId = applicationId || experimentId || courseId;
 
-  const { course, mainSlide, media, hyperlinks, isLoading, error, fetchCourse, reset } =
+  const { course: loadedCourse, mainSlide, media, hyperlinks, isLoading, error, fetchCourse, reset } =
     useCourseDetailStore();
+  // Before the previous effect cleans up, never render or track the old ID on the new route.
+  const course = loadedCourse?.id === resolvedContentId ? loadedCourse : null;
   const progressItems = useLearningProgressStore((state) => state.items);
   const syncUserScope = useLearningProgressStore((state) => state.syncUserScope);
   const recordVisit = useLearningProgressStore((state) => state.recordVisit);
@@ -457,6 +459,7 @@ export default function CourseViewerPage() {
       {hasViewerContent && courseData ? (
         <Suspense fallback={<ViewerLoader />}>
           <CourseViewer
+            key={courseData.id}
             course={courseData}
             theme={theme}
             canDownloadResources={user?.role === "admin"}

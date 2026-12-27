@@ -11,6 +11,7 @@ interface WorkCoverProps {
   imgClassName?: string;
   /** Hide the repeated title text when rendered directly beside the detail page H1. */
   hideTitleText?: boolean;
+  loading?: 'lazy' | 'eager';
 }
 
 function TypeIcon({ tag, className }: { tag: GalleryResultTag; className?: string }) {
@@ -28,6 +29,7 @@ export function WorkCover({
   className,
   imgClassName,
   hideTitleText = false,
+  loading,
 }: WorkCoverProps) {
   const { i18n } = useTranslation();
   const isZh = i18n.language.startsWith('zh');
@@ -103,6 +105,7 @@ export function WorkCover({
       <img
         src={work.coverImage}
         alt={title}
+        loading={loading}
         onError={() => setImgFailed(true)}
         className={cn(
           'h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none',

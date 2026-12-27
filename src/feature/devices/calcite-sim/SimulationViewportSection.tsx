@@ -168,7 +168,6 @@ export default function SimulationViewportSection({
   const [webglError, setWebglError] = useState(false);
   const polyhedronRef = useRef(polyhedron);
   const onConfigChangeRef = useRef(onConfigChange);
-  polyhedronRef.current = polyhedron;
   onConfigChangeRef.current = onConfigChange;
 
   // ── Initialize the three.js scene once ──
@@ -531,13 +530,18 @@ export default function SimulationViewportSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ── Update scene when config / geometry / result change ──
+  // The initial mesh already uses polyhedronRef; only replace changed geometry.
+  useEffect(() => {
+    const sd = sceneRef.current;
+    if (!sd || polyhedronRef.current === polyhedron) return;
+    rebuildCrystalMesh(sd.crystalMesh, polyhedron);
+    polyhedronRef.current = polyhedron;
+  }, [polyhedron]);
+
+  // ── Update rays, markers and labels ──
   useEffect(() => {
     const sd = sceneRef.current;
     if (!sd) return;
-
-    // Crystal
-    rebuildCrystalMesh(sd.crystalMesh, polyhedron);
 
     // 防御旧数据形状（HMR/异常路径下字段缺失）
     const pol: IPolarizationInfo = result.polarization ?? {
@@ -720,7 +724,7 @@ export default function SimulationViewportSection({
         }
       }
     }
-  }, [config, polyhedron, result]);
+  }, [config, result]);
 
   // ── Reset camera ──
   useEffect(() => {

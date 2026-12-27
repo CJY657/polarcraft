@@ -23,7 +23,53 @@ const unitsCollection = () => getCollection('units');
 const unitMainSlidesCollection = () => getCollection('unit_main_slides');
 const coursesCollection = () => getCollection('courses');
 
+export type UnitDirectoryRow = Pick<UnitRow, 'id' | 'title_zh' | 'title_en' | 'color'>;
+export type UnitDirectoryCourseRow = Pick<
+  CourseRow,
+  'id' | 'unit_id' | 'title_zh' | 'title_en' | 'color' | 'knowledge_tag'
+>;
+
 export class UnitModel {
+  /**
+   * Get lightweight public unit & course directory in 2 projected queries
+   * 使用 2 条按需投影的 Mongo 查询获取公开单元与课程目录
+   */
+  static async getPublicDirectoryRows(): Promise<{
+    units: UnitDirectoryRow[];
+    courses: UnitDirectoryCourseRow[];
+  }> {
+    const units = normalizeDocuments<UnitDirectoryRow>(
+      await unitsCollection()
+        .find({})
+        .sort({ sort_order: 1, created_at: -1 })
+        .project({ _id: 0, id: 1, title_zh: 1, title_en: 1, color: 1 })
+        .toArray()
+    );
+
+    if (units.length === 0) {
+      return { units: [], courses: [] };
+    }
+
+    const unitIds = units.map((unit) => unit.id);
+    const courses = normalizeDocuments<UnitDirectoryCourseRow>(
+      await coursesCollection()
+        .find({ unit_id: { $in: unitIds } })
+        .sort({ unit_id: 1, sort_order: 1, created_at: 1 })
+        .project({
+          _id: 0,
+          id: 1,
+          unit_id: 1,
+          title_zh: 1,
+          title_en: 1,
+          color: 1,
+          knowledge_tag: 1,
+        })
+        .toArray()
+    );
+
+    return { units, courses };
+  }
+
   /**
    * Get all units
    * 获取所有单元

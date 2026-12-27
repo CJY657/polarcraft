@@ -8,9 +8,10 @@ import { WorkCover } from './WorkCover';
 interface WorkCardProps {
   work: GalleryWork;
   onClick: () => void;
+  coverLoading?: 'lazy' | 'eager';
 }
 
-export function WorkCard({ work, onClick }: WorkCardProps) {
+export function WorkCard({ work, onClick, coverLoading }: WorkCardProps) {
   const { i18n } = useTranslation();
   const isZh = i18n.language.startsWith('zh');
   const meta = getWorkTypeMeta(work, isZh);
@@ -41,6 +42,7 @@ export function WorkCard({ work, onClick }: WorkCardProps) {
       {/* 16:10 比例封面：有图展示实拍封面，无图或失败展示专属暖色版式封面 */}
       <WorkCover
         work={work}
+        loading={coverLoading}
         className="aspect-[16/10] w-full border-b border-[var(--paper-border)]"
       />
 

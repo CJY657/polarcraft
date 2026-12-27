@@ -8,6 +8,7 @@ import type { UserNotification } from '@/lib/notification.service';
 
 const mocks = vi.hoisted(() => ({
   notifications: [] as UserNotification[],
+  fetchUnreadCount: vi.fn(),
   fetchNotifications: vi.fn(),
   markAsRead: vi.fn(),
 }));
@@ -25,6 +26,7 @@ vi.mock('@/stores/notificationStore', () => ({
     notifications: mocks.notifications,
     unreadCount: mocks.notifications.filter((notification) => !notification.is_read).length,
     isLoading: false,
+    fetchUnreadCount: mocks.fetchUnreadCount,
     fetchNotifications: mocks.fetchNotifications,
     markAsRead: mocks.markAsRead,
   }),
@@ -62,6 +64,7 @@ function LocationProbe() {
 describe('InboxDropdown notification polling', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    mocks.fetchUnreadCount.mockReset().mockResolvedValue(undefined);
     mocks.notifications = [];
     mocks.fetchNotifications.mockReset();
     mocks.fetchNotifications.mockResolvedValue({
@@ -73,10 +76,40 @@ describe('InboxDropdown notification polling', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
-  it('fetches notifications when opened and refreshes while open', () => {
+  it('polls the badge every 15s, pauses in background and refreshes immediately on return', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const view = render(<MemoryRouter><InboxDropdown /></MemoryRouter>);
+    expect(mocks.fetchUnreadCount).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(mocks.fetchUnreadCount).toHaveBeenCalledTimes(2);
+    visibility.mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(45000);
+    expect(mocks.fetchUnreadCount).toHaveBeenCalledTimes(2);
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(mocks.fetchUnreadCount).toHaveBeenCalledTimes(3);
+    view.unmount();
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(mocks.fetchUnreadCount).toHaveBeenCalledTimes(3);
+  });
+
+  it('skips overlapping requests and retries after a failed list poll', async () => {
+    mocks.fetchUnreadCount.mockReturnValueOnce(new Promise(() => {}));
+    mocks.fetchNotifications.mockRejectedValueOnce(new Error('offline'));
+    render(<MemoryRouter><InboxDropdown /></MemoryRouter>);
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(mocks.fetchUnreadCount).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTitle('收件箱'));
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(mocks.fetchNotifications).toHaveBeenCalledTimes(2);
+  });
+
+  it('fetches notifications when opened and refreshes while open', async () => {
     render(
       <MemoryRouter>
         <InboxDropdown />
@@ -89,10 +122,12 @@ describe('InboxDropdown notification polling', () => {
 
     expect(mocks.fetchNotifications).toHaveBeenCalledWith({ limit: 5 });
 
-    act(() => {
-      vi.advanceTimersByTime(15000);
-    });
-
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(mocks.fetchNotifications).toHaveBeenCalledTimes(2);
+    expect(mocks.fetchUnreadCount).toHaveBeenCalledTimes(1);
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(30000);
     expect(mocks.fetchNotifications).toHaveBeenCalledTimes(2);
   });
 

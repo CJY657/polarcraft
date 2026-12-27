@@ -70,7 +70,7 @@ async function authorizeCourseDiscussionImageUpload(
  * @desc    Get all courses (public, no auth required)
  * @access  Public
  */
-router.get("/public", CourseController.getAllCourses);
+router.get("/public", CourseController.getGalleryResults, CourseController.getAllCourses);
 
 /**
  * @route   GET /api/courses/public/:id

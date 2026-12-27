@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { StrictMode } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -18,15 +19,13 @@ const authState = vi.hoisted(() => ({
 import { useLearningProgressStore } from "@/stores/learningProgressStore";
 
 const {
-  mockGetPublicUnits,
-  mockGetPublicUnitCourses,
+  mockGetPublicDirectory,
   mockGetProgress,
   mockRecordVisitApi,
   mockUpdateItemStatusApi,
   mockCoursesByUnit,
 } = vi.hoisted(() => ({
-  mockGetPublicUnits: vi.fn(),
-  mockGetPublicUnitCourses: vi.fn(),
+  mockGetPublicDirectory: vi.fn(),
   mockGetProgress: vi.fn(),
   mockRecordVisitApi: vi.fn(),
   mockUpdateItemStatusApi: vi.fn(),
@@ -138,8 +137,7 @@ vi.mock("@/stores/courseStore", () => ({
 
 vi.mock("@/lib/unit.service", () => ({
   unitApi: {
-    getPublicUnits: mockGetPublicUnits,
-    getPublicUnitCourses: mockGetPublicUnitCourses,
+    getPublicDirectory: mockGetPublicDirectory,
   },
 }));
 
@@ -293,15 +291,29 @@ describe("CourseViewerPage", () => {
         updatedAt: "2026-11-24T12:05:00.000Z",
       }),
     );
-    mockGetPublicUnits.mockReset();
-    mockGetPublicUnitCourses.mockReset();
-    mockGetPublicUnits.mockResolvedValue([
-      { id: "unit1", title: { "zh-CN": "第一单元" }, color: "#0ea5e9", sortOrder: 0 },
-      { id: "unit2", title: { "zh-CN": "第二单元" }, color: "#f97316", sortOrder: 1 },
+    mockGetPublicDirectory.mockReset().mockResolvedValue([
+      { id: "unit1", title: { "zh-CN": "第一单元" }, color: "#0ea5e9", courses: mockCoursesByUnit.unit1 },
+      { id: "unit2", title: { "zh-CN": "第二单元" }, color: "#f97316", courses: mockCoursesByUnit.unit2 },
     ]);
-    mockGetPublicUnitCourses.mockImplementation((unitId: keyof typeof mockCoursesByUnit) =>
-      Promise.resolve(mockCoursesByUnit[unitId] ?? [])
+  });
+
+  it("shares an in-flight directory but refreshes it when re-entering the workspace", async () => {
+    const renderStrict = () => render(
+      <StrictMode>
+        <MemoryRouter initialEntries={["/experiments/course1"]}>
+          <Routes>
+            <Route path="/experiments/:experimentId" element={<CourseViewerPage />} />
+          </Routes>
+        </MemoryRouter>
+      </StrictMode>
     );
+    const first = renderStrict();
+    await screen.findByText("select-course3");
+    expect(mockGetPublicDirectory).toHaveBeenCalledTimes(1);
+    first.unmount();
+    renderStrict();
+    await screen.findByText("select-course3");
+    expect(mockGetPublicDirectory).toHaveBeenCalledTimes(2);
   });
 
   it("loads the experiment viewer page with the current course context", async () => {
@@ -333,9 +345,11 @@ describe("CourseViewerPage", () => {
       expect(screen.getByTestId("location").textContent).toBe("/experiments/course1");
     });
     expect(fetchCourse).toHaveBeenCalledWith("course1");
+    expect(mockGetPublicDirectory).toHaveBeenCalledTimes(1);
   });
 
   it("opens a deep link with the matching active experiment in the hierarchy", async () => {
+    courseStoreState.course = { ...defaultCourse, id: "course3", unitId: "unit2" };
     renderPage("/experiments/course3");
 
     expect(fetchCourse).toHaveBeenCalledWith("course3");
@@ -360,6 +374,8 @@ describe("CourseViewerPage", () => {
       expect(screen.getByTestId("location").textContent).toBe("/experiments/course3");
     });
     expect(fetchCourse).toHaveBeenCalledWith("course3");
+    expect(mockGetPublicDirectory).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/mock-viewer-course1/)).toBeNull();
   });
 
   it("still redirects optical-device content to the applications viewer", async () => {
@@ -429,7 +445,7 @@ describe("CourseViewerPage", () => {
 
   it("shows an inline retry when the curriculum fails to load", async () => {
     courseStoreState.course = null;
-    mockGetPublicUnits.mockRejectedValue(new Error("网络异常"));
+    mockGetPublicDirectory.mockRejectedValue(new Error("网络异常"));
 
     renderPage("/experiments");
 
@@ -437,8 +453,8 @@ describe("CourseViewerPage", () => {
     expect(screen.getByRole("alert").textContent).toContain("网络异常");
     expect(screen.getByTestId("location").textContent).toBe("/experiments");
 
-    mockGetPublicUnits.mockResolvedValue([
-      { id: "unit2", title: { "zh-CN": "第二单元" }, color: "#f97316", sortOrder: 0 },
+    mockGetPublicDirectory.mockResolvedValue([
+      { id: "unit2", title: { "zh-CN": "第二单元" }, color: "#f97316", courses: mockCoursesByUnit.unit2 },
     ]);
     fireEvent.click(screen.getByRole("button", { name: /重新加载/ }));
 
@@ -449,7 +465,7 @@ describe("CourseViewerPage", () => {
 
   it("shows an empty state when no foundation experiments exist", async () => {
     courseStoreState.course = null;
-    mockGetPublicUnitCourses.mockResolvedValue([]);
+    mockGetPublicDirectory.mockResolvedValue([]);
 
     renderPage("/experiments");
 
@@ -460,7 +476,7 @@ describe("CourseViewerPage", () => {
 
 it("shows an application-specific empty state when no optical-device content exists", async () => {
     courseStoreState.course = null;
-    mockGetPublicUnitCourses.mockResolvedValue([]);
+    mockGetPublicDirectory.mockResolvedValue([]);
 
     renderPage("/applications");
 

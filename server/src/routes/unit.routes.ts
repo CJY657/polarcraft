@@ -24,6 +24,13 @@ const router = Router();
 router.get("/public", UnitController.getPublicUnits);
 
 /**
+ * @route   GET /api/units/public/directory
+ * @desc    Get lightweight unit & course directory (public, no auth required)
+ * @access  Public
+ */
+router.get("/public/directory", UnitController.getPublicDirectory);
+
+/**
  * @route   GET /api/units/public/:id
  * @desc    Get unit by ID (public, no auth required)
  * @access  Public

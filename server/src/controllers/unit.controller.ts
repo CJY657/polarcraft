@@ -174,6 +174,30 @@ export class UnitController {
   // ============================================================
 
   /**
+   * Get lightweight public directory of units and courses
+   * 获取轻量公开单元与课程目录
+   */
+  static getPublicDirectory = asyncHandler(async (_req: Request, res: Response) => {
+    const { units, courses } = await UnitModel.getPublicDirectoryRows();
+    const label = (row: Pick<UnitRow, "id" | "title_zh" | "title_en" | "color">) => ({
+      id: row.id,
+      title: { "zh-CN": row.title_zh, "en-US": row.title_en || undefined },
+      color: row.color,
+    });
+    const coursesByUnit = new Map<string, typeof courses>();
+    for (const unit of units) coursesByUnit.set(unit.id, []);
+    for (const course of courses) coursesByUnit.get(course.unit_id)?.push(course);
+
+    res.success(units.map((unit) => ({
+      ...label(unit),
+      courses: (coursesByUnit.get(unit.id) ?? []).map((course) => ({
+        ...label(course),
+        knowledgeTag: normalizeKnowledgeTag(course.knowledge_tag),
+      })),
+    })));
+  });
+
+  /**
    * Get all public units
    * 获取所有公开单元
    */

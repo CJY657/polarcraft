@@ -441,6 +441,30 @@ export class CourseController {
   // Courses / 课程
   // ============================================================
 
+  /** The public gallery only needs student works and their ordered media. */
+  static getGalleryResults = asyncHandler(async (req, res, next) => {
+    if (req.query.scope !== "gallery-results") return next();
+
+    const courses = await CourseModel.getGalleryResultCourses();
+    const media = await CourseModel.getMediaByCourseIds(courses.map((course) => course.id));
+    const byCourse = new Map<string, MediaRow[]>();
+    for (const item of media) {
+      const items = byCourse.get(item.course_id);
+      if (items) items.push(item);
+      else byCourse.set(item.course_id, [item]);
+    }
+
+    res.success(courses.map((course) => ({
+      ...transformCourseRow(course),
+      experimentCategories: [],
+      // Only foundation courses can have experiment categories.
+      media: (byCourse.get(course.id) ?? []).map((item) =>
+        transformMediaRow({ ...item, experiment_category_id: null }, normalizeKnowledgeTag(course.knowledge_tag))
+      ),
+      hyperlinks: [],
+    })));
+  });
+
   /**
    * Get all courses
    * 获取所有课程

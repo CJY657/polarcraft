@@ -20,6 +20,7 @@ import { connectDatabase, testConnection, closeDatabase } from './database/conne
 import routes from './routes/index.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { apiRateLimiter } from './middleware/rate-limit.middleware.js';
+import { frontendStatic } from './middleware/frontend-static.middleware.js';
 import { uploadConfig } from './config/upload.config.js';
 
 const shouldServeFrontend = config.isProduction && fs.existsSync(appPaths.frontendIndexFile);
@@ -92,13 +93,7 @@ app.use('/api', routes);
 app.use('/api', notFoundHandler);
 
 if (shouldServeFrontend) {
-  app.use(
-    express.static(appPaths.frontendDistDir, {
-      index: false,
-      maxAge: '1h',
-      etag: true,
-    })
-  );
+  app.use(frontendStatic(appPaths.frontendDistDir));
 
   app.get('*', (req, res, next) => {
     if (

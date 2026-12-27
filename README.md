@@ -66,7 +66,7 @@ PolariScope 是一款由零一学院开发的偏振光学习与研究平台。�
 - **路由**：React Router v7
 - **样式**：Tailwind CSS v4
 - **构建工具**：Vite
-- **3D渲染**：Three.js + @react-three/fiber + @react-three/drei
+- **3D渲染**：Three.js
 - **数学/物理**：光学计算库（几何光学、菲涅尔公式、旋光计算）
 - **动画**：Framer Motion
 - **公式渲染**：KaTeX
@@ -76,26 +76,25 @@ PolariScope 是一款由零一学院开发的偏振光学习与研究平台。�
 
 ## 快速命令
 
-推荐使用 **pnpm**（本仓库为 pnpm workspace）。若本机只有 npm，也可用 `npm install` / `npm run ...`，后端需在 `server/` 下单独安装。
+前端使用 **pnpm**（根目录 `pnpm-lock.yaml`），后端 `server/` 与生产环境统一使用 **npm**（`npm ci --prefix server`，基于 `server/package-lock.json`）。根目录未启用 pnpm workspace，`*:api` 脚本统一通过 `npm --prefix server` 调用后端。
 
 ```bash
-# 根目录（推荐）
-pnpm install              # 安装前端 + server 工作区依赖
-pnpm dev                  # 仅前端（Vite，默认 :5173）
-pnpm dev:api              # 仅后端（Express，默认 :3001）
-pnpm dev:all              # 前后端一起启动
-pnpm build                # 前端生产构建 → dist/
-pnpm build:api            # 后端 TypeScript 编译 → server/dist/
-pnpm test:run             # 前端测试（单次）
-pnpm --filter polariscope-server test:run   # 后端测试（单次）
-# 注意：pnpm test / pnpm test:api 是 watch 模式，非交互终端会一直挂起
-pnpm typecheck            # 前端类型检查
-pnpm typecheck:api        # 后端类型检查
+# 安装依赖（前端 pnpm + 后端 npm，与生产部署一致）
+pnpm install                        # 安装前端依赖（pnpm-lock.yaml）
+npm ci --prefix server              # 安装后端依赖（server/package-lock.json）
 
-# 仅 npm 时
-npm install
-npm run dev
-cd server && npm install && npm run dev
+# 根目录常用命令
+pnpm dev                            # 仅前端（Vite，默认 :5173）
+pnpm dev:api                        # 仅后端（Express，默认 :3001）
+pnpm dev:all                        # 前后端一起启动
+pnpm build                          # 前端生产构建 → dist/
+pnpm build:api                      # 后端 TypeScript 编译 → server/dist/
+pnpm start:api                      # 启动编译后的后端 → server/dist/index.js
+pnpm test:run                       # 前端测试（单次）
+npm --prefix server run test:run    # 后端测试（单次）
+# 注意：pnpm test / pnpm test:api 是 watch 模式，非交互终端会一直挂起
+pnpm typecheck                      # 前端类型检查
+pnpm typecheck:api                  # 后端类型检查
 ```
 
 本地开发环境变量模板：
@@ -484,6 +483,7 @@ COOKIE_SECRET=dev_cookie_secret_change_me
 ```bash
 cd /var/www/polarcraft
 pnpm install
+npm ci --prefix server
 pnpm build        # 读取 .env.production，输出 dist/
 pnpm build:api    # 输出 server/dist/
 ```
@@ -628,6 +628,7 @@ df -h
 cd /var/www/polarcraft
 git pull
 pnpm install
+npm ci --prefix server
 
 # 若改了 .env.production 中的 VITE_*，必须重新 build 前端
 pnpm build
@@ -974,9 +975,11 @@ df -h
 
 ```txt
 polariscope/
+|--basicclass/   # 基础课独立离线版归档（非主站构建输入）
+|--preview/      # 游戏原型与测试沙盒归档（非主站构建输入）
 |--public/       # 公共静态资源
-|--server/       # 后端服务器
-|--src/          # 前端源码
+|--server/       # 后端服务器（npm + server/package-lock.json）
+|--src/          # 前端源码（pnpm + pnpm-lock.yaml）
 |--docs/         # 项目文档
 |--resources/    # 课程/实验原始素材
 |--scripts/      # 本地开发脚本（dev-all.mjs）
@@ -988,7 +991,6 @@ polariscope/
 |--index.html
 |--package.json
 |--pnpm-lock.yaml
-|--pnpm-workspace.yaml
 |--tsconfig.json
 |--tsconfig.node.json
 |--vercel.json
@@ -1095,9 +1097,15 @@ server/
 |   |--types/           # TypeScript 类型
 |   |--utils/           # 工具函数
 |   `--index.ts         # 服务器入口
+|--package-lock.json # 后端 npm 锁文件（生产环境 npm ci --prefix server 使用）
 |--package.json
 `--tsconfig.json
 ```
+
+### 归档与目录边界
+
+- `basicclass/basic_class/` 是独立离线版，`preview/` 保存游戏原型和测试沙盒。两者不参与主站打包。修改线上基础课请编辑 `src/feature/basic-course/`。
+- 冰洲石模拟位于 `src/feature/devices/calcite-sim/`，直接使用 Three.js。旧组件 `PolarizationTheaterHero`、`ResearchInfoSection`、`DemoLayout` 和 `Birefringence3D` 已移除，物理计算库仍保留在 `src/lib/physics/`。
 
 ### 静态资源目录 (public/)
 
