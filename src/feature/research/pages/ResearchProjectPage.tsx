@@ -71,12 +71,31 @@ const ProjectApplicationForm = lazy(() =>
   import("../components/project/ProjectApplicationForm").then((module) => ({ default: module.ProjectApplicationForm }))
 );
 
+function fetchProjectData(projectId: string) {
+  return Promise.all([
+    researchApi.getProject(projectId),
+    profileApi.getProjectSettings(projectId).catch(() => null),
+    profileApi.getProjectApplications(projectId).catch(() => [] as ProjectApplication[]),
+  ]);
+}
+
 export function ResearchProjectPage() {
   const { projectId } = useParams<{ projectId: string }>();
+  const auth = useAuth();
+  return (
+    <ProjectDetail
+      key={`${projectId}:${auth.user?.id ?? 'guest'}:${auth.isAuthenticated}`}
+      projectId={projectId}
+      auth={auth}
+    />
+  );
+}
+
+function ProjectDetail({ projectId, auth }: { projectId?: string; auth: ReturnType<typeof useAuth> }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { theme } = useTheme();
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = auth;
   const openDialog = useAuthDialogStore((state) => state.openDialog);
 
   // Check if this is an example project
@@ -88,7 +107,7 @@ export function ResearchProjectPage() {
   const [project, setProject] = useState<ProjectWithMembers | null>(null);
   const [publicProject, setPublicProject] = useState<PublicProjectDetail | null>(null);
   const [settings, setSettings] = useState<ProjectSettings | null>(null);
-  const [isLoading, setIsLoading] = useState(!isExampleProject);
+  const [isLoading, setIsLoading] = useState(Boolean(projectId) && !isExampleProject);
   const [error, setError] = useState<string | null>(null);
 
   // Dialog states
@@ -124,43 +143,47 @@ export function ResearchProjectPage() {
     setHasPeerReviewContent(hasContent);
   }, []);
 
-  const loadAuthenticatedProjectData = useCallback(async (targetProjectId: string) => {
-    const [projectData, settingsData, applicationsData] = await Promise.all([
-      researchApi.getProject(targetProjectId),
-      profileApi.getProjectSettings(targetProjectId).catch(() => null),
-      profileApi.getProjectApplications(targetProjectId).catch(() => [] as ProjectApplication[]),
-    ]);
-
+  const applyProjectData = useCallback((data: Awaited<ReturnType<typeof fetchProjectData>>) => {
+    const [projectData, settingsData, applicationsData] = data;
     setProject(projectData);
     setPublicProject(null);
     setSettings(settingsData);
     setPendingApplicationCount(applicationsData.filter((application) => application.status === "pending").length);
-  }, []);
+  }, [setProject, setSettings]);
 
   const refreshProjectData = useCallback(async () => {
     if (!projectId || !isAuthenticated) return;
 
     try {
       setError(null);
-      await loadAuthenticatedProjectData(projectId);
+      applyProjectData(await fetchProjectData(projectId));
     } catch (err) {
       console.error("Failed to refresh project:", err);
       setError(err instanceof Error ? err.message : "加载课题失败");
     }
-  }, [isAuthenticated, loadAuthenticatedProjectData, projectId]);
+  }, [isAuthenticated, applyProjectData, projectId]);
 
-  useEffect(() => {
-    setDiscussionJumpRequest(null);
-    setActiveTab("overview");
-    setIsDescriptionExpanded(false);
-    setEvidenceCount(0);
-    setTasksCount(0);
-    setMeetingsCount(0);
-    setDiscussionCount(0);
-    setLeadershipTransferCandidate(null);
-    setLeadershipTransferAction(null);
-    setLeadershipTransferError(null);
-  }, [projectId]);
+  // Apply a deep link once per navigation, not after every manual tab change.
+  const [previousLocation, setPreviousLocation] = useState<typeof location | null>(null);
+  if (previousLocation !== location) {
+    setPreviousLocation(location);
+    const { hash } = location;
+    const prefix = "#discussion-comment-";
+    const commentId = hash.startsWith(prefix) ? hash.slice(prefix.length) : undefined;
+    if (hash === "#discussion-comments" || commentId) {
+      setActiveTab("discussion");
+      setDiscussionJumpRequest((current) => ({
+        section: "comments", commentId, version: (current?.version ?? 0) + 1,
+      }));
+    } else if (hash === "#project-description") {
+      setActiveTab("overview");
+      setIsDescriptionExpanded(true);
+    } else if (hash === "#project-peer-review") {
+      setActiveTab("evidence");
+    } else if (hash === "#project-meetings") {
+      setActiveTab("tasks");
+    }
+  }
 
   // A backlink into a description must land on readable text, so expand the
   // clamp before scrolling. / 引用跳转到简介时先展开，避免落在被截断的文字上。
@@ -169,8 +192,6 @@ export function ResearchProjectPage() {
       return;
     }
 
-    setActiveTab("overview");
-    setIsDescriptionExpanded(true);
     const timer = window.setTimeout(() => {
       document.getElementById("project-description")?.scrollIntoView({
         behavior: "smooth",
@@ -181,89 +202,22 @@ export function ResearchProjectPage() {
   }, [location.hash, location.key, projectId]);
 
   useEffect(() => {
-    const commentHashPrefix = "#discussion-comment-";
-
-    if (location.hash !== "#discussion-comments" && !location.hash.startsWith(commentHashPrefix)) {
-      return;
-    }
-
-    const commentId = location.hash.startsWith(commentHashPrefix)
-      ? location.hash.slice(commentHashPrefix.length)
-      : undefined;
-
-    if (commentId === "") {
-      return;
-    }
-
-    setActiveTab("discussion");
-    setDiscussionJumpRequest((current) => ({
-      section: "comments",
-      commentId,
-      version: (current?.version ?? 0) + 1,
-    }));
-  }, [location.hash, location.key, location.state?.notificationJumpAt, projectId]);
-
-  // Fetch project data
-  useEffect(() => {
-    if (isExampleProject || !projectId) {
-      setIsLoading(false);
-      return;
-    }
-
-    if (authLoading) {
-      return;
-    }
-
-    async function fetchProjectData() {
-      const targetProjectId = projectId;
-
-      if (!targetProjectId) {
-        setIsLoading(false);
-        return;
-      }
-
-      try {
-        setIsLoading(true);
-        setError(null);
-        setProject(null);
-        setPublicProject(null);
-        setSettings(null);
-        setPendingApplicationCount(0);
-        setHasPeerReviewContent(false);
-
-        if (!isAuthenticated) {
-          const publicProjectData = await profileApi.getPublicProjectById(targetProjectId);
-          setPublicProject(publicProjectData);
-          return;
-        }
-
-        await loadAuthenticatedProjectData(targetProjectId);
-      } catch (err) {
-        console.error("Failed to fetch project:", err);
-        setError(err instanceof Error ? err.message : "加载课题失败");
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    void fetchProjectData();
-  }, [projectId, isAuthenticated, authLoading, isExampleProject, loadAuthenticatedProjectData]);
-
-  useEffect(() => {
-    if (location.hash !== "#project-peer-review") {
-      return;
-    }
-
-    setActiveTab("evidence");
-  }, [location.hash, location.key, projectId]);
-
-  useEffect(() => {
-    if (location.hash !== "#project-meetings") {
-      return;
-    }
-
-    setActiveTab("tasks");
-  }, [location.hash, location.key, location.state?.notificationJumpAt, projectId]);
+    if (isExampleProject || !projectId || authLoading) return;
+    let cancelled = false;
+    const request = isAuthenticated
+      ? fetchProjectData(projectId).then((data) => {
+          if (!cancelled) applyProjectData(data);
+        })
+      : profileApi.getPublicProjectById(projectId).then((data) => {
+          if (!cancelled) setPublicProject(data);
+        });
+    request.catch((err) => {
+      if (!cancelled) setError(err instanceof Error ? err.message : "加载课题失败");
+    }).finally(() => {
+      if (!cancelled) setIsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [projectId, isAuthenticated, authLoading, isExampleProject, applyProjectData]);
 
   useEffect(() => {
     if (isLoading || location.hash !== "#project-meetings" || activeTab !== "tasks") {

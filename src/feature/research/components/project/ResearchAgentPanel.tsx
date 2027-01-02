@@ -1,4 +1,5 @@
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { FormEvent, KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { Loader2, MessageSquare } from "lucide-react";
 import { cn } from "@/utils/classNames";
 import {
@@ -26,32 +27,29 @@ export function ResearchAgentPanel({
   canClearHistory?: boolean;
 }) {
   const bodyId = useId();
-  const [messages, setMessages] = useState<ResearchAgentMessage[]>([]);
+  const [messages, setMessages] = useKeyedState<ResearchAgentMessage[]>([projectId], []);
   const [draft, setDraft] = useState("");
-  const [isEnabled, setIsEnabled] = useState(true);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isEnabled, setIsEnabled] = useKeyedState([projectId], true);
+  const [isLoading, setIsLoading] = useKeyedState([projectId], true);
   const [isSending, setIsSending] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useKeyedState<string | null>([projectId], null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const loadMessages = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const response = await researchApi.getProjectAgentMessages(projectId, 30);
-      setMessages(response.messages);
-      setIsEnabled(response.enabled);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "AI 顾问历史加载失败");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [projectId]);
-
   useEffect(() => {
-    void loadMessages();
-  }, [loadMessages]);
+    let cancelled = false;
+    researchApi.getProjectAgentMessages(projectId, 30)
+      .then((response) => {
+        if (cancelled) return;
+        setMessages(response.messages);
+        setIsEnabled(response.enabled);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : "AI 顾问历史加载失败");
+      })
+      .finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
+  }, [projectId, setMessages, setIsEnabled, setError, setIsLoading]);
 
   /* Auto-scroll to bottom when new messages arrive */
   useEffect(() => {

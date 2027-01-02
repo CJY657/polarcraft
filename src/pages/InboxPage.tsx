@@ -67,7 +67,6 @@ const getNotificationTypeText = (type: NotificationType, t: TFunction) => {
   return texts[type] || type;
 };
 
-
 export default function InboxPage() {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -98,12 +97,12 @@ export default function InboxPage() {
   });
 
   // Handle notification click
-  const handleNotificationClick = async (notification: UserNotification) => {
+  const handleNotificationClick = async (notification: UserNotification, eventTime: number) => {
     if (!notification.is_read) {
       await markAsRead(notification.id);
     }
     if (notification.action_url) {
-      navigate(notification.action_url, { state: { notificationJumpAt: Date.now() } });
+      navigate(notification.action_url, { state: { notificationJumpAt: eventTime } });
     }
   };
 
@@ -250,7 +249,7 @@ export default function InboxPage() {
                 return (
                   <div
                     key={notification.id}
-                    onClick={() => handleNotificationClick(notification)}
+                    onClick={(event) => handleNotificationClick(notification, event.timeStamp)}
                     className={cn(
                       'flex items-start gap-4 px-6 py-4 cursor-pointer transition-colors',
                       'hover:bg-[var(--bg-tertiary)]',

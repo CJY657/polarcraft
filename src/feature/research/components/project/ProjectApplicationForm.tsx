@@ -14,7 +14,7 @@ import { profileApi, UserEducation, PublicProject } from '@/lib/profile.service'
 import { formatUserIdentity } from '@/lib/identity';
 import { capturePostHogEvent } from '@/lib/posthog';
 import { getProjectIssueRoleOptions } from './projectIssue';
-import { getProjectRoleBadgeStyle } from './ProjectRoleBadge';
+import { getProjectRoleBadgeStyle } from './projectRoleStyle';
 
 interface ProjectApplicationFormProps {
   isOpen: boolean;
@@ -31,7 +31,12 @@ function isClosedRecruitmentError(err: unknown) {
   return err.message.includes('暂未招募') || err.message.includes('NOT_RECRUITING');
 }
 
-export function ProjectApplicationForm({
+export function ProjectApplicationForm(props: ProjectApplicationFormProps) {
+  if (!props.isOpen) return null;
+  return <ProjectApplicationFormContent key={props.project?.id} {...props} />;
+}
+
+function ProjectApplicationFormContent({
   isOpen,
   onClose,
   project,
@@ -42,10 +47,7 @@ export function ProjectApplicationForm({
   const isRecruitmentClosed = project?.is_recruiting === false;
   const roleOptions = useMemo(() => project ? getProjectIssueRoleOptions(project) : [], [project]);
   const defaultRole = roleOptions[0]?.value || '';
-  const userDisplayName = useMemo(
-    () => formatUserIdentity(user, ''),
-    [user?.nickname, user?.real_name, user?.show_real_name_publicly, user?.username]
-  );
+  const userDisplayName = formatUserIdentity(user, '');
 
   const [educations, setEducations] = useState<UserEducation[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -57,7 +59,7 @@ export function ProjectApplicationForm({
     education_id: '',
     major: '',
     grade: '',
-    desired_role: '',
+    desired_role: defaultRole,
     proposed_contribution: '',
     weekly_time_commitment: '',
     research_experience: '',
@@ -68,61 +70,21 @@ export function ProjectApplicationForm({
 
   // Load user educations on mount
   useEffect(() => {
-    if (isOpen) {
-      if (isRecruitmentClosed) {
-        setEducations([]);
-        return;
-      }
-
+    if (!isRecruitmentClosed) {
       profileApi.getUserEducations().then(setEducations).catch(console.error);
     }
-  }, [isOpen, isRecruitmentClosed]);
+  }, [isRecruitmentClosed]);
 
-  useEffect(() => {
-    if (!isOpen || !project || isRecruitmentClosed) {
-      return;
-    }
-
-    setFormData((prev) => ({
-      ...prev,
-      desired_role: defaultRole,
+  function selectEducation(id: string) {
+    const selected = educations.find((education) => education.id === id);
+    setFormData((current) => ({
+      ...current,
+      useProfile: true,
+      education_id: id,
+      organization: selected?.organization ?? current.organization,
+      major: selected?.major ?? current.major,
     }));
-  }, [defaultRole, isOpen, isRecruitmentClosed, project?.id]);
-
-  // Reset form when dialog closes
-  useEffect(() => {
-    if (!isOpen) {
-      setFormData({
-        organization: '',
-        education_id: '',
-        major: '',
-        grade: '',
-        desired_role: '',
-        proposed_contribution: '',
-        weekly_time_commitment: '',
-        research_experience: '',
-        expertise: '',
-        motivation: '',
-        useProfile: true,
-      });
-      setError('');
-      setSuccess(false);
-    }
-  }, [isOpen]);
-
-  // Update form data when education is selected
-  useEffect(() => {
-    if (formData.useProfile && formData.education_id) {
-      const selected = educations.find((e) => e.id === formData.education_id);
-      if (selected) {
-        setFormData((prev) => ({
-          ...prev,
-          organization: selected.organization,
-          major: selected.major,
-        }));
-      }
-    }
-  }, [formData.education_id, formData.useProfile, educations]);
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -327,7 +289,7 @@ export function ProjectApplicationForm({
                   <input
                     type="radio"
                     checked={formData.useProfile}
-                    onChange={() => setFormData({ ...formData, useProfile: true })}
+                    onChange={() => selectEducation(formData.education_id)}
                     className="w-4 h-4"
                   />
                   <span className="text-base text-[var(--paper-foreground)]">
@@ -355,7 +317,7 @@ export function ProjectApplicationForm({
                 </label>
                 <select
                   value={formData.education_id}
-                  onChange={(e) => setFormData({ ...formData, education_id: e.target.value })}
+                  onChange={(e) => selectEducation(e.target.value)}
                   className="research-input w-full rounded-lg px-3 py-2 text-base"
                 >
                   <option value="">{t('common.select')}</option>

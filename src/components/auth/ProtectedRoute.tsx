@@ -4,7 +4,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAuthDialogStore } from "@/stores/authDialogStore";
 
-export function buildAuthReturnTo(location: {
+function buildAuthReturnTo(location: {
   pathname: string;
   search?: string;
   hash?: string;

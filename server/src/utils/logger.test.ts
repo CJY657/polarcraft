@@ -57,9 +57,8 @@ describe('logger', () => {
   it.each(levels)('forwards %s arguments and uses the current console method', async (level) => {
     const { logger } = await import('./logger.js');
     vi.mocked(console[level]).mockRestore();
-    let receiver: unknown;
     const output = vi.spyOn(console, level).mockImplementation(function (this: unknown) {
-      receiver = this;
+      expect(this).toBe(console);
     });
     const details = { requestId: 'request-1' };
     const error = new Error('failure');
@@ -74,6 +73,5 @@ describe('logger', () => {
     );
     expect(output.mock.calls[0][1]).toBe(details);
     expect(output.mock.calls[0][2]).toBe(error);
-    expect(receiver).toBe(console);
   });
 });

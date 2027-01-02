@@ -7,9 +7,9 @@
  */
 
 import { api, ensureApiSuccess, unwrapApiData } from './api';
-import type { ProjectStatus } from '@/feature/research/projectLifecycle';
+import type { ProjectStatus } from '@/feature/research/projectStatus';
 
-export type { ProjectStatus } from '@/feature/research/projectLifecycle';
+export type { ProjectStatus } from '@/feature/research/projectStatus';
 
 // =====================================================
 // Types / 类型定义
@@ -340,7 +340,7 @@ export interface ProjectDiscussionImageUploadResult {
   unitId: string;
 }
 
-export interface ProjectCoverImageUploadResult extends ProjectDiscussionImageUploadResult {}
+export type ProjectCoverImageUploadResult = ProjectDiscussionImageUploadResult;
 
 export interface ProjectDiscussionVideoUploadResult {
   url: string;

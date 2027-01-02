@@ -6,7 +6,8 @@
  * 创建与修改会由服务端通知全体组员。
  */
 
-import { useEffect, useState } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
 
@@ -53,26 +54,16 @@ export function MeetingScheduleDialog({
 }: MeetingScheduleDialogProps) {
   const isEditMode = Boolean(meeting);
 
-  const [title, setTitle] = useState('');
-  const [scheduledAt, setScheduledAt] = useState('');
-  const [durationMinutes, setDurationMinutes] = useState('');
-  const [location, setLocation] = useState('');
-  const [agenda, setAgenda] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const source = [isOpen, meeting];
+  const [title, setTitle] = useKeyedState(source, meeting?.title ?? '');
+  const [scheduledAt, setScheduledAt] = useKeyedState(source, () =>
+    meeting ? toDatetimeLocalValue(meeting.scheduled_at) : '',
+  );
+  const [durationMinutes, setDurationMinutes] = useKeyedState(source, meeting?.duration_minutes?.toString() ?? '');
+  const [location, setLocation] = useKeyedState(source, meeting?.location ?? '');
+  const [agenda, setAgenda] = useKeyedState(source, meeting?.agenda ?? '');
+  const [error, setError] = useKeyedState<string | null>(source, null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    setTitle(meeting?.title ?? '');
-    setScheduledAt(meeting ? toDatetimeLocalValue(meeting.scheduled_at) : '');
-    setDurationMinutes(meeting?.duration_minutes ? String(meeting.duration_minutes) : '');
-    setLocation(meeting?.location ?? '');
-    setAgenda(meeting?.agenda ?? '');
-    setError(null);
-  }, [isOpen, meeting]);
 
   const handleClose = () => {
     if (!isSubmitting) {

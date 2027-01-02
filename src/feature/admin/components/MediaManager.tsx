@@ -6,7 +6,7 @@
  * 管理课程的媒体资源
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useCourseAdminStore } from '@/stores/courseAdminStore';
 import { getKnowledgeTagLabel, type CourseMedia, type KnowledgeTag, type MediaType } from '@/lib/course.service';
 import { Plus, Pencil, Trash2, FileText, Image, Video, Globe, GripVertical, Upload } from 'lucide-react';
@@ -29,9 +29,13 @@ export function MediaManager({ courseId, unitId, isGalleryResults = false }: Med
   const [editingMedia, setEditingMedia] = useState<CourseMedia | null>(null);
   const [deleteConfirmIds, setDeleteConfirmIds] = useState<string[]>([]);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [selectedMediaIds, setSelectedMediaIds] = useState<string[]>([]);
+  const [selection, setSelectedMediaIds] = useState<string[]>([]);
 
-  const media = currentCourse?.media || [];
+  const media = useMemo(() => currentCourse?.media ?? [], [currentCourse?.media]);
+  const selectedMediaIds = useMemo(() => {
+    const validIds = new Set(media.map((item) => item.id));
+    return selection.filter((id) => validIds.has(id));
+  }, [media, selection]);
   const courseKnowledgeTag = currentCourse?.knowledgeTag || 'foundation';
   const hasCategories = !isGalleryResults && courseKnowledgeTag === 'foundation';
   const categories = currentCourse?.experimentCategories ?? [];
@@ -56,11 +60,6 @@ export function MediaManager({ courseId, unitId, isGalleryResults = false }: Med
   const allSelected = media.length > 0 && selectedMediaIds.length === media.length;
   const deleteTargetCount = deleteConfirmIds.length;
   const deleteTargetLabel = deleteTargetCount > 1 ? `${deleteTargetCount} 个${mediaNoun}` : `此${mediaNoun}`;
-
-  useEffect(() => {
-    const validIds = new Set(media.map((item) => item.id));
-    setSelectedMediaIds((prev) => prev.filter((id) => validIds.has(id)));
-  }, [media]);
 
   const handleDelete = async (mediaId: string) => {
     try {

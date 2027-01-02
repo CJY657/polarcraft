@@ -44,7 +44,7 @@ router.get('/health', async (req: Request, res: Response) => {
     uptime: process.uptime(),
     checks: {
       database: { status: 'down' as 'up' | 'down', latency: 0 },
-      server: { status: 'up' as 'up' },
+      server: { status: 'up' as const },
       uploads: {
         status: 'down' as 'up' | 'down',
         writable: false,

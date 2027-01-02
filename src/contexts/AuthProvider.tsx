@@ -9,7 +9,8 @@
  * 认证通过 HTTP-only cookie 处理
  */
 
-import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
+import { AuthContext, type AuthContextType } from './AuthContext';
+import { useState, useEffect, useRef, ReactNode } from 'react';
 import { authApi, type UserProfile, type UserType } from '@/lib/auth.service';
 import { useSystem } from '@/contexts/SystemContext';
 import { capturePostHogEvent, syncPostHogUser } from '@/lib/posthog';
@@ -21,24 +22,6 @@ const TOKEN_REFRESH_CONFIG = {
   // 刷新间隔（毫秒）- 每 10 分钟刷新一次
   refreshInterval: 10 * 60 * 1000,
 };
-
-interface AuthContextType {
-  user: UserProfile | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (username: string, password: string, rememberMe?: boolean) => Promise<void>;
-  register: (
-    username: string,
-    realName: string,
-    password: string,
-    email: string,
-    userType: UserType
-  ) => Promise<void>;
-  logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -52,7 +35,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Check authentication status on mount
   // 在挂载时检查认证状态
   useEffect(() => {
-    checkAuth();
+    const checkAuth = async () => {
+      try {
+        // Try to get current user info - cookie is sent automatically
+        // 尝试获取当前用户信息 - cookie 自动发送
+        const userData = await authApi.getCurrentUser();
+        setUser(userData);
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        // Not authenticated or session expired
+        // 未认证或会话过期
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    void checkAuth();
 
     // Listen for logout events from API client
     // 监听 API 客户端的登出事件
@@ -119,22 +117,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [user]);
 
-  const checkAuth = async () => {
-    try {
-      // Try to get current user info - cookie is sent automatically
-      // 尝试获取当前用户信息 - cookie 自动发送
-      const userData = await authApi.getCurrentUser();
-      setUser(userData);
-    } catch (error) {
-      console.error('Auth check failed:', error);
-      // Not authenticated or session expired
-      // 未认证或会话过期
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const login = async (username: string, password: string, rememberMe = false) => {
     const response = await authApi.login({ username, password, rememberMe });
     capturePostHogEvent('auth_login_success', {
@@ -195,20 +177,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-/**
- * Hook to use the auth context
- * 使用认证上下文的钩子
- */
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-}
-
-export function useOptionalAuth(): AuthContextType | null {
-  return useContext(AuthContext) ?? null;
 }

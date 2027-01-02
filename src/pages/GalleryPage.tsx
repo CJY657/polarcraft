@@ -8,7 +8,9 @@
  * - 互斥的加载骨架、友好中文错误重试与空状态
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -39,7 +41,7 @@ import { WorkCover } from '@/feature/gallery/card/WorkCover';
 import { CulturalShowcase, SeriesCard } from '@/feature/gallery/CulturalShowcase';
 import { CULTURAL_SERIES } from '@/data/cultural-creations';
 import { getPublicWorks, type GalleryWork } from '@/data/gallery';
-import { courseApi, type Course } from '@/lib/course.service';
+import { courseApi } from '@/lib/course.service';
 import {
   GALLERY_RESULT_LABELS,
   GALLERY_RESULT_TAGS,
@@ -65,7 +67,7 @@ function normalizeToken(value?: string | null): string {
   return (value ?? '').trim().toLowerCase();
 }
 
-export function doesWorkMatchUser(work: GalleryWork, user: UserProfile | null): boolean {
+function doesWorkMatchUser(work: GalleryWork, user: UserProfile | null): boolean {
   if (!user) {
     return false;
   }
@@ -315,35 +317,17 @@ export function ExperimentsPage() {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const openAuthDialog = useAuthDialogStore((state) => state.openDialog);
 
-  const [activeTab, setActiveTab] = useState<TabId>(() => resolveTabFromParam(tabId));
+  const [activeTab, setActiveTab] = useKeyedState<TabId>([tabId], () => resolveTabFromParam(tabId));
   const [scope, setScope] = useState<GalleryScope>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [resultCourses, setResultCourses] = useState<Course[]>([]);
-  const [isResultsLoading, setIsResultsLoading] = useState(true);
-  const [resultsError, setResultsError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setActiveTab(resolveTabFromParam(tabId));
-  }, [tabId]);
-
-  const loadPublicResults = useCallback(async () => {
-    setIsResultsLoading(true);
-    setResultsError(null);
-
-    try {
-      const courses = await courseApi.getPublicCourses({ scope: 'gallery-results' });
-      setResultCourses(courses);
-    } catch {
-      setResultCourses([]);
-      setResultsError('课程成果暂时无法加载，请检查网络连接后重试。');
-    } finally {
-      setIsResultsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadPublicResults();
-  }, [loadPublicResults]);
+  const fetchPublicResults = useCallback(
+    () => courseApi.getPublicCourses({ scope: 'gallery-results' }),
+    [],
+  );
+  const { data: resultCoursesData, error: loadError, isLoading: isResultsLoading, reload: loadPublicResults } =
+    useAsyncResource(fetchPublicResults, '课程成果暂时无法加载，请检查网络连接后重试。');
+  const resultsError = loadError ? '课程成果暂时无法加载，请检查网络连接后重试。' : null;
+  const resultCourses = useMemo(() => loadError ? [] : resultCoursesData ?? [], [loadError, resultCoursesData]);
 
   const staticWorks = useMemo(() => getPublicWorks(), []);
   const resultWorks = useMemo(

@@ -3,7 +3,8 @@
  * 修改密码对话框组件
  */
 
-import { useState, useEffect, FormEvent } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useState, FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Eye, EyeOff } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -27,45 +28,19 @@ export function PasswordChangeDialog({ isOpen, onClose, username }: PasswordChan
   const { t } = useTranslation();
   const { theme } = useTheme();
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useKeyedState([isOpen], {
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
   });
-  const [showPasswords, setShowPasswords] = useState({
+  const [showPasswords, setShowPasswords] = useKeyedState([isOpen], {
     current: false,
     new: false,
     confirm: false,
   });
-  const [error, setError] = useState('');
+  const [error, setError] = useKeyedState([isOpen], '');
   const [isLoading, setIsLoading] = useState(false);
-  const [passwordStrength, setPasswordStrength] = useState<'weak' | 'medium' | 'strong' | null>(
-    null
-  );
-
-  // Reset form when dialog opens/closes
-  useEffect(() => {
-    if (isOpen) {
-      setFormData({
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: '',
-      });
-      setShowPasswords({ current: false, new: false, confirm: false });
-      setError('');
-      setPasswordStrength(null);
-    }
-  }, [isOpen]);
-
-  // Validate new password strength on change
-  useEffect(() => {
-    if (formData.newPassword) {
-      const result = validatePassword(formData.newPassword);
-      setPasswordStrength(result.strength);
-    } else {
-      setPasswordStrength(null);
-    }
-  }, [formData.newPassword]);
+  const passwordStrength = formData.newPassword ? validatePassword(formData.newPassword).strength : null;
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));

@@ -66,7 +66,15 @@ export function isProjectDormant(
   return now.getTime() - lastActivityTime >= 30 * 24 * 60 * 60 * 1000;
 }
 
-export function decorateResearchProject<T extends Record<string, any>>(project: T): T & {
+interface ProjectActivityFields {
+  issue_number?: unknown;
+  status: unknown;
+  last_activity_at?: Date | string | null;
+  updated_at?: Date | string | null;
+  created_at: Date | string;
+}
+
+export function decorateResearchProject<T extends ProjectActivityFields>(project: T): T & {
   issue_number: number | null;
   last_activity_at: Date | string;
   is_dormant: boolean;
@@ -75,7 +83,7 @@ export function decorateResearchProject<T extends Record<string, any>>(project: 
   return {
     ...project,
     issue_number:
-      Number.isSafeInteger(project.issue_number) && project.issue_number > 0
+      typeof project.issue_number === 'number' && Number.isSafeInteger(project.issue_number) && project.issue_number > 0
         ? project.issue_number
         : null,
     last_activity_at: lastActivityAt,

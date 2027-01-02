@@ -215,41 +215,41 @@ export function PublicProjectExplorePage() {
   const [retryCount, setRetryCount] = useState(0);
   const [selectedProject, setSelectedProject] = useState<PublicProject | null>(null);
   const [isApplicationFormOpen, setIsApplicationFormOpen] = useState(false);
-  const [isCreateWizardOpen, setIsCreateWizardOpen] = useState(false);
+  const [manuallyOpened, setIsCreateWizardOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
-  useEffect(() => {
-    const routeState = location.state as { sproutProposal?: CustomSproutProposal } | null;
-    const proposal = routeState?.sproutProposal;
-    if (!proposal) return;
+  const proposal = (location.state as { sproutProposal?: CustomSproutProposal } | null)?.sproutProposal;
+  const [lastProposal, setLastProposal] = useState<CustomSproutProposal>();
+  if (proposal !== lastProposal) {
+    setLastProposal(proposal);
+    if (proposal) {
+      const descriptionParts = [
+        proposal.triggerObservation ? `触发观察：${proposal.triggerObservation}` : "",
+        proposal.lowCostGear ? `低成本器材建议：${proposal.lowCostGear}` : "",
+        proposal.parentStepId ? `源自基础课实验节点：${proposal.parentStepId}` : "",
+      ].filter(Boolean);
 
-    const descriptionParts = [
-      proposal.triggerObservation ? `触发观察：${proposal.triggerObservation}` : "",
-      proposal.lowCostGear ? `低成本器材建议：${proposal.lowCostGear}` : "",
-      proposal.parentStepId ? `源自基础课实验节点：${proposal.parentStepId}` : "",
-    ].filter(Boolean);
-
-    setPendingDraft({
-      name_zh: proposal.title,
-      description_zh: descriptionParts.join("\n\n"),
-      research_questions_zh: proposal.researchQuestion,
-      research_hypotheses_zh: proposal.competingHypotheses,
-      basic_plan_zh: proposal.controlOpticalPath,
-    });
-
-    navigate(location.pathname, { replace: true, state: null });
-  }, [location.pathname, location.state, navigate]);
-
-  useEffect(() => {
-    if (!pendingDraft || authLoading) return;
-    if (!isAuthenticated) {
-      openDialog("login");
-      return;
+      setPendingDraft({
+        name_zh: proposal.title,
+        description_zh: descriptionParts.join("\n\n"),
+        research_questions_zh: proposal.researchQuestion,
+        research_hypotheses_zh: proposal.competingHypotheses,
+        basic_plan_zh: proposal.controlOpticalPath,
+      });
     }
-    if (isSystemHealthy) {
-      setIsCreateWizardOpen(true);
-    }
-  }, [pendingDraft, authLoading, isAuthenticated, isSystemHealthy, openDialog]);
+  }
+
+  useEffect(() => {
+    if (proposal) navigate(location.pathname, { replace: true, state: null });
+  }, [location.pathname, proposal, navigate]);
+
+  useEffect(() => {
+    if (pendingDraft && !authLoading && !isAuthenticated) openDialog("login");
+  }, [pendingDraft, authLoading, isAuthenticated, openDialog]);
+
+  const isCreateWizardOpen = manuallyOpened || Boolean(
+    pendingDraft && !authLoading && isAuthenticated && isSystemHealthy,
+  );
 
   const baseFilters = useMemo(
     () => ({

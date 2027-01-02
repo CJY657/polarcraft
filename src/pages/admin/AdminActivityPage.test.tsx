@@ -17,7 +17,8 @@ vi.mock('@/components/shared/PersistentHeader', () => ({
   PersistentHeader: ({ moduleName }: { moduleName?: string }) => <div>{moduleName}</div>,
 }));
 
-import AdminActivityPage, { buildActivityReportCsv } from './AdminActivityPage';
+import AdminActivityPage from './AdminActivityPage';
+import { buildActivityReportCsv } from './activityReportCsv';
 
 function toDateInput(date: Date): string {
   const year = date.getFullYear();

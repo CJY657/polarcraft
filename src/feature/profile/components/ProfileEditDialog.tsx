@@ -3,7 +3,8 @@
  * 编辑资料对话框组件
  */
 
-import { useState, useEffect, FormEvent } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useState, FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -28,24 +29,24 @@ export function ProfileEditDialog({
   const { t } = useTranslation();
   const { theme } = useTheme();
 
-  const [formData, setFormData] = useState<{
+  const [formData, setFormData] = useKeyedState<{
     username: string;
     realName: string;
     showRealNamePublicly: boolean;
     email: string;
     userType: UserType | '';
-  }>({
-    username: '',
-    realName: '',
-    showRealNamePublicly: false,
-    email: '',
-    userType: '',
-  });
-  const [error, setError] = useState('');
+  }>([isOpen, user], () => ({
+    username: user?.username || '',
+    realName: user?.real_name || '',
+    showRealNamePublicly: user?.show_real_name_publicly === true,
+    email: user?.email || '',
+    userType: user?.user_type || '',
+  }));
+  const [error, setError] = useKeyedState([isOpen, user], '');
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [verificationNotice, setVerificationNotice] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
+  const [verificationNotice, setVerificationNotice] = useKeyedState([isOpen, user], '');
+  const [currentPassword, setCurrentPassword] = useKeyedState([isOpen, user], '');
 
   // Replacing a bound email needs the current password; first-time binding does not.
   const boundEmail = user?.email?.trim() || '';
@@ -63,22 +64,6 @@ export function ProfileEditDialog({
       setIsResending(false);
     }
   };
-
-  // Reset form when dialog opens
-  useEffect(() => {
-    if (isOpen && user) {
-      setFormData({
-        username: user.username || '',
-        realName: user.real_name || '',
-        showRealNamePublicly: user.show_real_name_publicly === true,
-        email: user.email || '',
-        userType: user.user_type || '',
-      });
-      setError('');
-      setVerificationNotice('');
-      setCurrentPassword('');
-    }
-  }, [isOpen, user]);
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));

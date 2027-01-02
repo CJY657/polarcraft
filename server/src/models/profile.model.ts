@@ -1,3 +1,4 @@
+import type { ProjectDocument, ProjectMemberDocument } from './research.model.js';
 /**
  * Profile Model
  * 个人资料数据模型
@@ -102,17 +103,17 @@ async function enrichApplications(applications: ProjectApplication[]): Promise<P
 }
 
 async function enrichPublicProjects(
-  projects: any[],
+  projects: ProjectDocument[],
   settings: ProjectSettings[],
   userId?: string
-): Promise<any[]> {
+) {
   if (projects.length === 0) {
     return [];
   }
 
   const visibleProjectIds = projects.map((project) => project.id);
   const [members, pendingApplications, coverMap, evidenceRows, commentRows] = await Promise.all([
-    normalizeDocuments<any>(
+    normalizeDocuments<ProjectMemberDocument>(
       await projectMembersCollection().find(buildActiveMembershipFilter({ project_id: { $in: visibleProjectIds } })).toArray()
     ),
     userId
@@ -142,7 +143,7 @@ async function enrichPublicProjects(
 
   const settingsMap = new Map(settings.map((item) => [item.project_id, item]));
   const ownerStates = resolveProjectOwnerStates(projects, members);
-  const membersByProject = new Map<string, any[]>();
+  const membersByProject = new Map<string, ProjectMemberDocument[]>();
   const pendingProjectIds = new Set(pendingApplications.map((application) => application.project_id));
   const evidenceCountByProject = new Map<string, number>();
   const discussionCountByProject = new Map<string, number>();
@@ -175,11 +176,9 @@ async function enrichPublicProjects(
       ? projectMembers.find((member) => member.user_id === ownerUserId)
       : undefined;
     const ownerUser = owner ? userMap.get(owner.user_id) : undefined;
-    const {
-      owner_user_id: _ownerUserId,
-      pending_leadership_transfer: _pendingLeadershipTransfer,
-      ...publicProject
-    } = project;
+    const publicProject = { ...project };
+    delete publicProject.owner_user_id;
+    delete publicProject.pending_leadership_transfer;
 
     return decorateResearchProject({
       ...publicProject,
@@ -704,7 +703,7 @@ export class ProfileModel {
       offset?: number;
     } = {},
     userId?: string
-  ): Promise<any[]> {
+  ) {
     const settingsFilter: Record<string, unknown> = { visibility: 'public' };
     if (filters.recruiting !== undefined) {
       settingsFilter.is_recruiting = filters.recruiting;
@@ -748,7 +747,7 @@ export class ProfileModel {
       projectsQuery = projectsQuery.limit(Math.floor(filters.limit));
     }
 
-    const projects = normalizeDocuments<any>(await projectsQuery.toArray());
+    const projects = normalizeDocuments<ProjectDocument>(await projectsQuery.toArray());
     if (projects.length === 0) {
       return [];
     }
@@ -760,7 +759,7 @@ export class ProfileModel {
    * Get a single public project by ID
    * 获取单个公开项目详情
    */
-  static async getPublicProjectById(projectId: string, userId?: string): Promise<any | null> {
+  static async getPublicProjectById(projectId: string, userId?: string) {
     const setting = normalizeDocument<ProjectSettings>(
       await projectSettingsCollection().findOne({ project_id: projectId, visibility: 'public' })
     );
@@ -768,7 +767,7 @@ export class ProfileModel {
       return null;
     }
 
-    const project = normalizeDocument<any>(
+    const project = normalizeDocument<ProjectDocument>(
       await researchProjectsCollection().findOne({ id: projectId })
     );
     if (!project) {

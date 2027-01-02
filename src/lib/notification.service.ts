@@ -23,7 +23,7 @@ export interface UserNotification {
   type: NotificationType;
   title: string;
   content: string | null;
-  data: Record<string, any> | null;
+  data: Record<string, unknown> | null;
   is_read: boolean;
   action_url: string | null;
   created_at: string;

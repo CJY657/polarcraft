@@ -33,15 +33,7 @@ export default function BasicCoursePage() {
       role,
       registeredAt: user.created_at,
     };
-  }, [
-    user?.id,
-    user?.username,
-    user?.nickname,
-    user?.real_name,
-    user?.role,
-    user?.user_type,
-    user?.created_at,
-  ]);
+  }, [user]);
 
   const mediaBaseUrl = useMemo(
     () => (typeof window !== "undefined" ? window.location.origin : "https://polarcraft.fun"),

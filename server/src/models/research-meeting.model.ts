@@ -119,7 +119,7 @@ export interface UpsertMeetingRatingInput {
  * Tolerate legacy documents that predate later schema additions.
  * 读侧对缺字段的旧文档以 null/空数组容忍，保证读兼容。
  */
-function normalizeMeetingSharedFields<T extends Record<string, any>>(meeting: T) {
+function normalizeMeetingSharedFields<T extends Partial<ResearchMeetingDocument>>(meeting: T) {
   return {
     ...meeting,
     duration_minutes: meeting.duration_minutes ?? null,
@@ -177,7 +177,7 @@ export class ResearchMeetingModel {
     projectId: string,
     meetingId: string
   ): Promise<ResearchMeetingDocument | null> {
-    const meeting = normalizeDocument<Record<string, any>>(
+    const meeting = normalizeDocument<ResearchMeetingDocument>(
       await meetingsCollection().findOne({ id: meetingId, project_id: projectId })
     );
     if (!meeting) {
@@ -197,7 +197,7 @@ export class ResearchMeetingModel {
    * 会议列表（按开始时间倒序），投影排除大字段，保留记录文件元信息与 has_minutes 标志。
    */
   static async listProjectMeetings(projectId: string): Promise<ResearchMeetingListItem[]> {
-    const meetings = normalizeDocuments<Record<string, any>>(
+    const meetings = normalizeDocuments<ResearchMeetingListItem & { raw_notes?: string | null }>(
       await meetingsCollection()
         .find({ project_id: projectId })
         .sort({ scheduled_at: -1 })
@@ -206,7 +206,8 @@ export class ResearchMeetingModel {
     );
 
     return meetings.map((meeting) => {
-      const { raw_notes: _rawNotes, minutes, ...rest } = meeting;
+      const { minutes, ...rest } = meeting;
+      delete rest.raw_notes;
       const minutesMeta = minutes && typeof minutes === 'object'
         ? {
             generated_by_ai: Boolean(minutes.generated_by_ai),

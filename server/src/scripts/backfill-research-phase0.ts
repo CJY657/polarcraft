@@ -5,7 +5,7 @@ import { closeDatabase, connectDatabase } from '../database/connection.js';
 import { isProjectStatus } from '../models/research-project.util.js';
 import { generateId } from '../utils/crypto.util.js';
 
-type LegacyProject = Record<string, any> & {
+type LegacyProject = Record<string, unknown> & {
   id: string;
   status?: unknown;
   is_public?: boolean;
@@ -41,7 +41,7 @@ export function buildResearchProjectBackfillPlan(project: LegacyProject, setting
 
 export async function runResearchPhase0Backfill(db: Db) {
   const projectsCollection = db.collection<LegacyProject>('research_projects');
-  const settingsCollection = db.collection('research_project_settings');
+  const settingsCollection = db.collection<{ project_id: string; visibility?: string }>('research_project_settings');
   const cyclesCollection = db.collection('research_project_cycles');
   const resourceNames = [
     'research_project_charters',
@@ -54,14 +54,14 @@ export async function runResearchPhase0Backfill(db: Db) {
     projectsCollection.find({}).toArray(),
     settingsCollection.find({}).toArray(),
   ]);
-  const settingsMap = new Map(settingsRows.map((settings: any) => [settings.project_id, settings]));
+  const settingsMap = new Map(settingsRows.map((settings) => [settings.project_id, settings]));
   const report = { matched: 0, changed: 0, skipped: 0, invalid: 0 };
 
   for (const project of projects) {
     const plan = buildResearchProjectBackfillPlan(project, settingsMap.get(project.id));
     if (plan.invalidStatus) report.invalid += 1;
 
-    const settings = settingsMap.get(project.id) as any;
+    const settings = settingsMap.get(project.id);
     const settingsNeedsUpdate = !settings || settings.visibility !== plan.visibility;
     report.matched += 1;
     if (settingsNeedsUpdate) {
@@ -124,7 +124,7 @@ export async function runResearchPhase0Backfill(db: Db) {
   }
 
   const cycles = await cyclesCollection.find({ cycle_number: 1 }).toArray();
-  const cycleIdByProject = new Map(cycles.map((cycle: any) => [cycle.project_id, cycle.id]));
+  const cycleIdByProject = new Map(cycles.map((cycle) => [cycle.project_id, cycle.id]));
 
   for (const resourceName of resourceNames) {
     const collection = db.collection(resourceName);

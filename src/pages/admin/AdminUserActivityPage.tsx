@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Activity,
@@ -82,11 +84,7 @@ export default function AdminUserActivityPage() {
     resolveInitialRange(searchParams, today),
   );
   const [draftRange, setDraftRange] = useState<ActivityDateRange>(range);
-  const [detail, setDetail] = useState<AdminUserActivityResponse | null>(null);
-  const [profile, setProfile] = useState<AdminUserDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [retryKey, setRetryKey] = useState(0);
+  const [profile, setProfile] = useKeyedState<AdminUserDetail | null>([userId], null);
 
   const validationError = useMemo(
     () => rangeError(draftRange, today),
@@ -95,38 +93,13 @@ export default function AdminUserActivityPage() {
   const draftUnchanged =
     draftRange.start === range.start && draftRange.end === range.end;
 
-  useEffect(() => {
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-    setDetail(null);
-
-    void adminUserApi
-      .getActivityDetail(userId, range)
-      .then((data) => {
-        if (!cancelled) setDetail(data);
-      })
-      .catch((loadError) => {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error
-              ? loadError.message
-              : '用户活动详情暂时无法加载',
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, range.start, range.end, retryKey]);
+  const fetchData = useCallback(() => adminUserApi.getActivityDetail(userId, range), [userId, range]);
+  const { data: detail, error, isLoading, reload } = useAsyncResource(
+    fetchData, '用户活动详情暂时无法加载',
+  );
 
   useEffect(() => {
     let cancelled = false;
-    setProfile(null);
 
     if (!userId || typeof adminUserApi.getDetail !== 'function') {
       return undefined;
@@ -144,7 +117,7 @@ export default function AdminUserActivityPage() {
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, setProfile]);
 
   const selectPreset = (days: number) => {
     const nextRange = lastDaysRange(days);
@@ -203,7 +176,7 @@ export default function AdminUserActivityPage() {
               action={
                 <button
                   type="button"
-                  onClick={() => setRetryKey((current) => current + 1)}
+                  onClick={() => void reload()}
                   className={PRIMARY_BUTTON}
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -241,7 +214,7 @@ export default function AdminUserActivityPage() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setRetryKey((current) => current + 1)}
+                    onClick={() => void reload()}
                     aria-label="刷新数据"
                     className={SECONDARY_BUTTON}
                   >

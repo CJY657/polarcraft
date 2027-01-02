@@ -185,7 +185,7 @@ export async function validateUploadedImageContent(
 
 // Error handling wrapper
 // 错误处理包装器
-export const handleUploadError = (err: any, req: Request, res: any, next: any) => {
+export const handleUploadError = (err: Error, req: Request, res: Response, next: NextFunction) => {
   const durationMs =
     typeof res?.locals?.uploadStartedAt === 'number'
       ? Date.now() - res.locals.uploadStartedAt
@@ -233,5 +233,5 @@ export const handleUploadError = (err: any, req: Request, res: any, next: any) =
     });
   }
 
-  next();
+  return next();
 };

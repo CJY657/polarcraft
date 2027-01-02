@@ -6,6 +6,8 @@
  * 自己的 AI 表现分与互评聚合，并通过表现榜了解组内头部排名与自己的位次。
  */
 
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, ChevronDown, Download, Loader2, Star, Trash2, Trophy } from 'lucide-react';
 
@@ -16,8 +18,6 @@ import { formatDateTime } from '@/lib/datetime.util';
 import { formatUserIdentity, getUserIdentityInitial } from '@/lib/identity';
 import {
   researchApi,
-  type MeetingRatingsView,
-  type ProjectLeaderboard,
   type ProjectLeaderboardEntry,
   type ProjectMeeting,
   type ProjectMeetingStatus,
@@ -102,20 +102,34 @@ export function ProjectMeetingsSection({
   canManage,
   onCountChange,
 }: ProjectMeetingsSectionProps) {
-  const [meetings, setMeetings] = useState<ProjectMeeting[]>([]);
-  const [leaderboard, setLeaderboard] = useState<ProjectLeaderboard | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const fetchMeetings = useCallback(
+    () => Promise.all([
+      researchApi.getProjectMeetings(projectId),
+      researchApi.getProjectLeaderboard(projectId).catch(() => null),
+    ]),
+    [projectId],
+  );
+  const { data: meetingData, error: loadError, isLoading, reload: load } =
+    useAsyncResource(fetchMeetings, '加载会议列表失败');
+  const [meetings, leaderboard] = meetingData ?? [[], null];
   const [actionError, setActionError] = useState<string | null>(null);
   const [isFullBoardOpen, setIsFullBoardOpen] = useState(false);
 
   // 展开的会议详情（单会议端点返回纪要全文与原始记录）
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<ProjectMeeting | null>(null);
-  const [ratings, setRatings] = useState<MeetingRatingsView | null>(null);
-  const [isDetailLoading, setIsDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [detailVersion, setDetailVersion] = useState(0);
+  const expandedMeeting = meetings.find((item) => item.id === expandedId);
+  const fetchDetail = useMemo(() => {
+    if (!expandedMeeting) return null;
+    return () => Promise.all([
+      researchApi.getProjectMeeting(projectId, expandedMeeting.id),
+      expandedMeeting.status === 'completed'
+        ? researchApi.getMeetingRatings(projectId, expandedMeeting.id).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+  }, [projectId, expandedMeeting]);
+  const { data: meetingDetail, isLoading: isDetailLoading, error: detailError, reload: reloadDetail } =
+    useAsyncResource(fetchDetail, '获取会议详情失败');
+  const [detail, ratings] = meetingDetail ?? [null, null];
 
   // 弹窗状态
   const [isScheduleDialogOpen, setIsScheduleDialogOpen] = useState(false);
@@ -143,81 +157,12 @@ export function ProjectMeetingsSection({
     [membersById]
   );
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
-
-    try {
-      const [meetingList, board] = await Promise.all([
-        researchApi.getProjectMeetings(projectId),
-        // 表现榜失败不阻塞会议列表，降级为「暂无表现数据」
-        researchApi.getProjectLeaderboard(projectId).catch(() => null),
-      ]);
-      setMeetings(meetingList);
-      setLeaderboard(board);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '加载会议列表失败');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [projectId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   useEffect(() => {
     onCountChange?.(meetings.length);
   }, [meetings.length, onCountChange]);
 
-  // 会议列表变化（含各类变更后的重取）时同步刷新展开的详情
-  useEffect(() => {
-    if (!expandedId) {
-      setDetail(null);
-      setRatings(null);
-      setDetailError(null);
-      return;
-    }
-
-    const meeting = meetings.find((item) => item.id === expandedId);
-    if (!meeting) {
-      setDetail(null);
-      setRatings(null);
-      return;
-    }
-
-    let cancelled = false;
-    setIsDetailLoading(true);
-    setDetailError(null);
-
-    void (async () => {
-      try {
-        const [detailData, ratingsData] = await Promise.all([
-          researchApi.getProjectMeeting(projectId, meeting.id),
-          meeting.status === 'completed'
-            ? researchApi.getMeetingRatings(projectId, meeting.id).catch(() => null)
-            : Promise.resolve(null),
-        ]);
-        if (cancelled) return;
-        setDetail(detailData);
-        setRatings(ratingsData);
-      } catch (err) {
-        if (cancelled) return;
-        setDetailError(err instanceof Error ? err.message : '获取会议详情失败');
-      } finally {
-        if (!cancelled) {
-          setIsDetailLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [expandedId, meetings, projectId, detailVersion]);
-
-  // 时间相关派生值每次渲染直接计算（组内会议量级很小，无需缓存）
-  const nowMs = Date.now();
+  // 以本次列表加载的时间为准，避免渲染时读取时钟。
+  const [nowMs] = useKeyedState([meetingData], Date.now);
   let upcomingMeeting: ProjectMeeting | null = null;
   let upcomingTime = Infinity;
   let latestPastTime = -Infinity;
@@ -286,9 +231,7 @@ export function ProjectMeetingsSection({
       if (expandedId === meetingId) {
         setExpandedId(null);
       }
-      setDetail(null);
-      setRatings(null);
-      setDetailError(null);
+
     }
     if (editingMeeting?.id === meetingId) {
       setEditingMeeting(null);
@@ -412,7 +355,7 @@ export function ProjectMeetingsSection({
             <p className="text-base text-[var(--research-muted)]">{detailError}</p>
             <button
               type="button"
-              onClick={() => setDetailVersion((version) => version + 1)}
+              onClick={() => void reloadDetail()}
               className="research-button inline-flex shrink-0 items-center justify-center self-start rounded-lg px-4 py-2 text-base font-medium sm:self-auto"
             >
               重试

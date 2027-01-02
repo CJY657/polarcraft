@@ -6,7 +6,7 @@
  * 用于创建和编辑单元
  */
 
-import { useState, useEffect } from "react";
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useUnitAdminStore } from "@/stores/unitAdminStore";
 import { Unit, CreateUnitInput, UpdateUnitInput } from "@/lib/unit.service";
 import { FileUpload } from "@/components/ui/FileUpload";
@@ -24,36 +24,27 @@ const DEFAULT_COLOR = "#3B82F6";
 export function UnitFormDialog({ isOpen, onClose, mode, unit }: UnitFormDialogProps) {
   const { createUnit, updateUnit, isLoading, error } = useUnitAdminStore();
 
-  const [formData, setFormData] = useState({
-    title_zh: "",
-    title_en: "",
-    description_zh: "",
-    description_en: "",
-    coverImage: "",
-    color: DEFAULT_COLOR,
-  });
-
-  useEffect(() => {
+  const [formData, setFormData] = useKeyedState([mode, unit, isOpen], () => {
     if (mode === "edit" && unit) {
-      setFormData({
+      return {
         title_zh: unit.title["zh-CN"] || "",
         title_en: unit.title["en-US"] || "",
         description_zh: unit.description?.["zh-CN"] || "",
         description_en: unit.description?.["en-US"] || "",
         coverImage: unit.coverImage || "",
         color: unit.color,
-      });
+      };
     } else {
-      setFormData({
+      return {
         title_zh: "",
         title_en: "",
         description_zh: "",
         description_en: "",
         coverImage: "",
         color: DEFAULT_COLOR,
-      });
+      };
     }
-  }, [mode, unit, isOpen]);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

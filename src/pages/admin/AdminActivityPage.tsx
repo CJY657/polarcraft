@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { buildActivityReportCsv } from './activityReportCsv';
+import { useCallback, useState } from 'react';
 import { AlertTriangle, BarChart3, BookOpenCheck, Download, RefreshCw } from 'lucide-react';
 
 import { PersistentHeader } from '@/components/shared/PersistentHeader';
@@ -33,7 +35,6 @@ import {
   type AdminActivityResponse,
   type AdminActivityUserType,
 } from '@/lib/admin-user.service';
-import type { UserType } from '@/lib/auth.service';
 import AdminLearnerActivityDrawer from '@/pages/admin/AdminLearnerActivityDrawer';
 import { cn } from '@/utils/classNames';
 import { formatShortDateTime, lastDaysRange, toDateInput } from '@/lib/datetime.util';
@@ -65,53 +66,6 @@ const SECONDARY_BUTTON =
 
 type DateRange = { start: string; end: string };
 
-function formatUserTypeLabel(userType: UserType | null): string {
-  if (userType === 'student') return '学生';
-  if (userType === 'teacher') return '教师';
-  return '未分类';
-}
-
-function escapeCsvCell(value: string | number | null | undefined, guardFormula = false): string {
-  const raw = value === null || value === undefined ? '' : String(value);
-  const safe = guardFormula && /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
-
-export function buildActivityReportCsv(result: AdminActivityResponse): string {
-  const headers = [
-    '排名',
-    '姓名',
-    '账号',
-    '身份',
-    '有效活动',
-    '页面访问',
-    '学习行为',
-    '最近活动',
-    '统计开始日期',
-    '统计结束日期',
-    '活跃天数',
-  ];
-
-  const rows = result.top_users.map((user, index) => [
-    escapeCsvCell(index + 1),
-    escapeCsvCell(user.display_name, true),
-    escapeCsvCell(user.username, true),
-    escapeCsvCell(formatUserTypeLabel(user.user_type)),
-    escapeCsvCell(user.events),
-    escapeCsvCell(user.pageviews),
-    escapeCsvCell(user.learning_actions),
-    escapeCsvCell(user.last_activity ? formatShortDateTime(user.last_activity) : '暂无记录'),
-    escapeCsvCell(result.range.start),
-    escapeCsvCell(result.range.end),
-    escapeCsvCell(user.active_days),
-  ]);
-
-  return `\uFEFF${[headers.join(','), ...rows.map((row) => row.join(','))].join('\r\n')}`;
-}
-
 function downloadActivityCsv(result: AdminActivityResponse) {
   const csvContent = buildActivityReportCsv(result);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -130,10 +84,6 @@ export default function AdminActivityPage() {
   const [customRange, setCustomRange] = useState(range);
   const [userType, setUserType] = useState<AdminActivityUserType>('student');
   const [limit, setLimit] = useState<AdminActivityLimit>(10);
-  const [retryKey, setRetryKey] = useState(0);
-  const [result, setResult] = useState<AdminActivityResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [selection, setSelection] = useState<{ userId: string; range: DateRange } | null>(null);
   const customRangeInvalid =
     !customRange.start || !customRange.end || customRange.start > customRange.end;
@@ -145,10 +95,7 @@ export default function AdminActivityPage() {
       return preset.start === range.start && preset.end === range.end;
     })?.value ?? null;
 
-  const selectedUser = useMemo<{
-    name: string;
-    userType: UserType | null | undefined;
-  }>(() => {
+  function getSelectedUser() {
     const userId = selection?.userId;
     const listed =
       result?.top_users.find((user) => user.user_id === userId) ??
@@ -159,7 +106,7 @@ export default function AdminActivityPage() {
       if (user) return { name: user.username, userType: undefined };
     }
     return { name: noun, userType: undefined };
-  }, [noun, selection, result]);
+  }
 
   const selectUserType = (nextUserType: AdminActivityUserType) => {
     if (nextUserType === userType) return;
@@ -178,33 +125,11 @@ export default function AdminActivityPage() {
     setRange({ ...customRange });
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-
-    void adminUserApi
-      .getActivity({ start: range.start, end: range.end, userType, limit })
-      .then((data) => {
-        if (!cancelled) {
-          setResult(data);
-        }
-      })
-      .catch((loadError) => {
-        if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : '用户活动暂时无法加载');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [range.start, range.end, userType, limit, retryKey]);
+  const fetchData = useCallback(() => adminUserApi.getActivity({ start: range.start, end: range.end, userType, limit }), [range, userType, limit]);
+  const { data: result, error, isLoading, reload } = useAsyncResource(
+    fetchData, '用户活动暂时无法加载',
+  );
+  const selectedUser = getSelectedUser();
 
   const isEmpty =
     result?.status === 'ok' && (!result.summary || result.summary.meaningful_events === 0);
@@ -295,7 +220,7 @@ export default function AdminActivityPage() {
               action={
                 <button
                   type="button"
-                  onClick={() => setRetryKey((current) => current + 1)}
+                  onClick={() => void reload()}
                   className={PRIMARY_BUTTON}
                 >
                   <RefreshCw
@@ -323,7 +248,7 @@ export default function AdminActivityPage() {
               result={result}
               limit={limit}
               onLimitChange={setLimit}
-              onRefresh={() => setRetryKey((current) => current + 1)}
+              onRefresh={() => void reload()}
               onUserSelect={(userId) => setSelection({ userId, range })}
               onLapsedUserSelect={(userId) =>
                 setSelection({ userId, range: result.previous_summary?.range ?? range })

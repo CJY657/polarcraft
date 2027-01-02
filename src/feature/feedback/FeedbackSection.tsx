@@ -1,3 +1,4 @@
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { FlaskConical, ImagePlus, Lightbulb, Send, X } from "lucide-react";
@@ -6,7 +7,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   feedbackApi,
   type FeedbackCategory,
-  type PublicFeedbackItem,
 } from "@/lib/feedback.service";
 import { formatUserIdentity } from "@/lib/identity";
 
@@ -100,8 +100,8 @@ export function FeedbackSection() {
     content: "",
     courseId: getSearchValue(searchParams, "courseId"),
     courseTitle: getSearchValue(searchParams, "courseTitle"),
-    contactName: "",
-    contactEmail: "",
+    contactName: formatUserIdentity(user, ""),
+    contactEmail: user?.email || "",
     isPublic: true,
   }));
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -109,37 +109,19 @@ export function FeedbackSection() {
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [image, setImage] = useState<{ file: File; previewUrl: string } | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
-  const [wallItems, setWallItems] = useState<PublicFeedbackItem[] | null>(null);
-  const [wallError, setWallError] = useState<string | null>(null);
-
-  const loadWall = useCallback(async () => {
-    try {
-      const result = await feedbackApi.listPublic();
-      setWallItems(result.items);
-      setWallError(null);
-    } catch (error) {
-      setWallError(error instanceof Error ? error.message : "获取公开反馈失败");
-    }
-  }, []);
-
-  // 公开墙仅对登录用户可见；未登录时不请求，也不渲染。
-  useEffect(() => {
-    if (!user) {
-      setWallItems(null);
-      setWallError(null);
-      return;
-    }
-
-    void loadWall();
-  }, [user, loadWall]);
-
-  useEffect(() => {
+  const fetchWall = useCallback(async () => (await feedbackApi.listPublic()).items, []);
+  const { data: wallItems, error: wallError, reload: loadWall } = useAsyncResource(
+    user ? fetchWall : null, "获取公开反馈失败",
+  );
+  const [contactUser, setContactUser] = useState(user);
+  if (contactUser !== user) {
+    setContactUser(user);
     setForm((current) => ({
       ...current,
       contactName: current.contactName || formatUserIdentity(user, ""),
       contactEmail: current.contactEmail || user?.email || "",
     }));
-  }, [user]);
+  }
 
   useEffect(() => {
     if (!sectionRef.current) {

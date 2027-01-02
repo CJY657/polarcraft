@@ -3,7 +3,8 @@
  * 同时导出全页与抽屉共用的 UserActivityDetail 与 UserTypeBadge。
  */
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -65,37 +66,11 @@ export default function AdminLearnerActivityDrawer({
   isDark?: boolean;
   onClose: () => void;
 }) {
-  const [retryKey, setRetryKey] = useState(0);
-  const [detail, setDetail] = useState<AdminUserActivityResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-    setDetail(null);
-
-    void adminUserApi
-      .getActivityDetail(userId, range)
-      .then((data) => {
-        if (!cancelled) setDetail(data);
-      })
-      .catch((loadError) => {
-        if (!cancelled) {
-          setError(
-            loadError instanceof Error ? loadError.message : '用户活动详情暂时无法加载',
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, range.start, range.end, retryKey]);
+  const fetchData = useCallback(() => adminUserApi.getActivityDetail(userId, range), [userId, range]);
+  const { data: detail, error, isLoading, reload } = useAsyncResource(
+    fetchData, '用户活动详情暂时无法加载',
+  );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -193,7 +168,7 @@ export default function AdminLearnerActivityDrawer({
               action={
                 <button
                   type="button"
-                  onClick={() => setRetryKey((current) => current + 1)}
+                  onClick={() => void reload()}
                   className="inline-flex h-11 items-center gap-2 rounded-xl bg-clay-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-clay-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-teal"
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />

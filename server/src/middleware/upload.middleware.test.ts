@@ -41,7 +41,7 @@ function sendMultipart(
     Buffer.from(`\r\n--${boundary}--\r\n`),
   ]);
 
-  return new Promise<{ status: number; body: Record<string, any> }>((resolve, reject) => {
+  return new Promise<{ status: number; body: { path: string; filename: string; originalName: string; size: number; error: { code: string } } }>((resolve, reject) => {
     const request = http.request(
       `${baseUrl}${route}`,
       {

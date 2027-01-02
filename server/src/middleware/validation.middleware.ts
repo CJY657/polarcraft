@@ -23,7 +23,7 @@ export function handleValidationErrors(
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     const formattedErrors = errors.array().map((error) => ({
-      field: error.type === 'field' ? (error as any).path : 'unknown',
+      field: error.type === 'field' ? error.path : 'unknown',
       message: error.msg,
     }));
     const cleanupRejectedUpload = res.locals.cleanupRejectedUpload;

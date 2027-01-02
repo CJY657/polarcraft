@@ -5,7 +5,8 @@
  * nickname or user id ever reaches this page (see server/public-stats.service).
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -43,10 +44,6 @@ function spanDays(start: string, end: string): number {
 
 export function PulsePage() {
   const [range, setRange] = useState(() => lastDaysRange(7));
-  const [retryKey, setRetryKey] = useState(0);
-  const [result, setResult] = useState<PublicActivityResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
 
   const today = toDateInput(new Date());
   const rangeError =
@@ -56,32 +53,10 @@ export function PulsePage() {
         ? `时间跨度不能超过 ${MAX_RANGE_DAYS} 天`
         : null;
 
-  useEffect(() => {
-    if (rangeError) {
-      return;
-    }
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-
-    void publicStatsApi
-      .getActivity(range)
-      .then((data) => {
-        if (!cancelled) setResult(data);
-      })
-      .catch((loadError) => {
-        if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "学习热度暂时无法加载");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [range, retryKey, rangeError]);
+  const fetchData = useCallback(() => publicStatsApi.getActivity(range), [range]);
+  const { data: result, error, isLoading, reload } = useAsyncResource(
+    rangeError ? null : fetchData, '学习热度暂时无法加载',
+  );
 
   const summary = result?.summary;
   const isEmpty =
@@ -153,7 +128,7 @@ export function PulsePage() {
             action={
               <button
                 type="button"
-                onClick={() => setRetryKey((current) => current + 1)}
+                onClick={() => void reload()}
                 className="clay-button-primary"
               >
                 <RefreshCw className="h-4 w-4" />

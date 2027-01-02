@@ -134,11 +134,19 @@ export function PersistentHeader({
     }, 130);
   }, [clearCloseTimer, setGroupOpen]);
 
-  useEffect(() => {
+  const route = location.pathname + location.search;
+  const [menuRoute, setMenuRoute] = useState(route);
+  if (menuRoute !== route) {
+    setMenuRoute(route);
     setMobileMenuOpen(false);
+    setOpenGroupId(null);
+  }
+
+  useEffect(() => {
     hoverOpenedAtRef.current = 0;
-    setGroupOpen(null);
-  }, [location.pathname, location.search, setGroupOpen]);
+    openGroupIdRef.current = null;
+    clearCloseTimer();
+  }, [route, clearCloseTimer]);
 
   useEffect(() => {
     return () => clearCloseTimer();
@@ -170,7 +178,7 @@ export function PersistentHeader({
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [mobileMenuOpen, openGroupId]);
+  }, [mobileMenuOpen, openGroupId, setGroupOpen]);
 
   const isTransparent = variant === "transparent";
 

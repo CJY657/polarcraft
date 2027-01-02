@@ -16,11 +16,16 @@ import { AuthError } from '../types/auth.types.js';
  * 错误处理中间件
  */
 export function errorHandler(
-  err: Error,
+  err: Error & { statusCode?: number },
   req: Request,
   res: Response,
   next: NextFunction
 ): void {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
   logger.error('Error occurred:', {
     message: err.message,
     stack: err.stack,
@@ -71,8 +76,8 @@ export function errorHandler(
 
   // Handle other errors
   // 处理其他错误
-  const statusCode = (err as any).statusCode || 500;
-  const message = (err as any).message || '服务器内部错误';
+  const statusCode = err.statusCode || 500;
+  const message = err.message || '服务器内部错误';
 
   sendError(
     res,
@@ -99,7 +104,7 @@ export function notFoundHandler(req: Request, res: Response): void {
  * 异步路由处理器包装器以捕获错误
  */
 export function asyncHandler(
-  fn: (req: Request, res: Response, next: NextFunction) => Promise<any>
+  fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
     Promise.resolve(fn(req, res, next)).catch(next);

@@ -3,8 +3,10 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import TopicReferenceText, { splitTopicReferences } from "./TopicReferenceText";
-import TopicReferenceTextarea, { hydrateEditor, readMentionQuery, serializeEditor } from "./TopicReferenceTextarea";
+import TopicReferenceText from "./TopicReferenceText";
+import { splitTopicReferences } from "./topicReferences";
+import TopicReferenceTextarea from "./TopicReferenceTextarea";
+import { hydrateEditor, readMentionQuery, serializeEditor } from "./topicReferenceEditor";
 import { researchApi } from "@/lib/research.service";
 
 vi.mock("@/lib/research.service", () => ({

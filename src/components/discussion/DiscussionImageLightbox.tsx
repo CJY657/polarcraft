@@ -42,7 +42,12 @@ function fitImageWithinBounds(image: Size, bounds: Size): Size {
   };
 }
 
-export function DiscussionImageLightbox({
+export function DiscussionImageLightbox(props: DiscussionImageLightboxProps) {
+  if (!props.image) return null;
+  return <DiscussionImageLightboxContent key={props.image?.url} {...props} />;
+}
+
+function DiscussionImageLightboxContent({
   image,
   onClose,
   labels,
@@ -94,19 +99,6 @@ export function DiscussionImageLightbox({
   }, []);
 
   useEffect(() => {
-    if (!image) {
-      clearDragState();
-      setZoomed(false);
-      setNaturalSize(null);
-      suppressNextClickRef.current = false;
-      return;
-    }
-
-    setZoomed(false);
-    setNaturalSize(null);
-    suppressNextClickRef.current = false;
-    clearDragState();
-
     const frame = window.requestAnimationFrame(measureViewport);
     window.addEventListener("resize", measureViewport);
 
@@ -114,7 +106,7 @@ export function DiscussionImageLightbox({
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", measureViewport);
     };
-  }, [clearDragState, image, measureViewport]);
+  }, [measureViewport]);
 
   const zoomedDimensions = useMemo(() => {
     if (!naturalSize) {

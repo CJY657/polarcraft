@@ -8,7 +8,7 @@
  *   （60Hz 与 144Hz 屏幕上的动画速度一致）
  * - 暂停：paused 时停止时间累计但仍按需重绘一次（参数变化能立即反映）
  */
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useEffect, useRef } from "react";
 
 export interface DemoCanvasFrame {
   ctx: CanvasRenderingContext2D;
@@ -44,13 +44,16 @@ export function useDemoCanvas({
 }: UseDemoCanvasOptions) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
-  drawRef.current = draw;
   const pausedRef = useRef(paused);
-  pausedRef.current = paused;
   const timeScaleRef = useRef(timeScale);
-  timeScaleRef.current = timeScale;
   const timeRef = useRef(0);
   const redrawRef = useRef(() => {});
+
+  useLayoutEffect(() => {
+    drawRef.current = draw;
+    pausedRef.current = paused;
+    timeScaleRef.current = timeScale;
+  }, [draw, paused, timeScale]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

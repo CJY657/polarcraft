@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { leadershipTransferRateLimiter } from './rate-limit.middleware.js';
 
@@ -6,15 +7,15 @@ const limiter = leadershipTransferRateLimiter as typeof leadershipTransferRateLi
 };
 
 function createResponse() {
-  const response: any = {
+  const response = {
     headersSent: false,
     statusCode: 200,
     setHeader: vi.fn(),
-    status: vi.fn((statusCode: number) => {
-      response.statusCode = statusCode;
-      return response;
+    status: vi.fn(function (this: Response, statusCode: number) {
+      this.statusCode = statusCode;
+      return this;
     }),
-    json: vi.fn(() => response),
+    json: vi.fn().mockReturnThis(),
   };
   return response;
 }
@@ -23,8 +24,8 @@ async function invoke(userId: string) {
   const response = createResponse();
   const next = vi.fn();
   await leadershipTransferRateLimiter(
-    { user: { sub: userId } } as any,
-    response,
+    { user: { sub: userId } } as Request,
+    response as unknown as Response,
     next
   );
   return { response, next };

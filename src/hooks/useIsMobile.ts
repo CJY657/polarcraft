@@ -58,8 +58,6 @@ export function useIsMobile(): MobileState {
   }, [])
 
   useEffect(() => {
-    // Initial update
-    updateState()
 
     // Listen for resize events
     window.addEventListener('resize', updateState)

@@ -1,10 +1,10 @@
+import { routeBoundaryKey, shouldHideGlobalFooter, shouldResetScrollOnNavigation } from "./routeLayout";
 import { Suspense, lazy, useEffect } from "react"; // React 组件懒加载和 Suspense
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
-  matchPath,
   useParams,
   useNavigate,
   useLocation,
@@ -12,14 +12,13 @@ import {
 } from "react-router-dom"; // React Router 组件
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"; // 错误边界组件
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import { AuthProvider } from "@/contexts/AuthContext"; // 认证上下文
+import { AuthProvider } from "@/contexts/AuthProvider"; // 认证上下文
 import { useAuth } from "@/contexts/AuthContext";
-import { SystemProvider } from "@/contexts/SystemContext"; // 系统上下文
+import { SystemProvider } from "@/contexts/SystemProvider"; // 系统上下文
 import { AuthDialog } from "@/components/ui/AuthDialog"; // 认证对话框组件
 import { ProfileCompletionModal } from "@/components/auth/ProfileCompletionModal";
 import { useAuthDialogStore } from "@/stores/authDialogStore"; // 认证对话框状态
 import { capturePostHogPageview, syncPostHogUser } from "@/lib/posthog";
-import { OPTICS_BOOK_CHAPTERS } from "@/feature/demos/opticsBook";
 // Shared Components - 共享组件
 import { Footer } from "@/components/shared/Footer"; // 页脚组件
 import CourseViewerPage from "@/pages/CourseViewerPage";
@@ -196,45 +195,9 @@ function AnalyticsBridge() {
 
   useEffect(() => {
     syncPostHogUser(user);
-  }, [
-    user?.id,
-    user?.username,
-    user?.email,
-    user?.role,
-    user?.email_verified,
-    user?.created_at,
-    user?.last_login_at,
-  ]);
+  }, [user]);
 
   return null;
-}
-
-export function shouldHideGlobalFooter(pathname: string, search = "") {
-  const demoId = matchPath("/demos/:demoId", pathname)?.params.demoId
-    ?? (pathname === "/demos" ? new URLSearchParams(search).get("demo") : null);
-  return Boolean(
-    OPTICS_BOOK_CHAPTERS.has(demoId ?? "") ||
-      pathname === "/basic-course" ||
-      pathname === "/chronicles" ||
-      pathname === "/experiments" ||
-      matchPath("/experiments/:experimentId", pathname) ||
-      pathname === "/applications" ||
-      matchPath("/applications/:applicationId", pathname) ||
-      matchPath("/courses/:courseId", pathname)
-  );
-}
-
-export function shouldResetScrollOnNavigation(navigationType: string, hash: string) {
-  return navigationType !== "POP" && hash === "";
-}
-
-// Keep the directory mounted while selecting an item in the same workspace.
-// Leaving the workspace still clears it, including after editing courses in admin.
-export function routeBoundaryKey(pathname: string, search: string) {
-  for (const root of ["/experiments", "/applications"]) {
-    if (matchPath(`${root}/:id?`, pathname)) return root + search;
-  }
-  return pathname + search;
 }
 
 function AppRouterContent() {

@@ -16,14 +16,14 @@ export function resolveApiEndpoint(endpoint: string): string {
   return `${API_BASE_URL}${normalizedEndpoint}`;
 }
 
-interface ApiResponse<T = any> {
+interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   message?: string;
   error?: {
     code: string;
     message: string;
-    details?: any;
+    details?: unknown;
   };
 }
 
@@ -51,12 +51,12 @@ export function ensureApiSuccess(response: ApiResponse<unknown>, fallbackMessage
 
 export class ApiRequestError extends Error {
   code?: string;
-  details?: any;
+  details?: unknown;
   status?: number;
 
   constructor(
     message: string,
-    options: { code?: string; details?: any; status?: number } = {}
+    options: { code?: string; details?: unknown; status?: number } = {}
   ) {
     super(message);
     this.name = 'ApiRequestError';
@@ -66,7 +66,7 @@ export class ApiRequestError extends Error {
   }
 }
 
-async function parseApiResponse<T = any>(response: Response): Promise<ApiResponse<T>> {
+async function parseApiResponse<T = unknown>(response: Response): Promise<ApiResponse<T>> {
   const text = await response.text();
 
   if (!text) {
@@ -173,7 +173,7 @@ async function refreshAccessToken(): Promise<void> {
  * API request wrapper with automatic token refresh
  * API 请求包装器（带自动 token 刷新）
  */
-async function request<T = any>(
+async function request<T = unknown>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
@@ -266,27 +266,27 @@ async function request<T = any>(
  * API 客户端方法
  */
 export const api = {
-  get: <T = any>(endpoint: string) => request<T>(endpoint, { method: 'GET' }),
+  get: <T = unknown>(endpoint: string) => request<T>(endpoint, { method: 'GET' }),
 
-  post: <T = any>(endpoint: string, body?: any) =>
+  post: <T = unknown>(endpoint: string, body?: unknown) =>
     request<T>(endpoint, {
       method: 'POST',
       body: JSON.stringify(body),
     }),
 
-  put: <T = any>(endpoint: string, body?: any) =>
+  put: <T = unknown>(endpoint: string, body?: unknown) =>
     request<T>(endpoint, {
       method: 'PUT',
       body: JSON.stringify(body),
     }),
 
-  patch: <T = any>(endpoint: string, body?: any) =>
+  patch: <T = unknown>(endpoint: string, body?: unknown) =>
     request<T>(endpoint, {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
 
-  delete: <T = any>(endpoint: string, body?: any) =>
+  delete: <T = unknown>(endpoint: string, body?: unknown) =>
     request<T>(endpoint, {
       method: 'DELETE',
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -296,7 +296,7 @@ export const api = {
    * Upload a file using FormData
    * 使用 FormData 上传文件
    */
-  upload: async <T = any>(
+  upload: async <T = unknown>(
     endpoint: string,
     file: File,
     additionalData?: Record<string, string>

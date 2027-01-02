@@ -52,7 +52,6 @@ const getNotificationIconColor = (type: NotificationType, theme: string) => {
   return colors[type] || (theme === 'dark' ? 'text-gray-400' : 'text-gray-500');
 };
 
-
 export function InboxDropdown({ className }: InboxDropdownProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -108,12 +107,12 @@ export function InboxDropdown({ className }: InboxDropdownProps) {
   }, []);
 
   // Handle notification click
-  const handleNotificationClick = async (notification: UserNotification) => {
+  const handleNotificationClick = async (notification: UserNotification, eventTime: number) => {
     if (!notification.is_read) {
       await markAsRead(notification.id);
     }
     if (notification.action_url) {
-      navigate(notification.action_url, { state: { notificationJumpAt: Date.now() } });
+      navigate(notification.action_url, { state: { notificationJumpAt: eventTime } });
     }
     setIsOpen(false);
   };
@@ -198,7 +197,7 @@ export function InboxDropdown({ className }: InboxDropdownProps) {
                 return (
                   <button
                     key={notification.id}
-                    onClick={() => handleNotificationClick(notification)}
+                    onClick={(event) => handleNotificationClick(notification, event.timeStamp)}
                     className={cn(
                       'w-full px-4 py-3 text-left hover:bg-[var(--bg-tertiary)] transition-colors',
                       'border-b border-[var(--border-color)] last:border-b-0',

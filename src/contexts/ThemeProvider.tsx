@@ -1,13 +1,6 @@
-import { createContext, useContext, useEffect, ReactNode } from "react";
+import { ThemeContext, type ThemeContextType } from './ThemeContext';
+import { useEffect, ReactNode } from "react";
 
-// 全站固定浅色。保留联合类型，让各页面现有的 theme === "dark" 判断继续通过类型检查。
-type Theme = "dark" | "light";
-
-interface ThemeContextType {
-  theme: Theme;
-}
-
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const LIGHT_THEME: ThemeContextType = { theme: "light" };
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -31,12 +24,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return <ThemeContext.Provider value={LIGHT_THEME}>{children}</ThemeContext.Provider>;
-}
-
-export function useTheme() {
-  const context = useContext(ThemeContext);
-  if (context === undefined) {
-    throw new Error("useTheme must be used within a ThemeProvider");
-  }
-  return context;
 }

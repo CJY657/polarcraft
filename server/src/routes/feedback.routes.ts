@@ -33,8 +33,8 @@ const feedbackImageUpload = createUploadMiddleware('image', {
 async function unlinkRejectedFeedbackImage(filePath: string): Promise<void> {
   try {
     await fs.unlink(filePath);
-  } catch (error: any) {
-    if (error?.code !== 'ENOENT') {
+  } catch (error) {
+    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
       throw error;
     }
   }

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, Eye, EyeOff, FlaskConical, Lightbulb, Loader2, Mail, RefreshCw, Trash2, User } from "lucide-react";
 
@@ -36,42 +37,15 @@ export default function AdminFeedbackPage() {
   const navigate = useNavigate();
   const { theme } = useTheme();
   const [filter, setFilter] = useState<FilterValue>("all");
-  const [items, setItems] = useState<FeedbackAdminItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const fetchFeedback = useCallback(() => feedbackApi.list({ category: filter, limit: 100 }), [filter]);
+  const { data, isLoading: pending, error, setError, reload } = useAsyncResource(fetchFeedback, '获取反馈列表失败');
+  const items = useMemo(() => data?.items ?? [], [data]);
+  const total = data?.total ?? 0;
+  const isLoading = pending && !data;
+  const isRefreshing = pending && Boolean(data);
   const [feedbackToDelete, setFeedbackToDelete] = useState<FeedbackAdminItem | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [visibilityId, setVisibilityId] = useState<string | null>(null);
-
-  const loadFeedback = async (nextFilter: FilterValue, refresh = false) => {
-    if (refresh) {
-      setIsRefreshing(true);
-    } else {
-      setIsLoading(true);
-    }
-
-    setError(null);
-
-    try {
-      const result = await feedbackApi.list({
-        category: nextFilter,
-        limit: 100,
-      });
-      setItems(result.items);
-      setTotal(result.total);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "获取反馈列表失败");
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadFeedback(filter);
-  }, [filter]);
 
   const handleDeleteFeedback = async () => {
     if (!feedbackToDelete || deletingId !== null) {
@@ -85,7 +59,7 @@ export default function AdminFeedbackPage() {
     try {
       await feedbackApi.deleteFeedback(target.id);
       setFeedbackToDelete(null);
-      await loadFeedback(filter, true);
+      await reload();
     } catch (deleteError) {
       setFeedbackToDelete(null);
       setError(deleteError instanceof Error ? deleteError.message : "删除反馈失败");
@@ -108,7 +82,7 @@ export default function AdminFeedbackPage() {
 
     try {
       await feedbackApi.setVisibility(item.id, !item.is_public);
-      await loadFeedback(filter, true);
+      await reload();
     } catch (visibilityError) {
       setError(
         visibilityError instanceof Error ? visibilityError.message : "更新反馈可见性失败"
@@ -192,7 +166,7 @@ export default function AdminFeedbackPage() {
 
           <button
             type="button"
-            onClick={() => void loadFeedback(filter, true)}
+            onClick={() => void reload()}
             disabled={isLoading || isRefreshing}
             className={cn(
               "inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-opacity disabled:cursor-not-allowed disabled:opacity-60",

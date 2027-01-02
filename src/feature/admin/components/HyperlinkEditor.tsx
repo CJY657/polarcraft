@@ -6,6 +6,7 @@
  * 允许在 PDF 页面上编辑超链接，支持拖拽拉框创建
  */
 
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
@@ -110,12 +111,6 @@ export function HyperlinkEditor({
   const hasSinglePpt = pptMedia.length === 1;
 
   // PDF state
-  const [numPages, setNumPages] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageLoading, setPageLoading] = useState(true);
-  const [pageDimensions, setPageDimensions] = useState<{ width: number; height: number } | null>(
-    null
-  );
   const [scale, setScale] = useState(1);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -131,8 +126,7 @@ export function HyperlinkEditor({
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const [selectedPptId, setSelectedPptId] = useState('');
-  const [previewPdfUrl, setPreviewPdfUrl] = useState('');
-  const [isCheckingPreview, setIsCheckingPreview] = useState(false);
+
   const activePptMedia = pptMedia.find((item) => item.id === selectedPptId) ?? pptMedia[0] ?? null;
   const legacyHyperlinks = hyperlinkList.filter((hyperlink) => !hyperlink.sourceMediaId);
   const currentPptHyperlinks = activePptMedia
@@ -145,63 +139,26 @@ export function HyperlinkEditor({
       })
     : [];
 
+  const fallbackUrl = activePptMedia
+    ? activePptMedia.previewPdfUrl || getPptPdfFallbackUrl(activePptMedia.url)
+    : '';
+  const [available, setAvailable] = useKeyedState<boolean | null>([fallbackUrl], null);
   useEffect(() => {
-    if (!pptMedia.length) {
-      setSelectedPptId('');
-      return;
-    }
-
-    setSelectedPptId((currentId) => {
-      if (currentId && pptMedia.some((item) => item.id === currentId)) {
-        return currentId;
-      }
-
-      return pptMedia[0].id;
+    if (!fallbackUrl) return;
+    let cancelled = false;
+    void hasPdfSidecar(fallbackUrl).then((exists) => {
+      if (!cancelled) setAvailable(exists);
     });
-  }, [pptMedia]);
-
-  useEffect(() => {
-    let isCancelled = false;
-
-    const loadPreviewPdf = async () => {
-      if (!activePptMedia) {
-        setPreviewPdfUrl('');
-        return;
-      }
-
-      setPreviewPdfUrl('');
-
-      const fallbackUrl = activePptMedia.previewPdfUrl || getPptPdfFallbackUrl(activePptMedia.url);
-      if (!fallbackUrl) {
-        return;
-      }
-
-      setIsCheckingPreview(true);
-      try {
-        const exists = await hasPdfSidecar(fallbackUrl);
-        if (!isCancelled) {
-          setPreviewPdfUrl(exists ? fallbackUrl : '');
-        }
-      } finally {
-        if (!isCancelled) {
-          setIsCheckingPreview(false);
-        }
-      }
-    };
-
-    void loadPreviewPdf();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [activePptMedia]);
-
-  useEffect(() => {
-    setNumPages(0);
-    setCurrentPage(1);
-    setPageDimensions(null);
-    setPageLoading(Boolean(previewPdfUrl));
-  }, [previewPdfUrl]);
+    return () => { cancelled = true; };
+  }, [fallbackUrl, setAvailable]);
+  const isCheckingPreview = Boolean(fallbackUrl) && available === null;
+  const previewPdfUrl = available && fallbackUrl ? fallbackUrl : '';
+  const [numPages, setNumPages] = useKeyedState([previewPdfUrl], 0);
+  const [currentPage, setCurrentPage] = useKeyedState([previewPdfUrl], 1);
+  const [pageLoading, setPageLoading] = useKeyedState([previewPdfUrl], Boolean(previewPdfUrl));
+  const [pageDimensions, setPageDimensions] = useKeyedState<{ width: number; height: number } | null>(
+    [previewPdfUrl], null,
+  );
 
   // Calculate scale
   useEffect(() => {
@@ -227,17 +184,17 @@ export function HyperlinkEditor({
     const { width, height } = page.getViewport({ scale: 1 });
     setPageDimensions({ width, height });
     setPageLoading(false);
-  }, []);
+  }, [setPageDimensions, setPageLoading]);
 
   const onDocumentLoadSuccess = useCallback(({ numPages }: { numPages: number }) => {
     setNumPages(numPages);
     setCurrentPage(1);
-  }, []);
+  }, [setCurrentPage, setNumPages]);
 
   const handlePdfLoadError = useCallback((err: Error) => {
     console.error('Error loading PDF:', err);
     setPageLoading(false);
-  }, []);
+  }, [setPageLoading]);
 
   const getRelativePoint = useCallback((clientX: number, clientY: number) => {
     if (!pdfWrapperRef.current) {

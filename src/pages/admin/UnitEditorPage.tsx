@@ -1,3 +1,5 @@
+import { useKeyedState } from '@/hooks/useKeyedState';
+import type { Unit } from "@/lib/unit.service";
 /**
  * Unit Editor Page
  * 单元编辑页面
@@ -45,7 +47,10 @@ export default function UnitEditorPage() {
   const { theme } = useTheme();
   const { currentUnit, isLoading, error, fetchUnit, clearError } = useUnitAdminStore();
 
-  const [activeTab, setActiveTab] = useState<TabId>("settings");
+  const [activeTab, setActiveTab] = useKeyedState<TabId>([searchParams], () => {
+    const tab = searchParams.get("tab");
+    return tab === "courses" || tab === "experiments" ? "experiments" : "settings";
+  });
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -53,17 +58,6 @@ export default function UnitEditorPage() {
       fetchUnit(unitId);
     }
   }, [unitId, fetchUnit]);
-
-  useEffect(() => {
-    const requestedTab = searchParams.get("tab");
-    if (
-      requestedTab === "settings" ||
-      requestedTab === "experiments" ||
-      requestedTab === "courses"
-    ) {
-      setActiveTab(requestedTab === "courses" ? "experiments" : requestedTab);
-    }
-  }, [searchParams]);
 
   if (isLoading && !currentUnit) {
     return (
@@ -240,7 +234,7 @@ export default function UnitEditorPage() {
 }
 
 // Settings Tab Component
-function SettingsTab({ unit, theme }: { unit: any; theme: string }) {
+function SettingsTab({ unit, theme }: { unit: Unit; theme: string }) {
   if (!unit) return null;
 
   return (
@@ -367,7 +361,7 @@ function SettingsTab({ unit, theme }: { unit: any; theme: string }) {
 }
 
 // Experiments Tab Component
-function ExperimentsTab({ unit, theme }: { unit: any; theme: string }) {
+function ExperimentsTab({ unit, theme }: { unit: Unit; theme: string }) {
   const navigate = useNavigate();
   const {
     updateCourse,
@@ -400,7 +394,7 @@ function ExperimentsTab({ unit, theme }: { unit: any; theme: string }) {
     try {
       await deleteCourse(courseId);
       await fetchUnit(unit.id);
-    } catch (error) {
+    } catch {
       // Error handled in store
     } finally {
       setUpdatingCourses((prev) => {
@@ -412,7 +406,7 @@ function ExperimentsTab({ unit, theme }: { unit: any; theme: string }) {
   };
 
   const handleMoveCourse = async (courseId: string, direction: "up" | "down") => {
-    const currentIndex = currentCourses.findIndex((c: any) => c.id === courseId);
+    const currentIndex = currentCourses.findIndex((c) => c.id === courseId);
     if (currentIndex === -1) return;
 
     const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
@@ -433,7 +427,7 @@ function ExperimentsTab({ unit, theme }: { unit: any; theme: string }) {
         updateCourse(currentCourses[targetIndex].id, { sortOrder: currentIndex }),
       ]);
       fetchUnit(unit.id);
-    } catch (error) {
+    } catch {
       // Error handled in store
     } finally {
       setUpdatingCourses((prev) => {
@@ -470,7 +464,7 @@ function ExperimentsTab({ unit, theme }: { unit: any; theme: string }) {
       });
       setShowCreateForm(false);
       fetchUnit(unit.id);
-    } catch (error) {
+    } catch {
       // Error handled in store
     } finally {
       setUpdatingCourses((prev) => {
@@ -742,7 +736,7 @@ function ExperimentsTab({ unit, theme }: { unit: any; theme: string }) {
         </div>
       ) : (
         <div className="space-y-2">
-          {currentCourses.map((course: any, index: number) => {
+          {currentCourses.map((course, index) => {
             const thumbnailImage = course.thumbnailImage || course.coverImage;
 
             return (

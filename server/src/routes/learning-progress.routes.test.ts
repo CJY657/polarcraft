@@ -141,8 +141,9 @@ describe('LearningProgressController & routes', () => {
 
   it('rejects invalid experimentId or status via route validation middleware', async () => {
     const postLayer = learningProgressRoutes.stack.find(
-      (layer) => (layer as { route?: { path: string } }).route?.path === '/visits',
-    ) as { route: { stack: Array<{ handle: (req: any, res: any, next: any) => unknown }> } };
+      (layer) => layer.route?.path === '/visits',
+    )?.route;
+    if (!postLayer) throw new Error('Missing /visits route');
 
     const reqInvalidVisit: Record<string, unknown> = {
       user: { sub: 'learner-1', role: 'user' },
@@ -153,9 +154,9 @@ describe('LearningProgressController & routes', () => {
     };
     const resInvalidVisit = createResponse();
 
-    for (const item of postLayer.route.stack) {
+    for (const item of postLayer.stack) {
       let advanced = false;
-      await item.handle(reqInvalidVisit, resInvalidVisit, () => {
+      await item.handle(reqInvalidVisit as unknown as Request, resInvalidVisit as unknown as Response, () => {
         advanced = true;
       });
       if (!advanced) {
@@ -167,8 +168,9 @@ describe('LearningProgressController & routes', () => {
     expect(mocks.recordVisit).not.toHaveBeenCalled();
 
     const putLayer = learningProgressRoutes.stack.find(
-      (layer) => (layer as { route?: { path: string } }).route?.path === '/items/:experimentId',
-    ) as { route: { stack: Array<{ handle: (req: any, res: any, next: any) => unknown }> } };
+      (layer) => layer.route?.path === '/items/:experimentId',
+    )?.route;
+    if (!putLayer) throw new Error('Missing /items/:experimentId route');
 
     const reqInvalidStatus: Record<string, unknown> = {
       user: { sub: 'learner-1', role: 'user' },
@@ -179,9 +181,9 @@ describe('LearningProgressController & routes', () => {
     };
     const resInvalidStatus = createResponse();
 
-    for (const item of putLayer.route.stack) {
+    for (const item of putLayer.stack) {
       let advanced = false;
-      await item.handle(reqInvalidStatus, resInvalidStatus, () => {
+      await item.handle(reqInvalidStatus as unknown as Request, resInvalidStatus as unknown as Response, () => {
         advanced = true;
       });
       if (!advanced) {

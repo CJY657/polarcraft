@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -168,7 +168,9 @@ export default function SimulationViewportSection({
   const [webglError, setWebglError] = useState(false);
   const polyhedronRef = useRef(polyhedron);
   const onConfigChangeRef = useRef(onConfigChange);
-  onConfigChangeRef.current = onConfigChange;
+  useLayoutEffect(() => {
+    onConfigChangeRef.current = onConfigChange;
+  }, [onConfigChange]);
 
   // ── Initialize the three.js scene once ──
   useEffect(() => {
@@ -524,10 +526,10 @@ export default function SimulationViewportSection({
     };
     } catch (e) {
       console.error('WebGL init failed:', String(e));
-      setWebglError(true);
+      const frame = window.requestAnimationFrame(() => setWebglError(true));
+      return () => window.cancelAnimationFrame(frame);
       return undefined;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The initial mesh already uses polyhedronRef; only replace changed geometry.

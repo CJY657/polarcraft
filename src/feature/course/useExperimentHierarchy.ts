@@ -5,7 +5,8 @@
  * 按指定 knowledgeTag 过滤，并保持接口返回的排序。
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useMemo, useCallback } from "react";
 
 import type { KnowledgeTag } from "@/lib/course.service";
 import { unitApi } from "@/lib/unit.service";
@@ -47,70 +48,15 @@ export function useExperimentHierarchy({
   isZh,
   knowledgeTag = "foundation",
 }: UseExperimentHierarchyOptions): ExperimentHierarchyState {
-  const [units, setUnits] = useState<HierarchyUnit[]>([]);
-  const [isLoading, setIsLoading] = useState(enabled);
-  const [error, setError] = useState<string | null>(null);
-  const [loadedKnowledgeTag, setLoadedKnowledgeTag] = useState<KnowledgeTag | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    if (!enabled) {
-      setUnits([]);
-      setIsLoading(false);
-      setError(null);
-      setLoadedKnowledgeTag(null);
-      return;
-    }
-
-    let isCancelled = false;
-
-    setIsLoading(true);
-    setError(null);
-    setLoadedKnowledgeTag(null);
-
-    const loadHierarchy = async () => {
-      try {
-        const entries = await loadDirectory();
-
-        if (isCancelled) {
-          return;
-        }
-
-        setUnits(toHierarchyUnits(entries, knowledgeTag));
-        setLoadedKnowledgeTag(knowledgeTag);
-        setIsLoading(false);
-      } catch (err) {
-        if (isCancelled) {
-          return;
-        }
-
-        setUnits([]);
-        setLoadedKnowledgeTag(knowledgeTag);
-        setIsLoading(false);
-        setError(
-          err instanceof Error && err.message
-            ? err.message
-            : knowledgeTag === "optical_device"
-              ? isZh
-                ? "应用目录加载失败"
-                : "Failed to load the application curriculum"
-              : isZh
-                ? "实验目录加载失败"
-                : "Failed to load the curriculum",
-        );
-      }
-    };
-
-    void loadHierarchy();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [enabled, isZh, knowledgeTag, reloadKey]);
-
-  const retry = useCallback(() => {
-    setReloadKey((currentKey) => currentKey + 1);
-  }, []);
-
+  const fetchUnits = useCallback(async () => {
+    const entries = await loadDirectory();
+    return toHierarchyUnits(entries, knowledgeTag);
+  }, [knowledgeTag]);
+  const fallback = knowledgeTag === "optical_device"
+    ? isZh ? "应用目录加载失败" : "Failed to load the application curriculum"
+    : isZh ? "实验目录加载失败" : "Failed to load the curriculum";
+  const { data, isLoading, error, reload: retry } = useAsyncResource(enabled ? fetchUnits : null, fallback);
+  const units = useMemo(() => data ?? [], [data]);
+  const loadedKnowledgeTag = enabled && !isLoading ? knowledgeTag : null;
   return { units, isLoading, error, loadedKnowledgeTag, retry };
 }

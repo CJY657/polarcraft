@@ -6,6 +6,7 @@
  * 带标签页的界面，用于编辑课程详情、媒体和超链接
  */
 
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useCourseAdminStore } from '@/stores/courseAdminStore';
@@ -42,10 +43,14 @@ export default function CourseEditorPage() {
   const [searchParams] = useSearchParams();
   const { currentCourse, isLoading, error, fetchCourse, clearError } = useCourseAdminStore();
 
-  const [activeTab, setActiveTab] = useState<TabId>('settings');
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const isGalleryRoute = location.pathname.startsWith('/admin/gallery');
   const isGalleryResults = currentCourse?.unitId === GALLERY_RESULTS_UNIT_ID || isGalleryRoute;
+  const [selectedTab, setActiveTab] = useKeyedState<TabId>([searchParams], () => {
+    const tab = searchParams.get('tab');
+    return tab === 'media' || tab === 'hyperlinks' ? tab : 'settings';
+  });
+  const activeTab = isGalleryResults && selectedTab === 'hyperlinks' ? 'media' : selectedTab;
   const visibleTabs = isGalleryResults ? tabs.filter((tab) => tab.id !== 'hyperlinks') : tabs;
   const entityName = isGalleryResults ? '成果' : '实验';
   const backPath = isGalleryResults
@@ -59,19 +64,6 @@ export default function CourseEditorPage() {
       fetchCourse(courseId);
     }
   }, [courseId, fetchCourse]);
-
-  useEffect(() => {
-    const requestedTab = searchParams.get('tab');
-    if (requestedTab === 'settings' || requestedTab === 'media' || requestedTab === 'hyperlinks') {
-      setActiveTab(requestedTab);
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (isGalleryResults && activeTab === 'hyperlinks') {
-      setActiveTab('media');
-    }
-  }, [activeTab, isGalleryResults]);
 
   if (isLoading && !currentCourse) {
     return (
@@ -205,9 +197,9 @@ function getFirstImageMedia(media: CourseMedia[]) {
 
 function SettingsTab({ course, isGalleryResults }: { course: Course; isGalleryResults: boolean }) {
   const { updateCourse } = useCourseAdminStore();
-  const [draftCoverImage, setDraftCoverImage] = useState(course.coverImage || '');
+  const [draftCoverImage, setDraftCoverImage] = useKeyedState([course.id, course.coverImage], course.coverImage || '');
   const [isSavingCover, setIsSavingCover] = useState(false);
-  const [coverError, setCoverError] = useState<string | null>(null);
+  const [coverError, setCoverError] = useKeyedState<string | null>([course.id, course.coverImage], null);
 
   const firstImageMedia = useMemo(() => getFirstImageMedia(course.media || []), [course.media]);
   const previewImage = draftCoverImage || firstImageMedia?.url || '';
@@ -216,11 +208,6 @@ function SettingsTab({ course, isGalleryResults }: { course: Course; isGalleryRe
     : firstImageMedia
       ? '首张图片资源'
       : '暂无图片资源';
-
-  useEffect(() => {
-    setDraftCoverImage(course.coverImage || '');
-    setCoverError(null);
-  }, [course.id, course.coverImage]);
 
   const persistCoverImage = async (nextUrl: string | null) => {
     const normalizedUrl = typeof nextUrl === 'string' ? nextUrl.trim() : '';

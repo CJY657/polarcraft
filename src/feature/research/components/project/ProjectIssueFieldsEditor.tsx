@@ -2,20 +2,8 @@ import { cn } from '@/utils/classNames';
 import {
   PROJECT_ISSUE_DIFFICULTY_OPTIONS,
   type ProjectIssueDifficulty,
+  type ProjectIssueFieldsValue,
 } from './projectIssue';
-
-export interface ProjectIssueFieldsValue {
-  challenge_value_zh: string;
-  challenge_objectives_zh: string;
-  challenge_beginner_steps_zh: string;
-  challenge_min_deliverables_zh: string;
-  challenge_review_criteria_zh: string;
-  challenge_timeline_zh: string;
-  challenge_difficulty: ProjectIssueDifficulty;
-  challenge_roles_zh: string;
-  challenge_missing_roles_zh: string;
-  challenge_progress_zh: string;
-}
 
 interface ProjectIssueFieldsEditorProps<T extends ProjectIssueFieldsValue> {
   value: T;
@@ -83,19 +71,6 @@ const issueFieldRows: Array<{
     rows: 2,
   },
 ];
-
-export const emptyProjectIssueFields: ProjectIssueFieldsValue = {
-  challenge_value_zh: '',
-  challenge_objectives_zh: '',
-  challenge_beginner_steps_zh: '',
-  challenge_min_deliverables_zh: '',
-  challenge_review_criteria_zh: '',
-  challenge_timeline_zh: '',
-  challenge_difficulty: 'beginner',
-  challenge_roles_zh: '',
-  challenge_missing_roles_zh: '',
-  challenge_progress_zh: '',
-};
 
 export function ProjectIssueFieldsEditor<T extends ProjectIssueFieldsValue>({
   value,

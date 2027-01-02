@@ -6,7 +6,9 @@
  * 评价对被评人匿名呈现（只见平均星级与匿名短评），可随时修改。
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useMemo, useState } from 'react';
 import { Loader2, Star } from 'lucide-react';
 
 import { Dialog } from '@/components/ui/dialog';
@@ -36,7 +38,12 @@ interface MeetingRatingDialogProps {
   currentUserId?: string;
 }
 
-export function MeetingRatingDialog({
+export function MeetingRatingDialog(props: MeetingRatingDialogProps) {
+  if (!props.isOpen) return null;
+  return <MeetingRatingDialogContent key={props.meeting.id} {...props} />;
+}
+
+function MeetingRatingDialogContent({
   isOpen,
   onClose,
   projectId,
@@ -44,10 +51,22 @@ export function MeetingRatingDialog({
   members,
   currentUserId,
 }: MeetingRatingDialogProps) {
-  const [drafts, setDrafts] = useState<Record<string, RatingDraft>>({});
-  const [savedRateeIds, setSavedRateeIds] = useState<Set<string>>(new Set());
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const fetchRatings = useCallback(
+    () => researchApi.getMeetingRatings(projectId, meeting.id),
+    [projectId, meeting.id],
+  );
+  const { data: ratings, isLoading, error: loadError, reload: loadMyRatings } =
+    useAsyncResource(fetchRatings, '获取互评结果失败');
+  const [drafts, setDrafts] = useKeyedState<Record<string, RatingDraft>>([ratings], () => {
+    const result: Record<string, RatingDraft> = {};
+    for (const row of ratings?.my_given ?? []) {
+      result[row.ratee_id] = { score: row.score, comment: row.comment ?? '' };
+    }
+    return result;
+  });
+  const [savedRateeIds, setSavedRateeIds] = useKeyedState([ratings], () =>
+    new Set(ratings?.my_given.map((row) => row.ratee_id)),
+  );
   const [savingRateeId, setSavingRateeId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -63,34 +82,6 @@ export function MeetingRatingDialog({
     }
     return map;
   }, [members]);
-
-  const loadMyRatings = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
-
-    try {
-      const view = await researchApi.getMeetingRatings(projectId, meeting.id);
-      const nextDrafts: Record<string, RatingDraft> = {};
-      for (const row of view.my_given) {
-        nextDrafts[row.ratee_id] = { score: row.score, comment: row.comment ?? '' };
-      }
-      setDrafts(nextDrafts);
-      setSavedRateeIds(new Set(view.my_given.map((row) => row.ratee_id)));
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '获取互评结果失败');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [projectId, meeting.id]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    setSaveError(null);
-    void loadMyRatings();
-  }, [isOpen, loadMyRatings]);
 
   const isBusy = savingRateeId !== null;
 

@@ -18,7 +18,7 @@ function mojibake(value: string): string {
   return Buffer.from(value, 'utf8').toString('latin1');
 }
 
-function createFakeDb(documents: Array<Record<string, any>>) {
+function createFakeDb(documents: Array<Record<string, unknown>>) {
   const collection = {
     find: () => ({
       toArray: async () => documents.map((document) => ({ ...document })),

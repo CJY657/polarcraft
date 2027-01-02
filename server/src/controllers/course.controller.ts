@@ -364,8 +364,9 @@ function isExternalHttpUrl(resourceUrl: string): boolean {
 }
 
 function sanitizeDownloadName(value: string): string {
-  return value
-    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+  return Array.from(value, (char) => char.charCodeAt(0) < 32 ? "_" : char)
+    .join("")
+    .replace(/[<>:"/\\|?*]/g, "_")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 120);

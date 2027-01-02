@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockProfileModel, mockResearchModel, mockTopicViewService } = vi.hoisted(() => ({
@@ -62,7 +63,7 @@ describe('ProfileController.getPublicProjectEvidence', () => {
     };
     const res = createResponse();
 
-    await ProfileController.getPublicProjectEvidence(req as any, res as any);
+    await ProfileController.getPublicProjectEvidence(req as unknown as Request, res as unknown as Response);
 
     expect(mockProfileModel.getPublicProjectById).toHaveBeenCalledWith('project-1', undefined);
     expect(mockResearchModel.getProjectEvidence).toHaveBeenCalledWith('project-1');
@@ -81,7 +82,7 @@ describe('ProfileController.getPublicProjectEvidence', () => {
     };
     const res = createResponse();
 
-    await ProfileController.getPublicProjectEvidence(req as any, res as any);
+    await ProfileController.getPublicProjectEvidence(req as unknown as Request, res as unknown as Response);
 
     expect(mockResearchModel.getProjectEvidence).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(404);
@@ -105,7 +106,7 @@ describe('ProfileController.getPublicProjects', () => {
     await ProfileController.getPublicProjects({
       query: { recruiting: 'true', status: 'active', limit: '500', search: '偏振' },
       user: undefined,
-    } as any, res as any);
+    } as unknown as Request, res as unknown as Response);
 
     expect(mockTopicViewService.listPublicProjects).toHaveBeenCalledWith(
       { recruiting: true, search: '偏振', limit: 100 },
@@ -127,7 +128,7 @@ describe('ProfileController.getPublicProject', () => {
     await ProfileController.getPublicProject({
       params: { id: 'project-1' },
       user: { sub: 'member-1', role: 'user' },
-    } as any, res as any);
+    } as unknown as Request, res as unknown as Response);
 
     expect(mockTopicViewService.getPublicDetail).toHaveBeenCalledWith('project-1', {
       userId: 'member-1',

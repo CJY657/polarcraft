@@ -40,7 +40,7 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
     let payload: TokenPayload;
     try {
       payload = verifyAccessToken(token);
-    } catch (error) {
+    } catch {
       sendError(res, '登录已过期，请重新登录', 'TOKEN_EXPIRED', 401);
       return;
     }
@@ -58,7 +58,7 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
 
     // Also attach the raw token for logout purposes
     // 同时附加原始令牌用于登出
-    (req as any).rawToken = token;
+    req.rawToken = token;
 
     next();
   } catch (error) {
@@ -87,7 +87,7 @@ export function optionalAuth(req: Request, res: Response, next: NextFunction): v
         const payload = verifyAccessToken(token);
         if (payload.type === 'access') {
           req.user = payload;
-          (req as any).rawToken = token;
+          req.rawToken = token;
         }
       } catch (error) {
         // Ignore token errors for optional auth

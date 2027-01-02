@@ -38,7 +38,12 @@ interface TopicBacklinksSectionProps {
   variant?: "section" | "property";
 }
 
-export default function TopicBacklinksSection({
+export default function TopicBacklinksSection(props: TopicBacklinksSectionProps) {
+  const key = props.projectId + (props.usePublicEndpoint ? ':public' : ':member');
+  return <Backlinks key={key} {...props} />;
+}
+
+function Backlinks({
   projectId,
   usePublicEndpoint = false,
   variant = "section",
@@ -46,17 +51,10 @@ export default function TopicBacklinksSection({
   const [groups, setGroups] = useState<BacklinkGroup[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    setGroups([]);
-    setTotal(0);
-    setPage(1);
-  }, [projectId, usePublicEndpoint]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
 
     const load = usePublicEndpoint
       ? profileApi.getPublicProjectBacklinks(projectId, page)
@@ -143,7 +141,10 @@ export default function TopicBacklinksSection({
         <button
           type="button"
           disabled={isLoading}
-          onClick={() => setPage((current) => current + 1)}
+          onClick={() => {
+            setIsLoading(true);
+            setPage((current) => current + 1);
+          }}
           className="mt-3 text-sm font-medium text-[var(--paper-foreground)] underline decoration-[var(--research-line)] underline-offset-4 transition-colors hover:decoration-[var(--paper-foreground)] disabled:opacity-50"
         >
           {isLoading ? "加载中…" : `显示更多引用（共 ${total} 个课题）`}

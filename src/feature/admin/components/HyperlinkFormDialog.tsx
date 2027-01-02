@@ -6,7 +6,7 @@
  * 用于创建和编辑超链接
  */
 
-import { useState, useEffect } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useCourseAdminStore } from '@/stores/courseAdminStore';
 import {
   CourseMedia,
@@ -42,45 +42,36 @@ export function HyperlinkFormDialog({
 }: HyperlinkFormDialogProps) {
   const { createHyperlink, updateHyperlink, isLoading, error } = useCourseAdminStore();
 
-  const [formData, setFormData] = useState({
-    page: 1,
-    x: 0.5,
-    y: 0.5,
-    width: DEFAULT_WIDTH,
-    height: DEFAULT_HEIGHT,
-    targetMediaId: '',
-  });
-
-  useEffect(() => {
+  const [formData, setFormData] = useKeyedState([editingHyperlink, newPosition, isOpen], () => {
     if (editingHyperlink) {
-      setFormData({
+      return {
         page: editingHyperlink.page,
         x: editingHyperlink.x,
         y: editingHyperlink.y,
         width: editingHyperlink.width,
         height: editingHyperlink.height,
         targetMediaId: editingHyperlink.targetMediaId,
-      });
+      };
     } else if (newPosition) {
-      setFormData({
+      return {
         page: newPosition.page,
         x: newPosition.x,
         y: newPosition.y,
         width: newPosition.width,
         height: newPosition.height,
         targetMediaId: '',
-      });
+      };
     } else {
-      setFormData({
+      return {
         page: 1,
         x: 0.5,
         y: 0.5,
         width: DEFAULT_WIDTH,
         height: DEFAULT_HEIGHT,
         targetMediaId: '',
-      });
+      };
     }
-  }, [editingHyperlink, newPosition, isOpen]);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -29,7 +29,7 @@ export interface DualTrackCardProps {
   cardVariant: string
 }
 
-export function DualTrackCard({ event, eventIndex, isExpanded, onToggle, onReadStory, onLinkTo, onHighlightCourses, side: _side, cardVariant }: DualTrackCardProps) {
+export function DualTrackCard({ event, eventIndex, isExpanded, onToggle, onReadStory, onLinkTo, onHighlightCourses, cardVariant }: DualTrackCardProps) {
   const { i18n } = useTranslation()
   const navigate = useNavigate()
   const isZh = i18n.language !== "en-US" || true // Fallback for now based on original file

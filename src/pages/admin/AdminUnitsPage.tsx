@@ -7,7 +7,7 @@
  */
 
 import { Reorder, useDragControls } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "@/contexts/ThemeContext";
 import { cn } from "@/utils/classNames";
@@ -50,7 +50,7 @@ export default function AdminUnitsPage() {
 
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
-  const [orderedUnits, setOrderedUnits] = useState<Unit[]>([]);
+  const [draftOrder, setOrderedUnits] = useState<Unit[] | null>(null);
   const [draggingUnitId, setDraggingUnitId] = useState<string | null>(null);
   const [isSavingOrder, setIsSavingOrder] = useState(false);
   const orderedUnitsRef = useRef<Unit[]>([]);
@@ -69,13 +69,8 @@ export default function AdminUnitsPage() {
   };
 
   // Ensure units is always an array
-  const unitList = units || [];
-
-  useEffect(() => {
-    if (!isSavingOrder) {
-      setOrderedUnits(unitList);
-    }
-  }, [isSavingOrder, unitList]);
+  const unitList = useMemo(() => units ?? [], [units]);
+  const orderedUnits = draftOrder ?? unitList;
 
   useEffect(() => {
     orderedUnitsRef.current = orderedUnits;
@@ -90,7 +85,9 @@ export default function AdminUnitsPage() {
     const nextUnits = orderedUnitsRef.current;
     setDraggingUnitId(null);
 
-    if (isSavingOrder || areUnitsInSameOrder(nextUnits, unitList)) {
+    if (isSavingOrder) return;
+    if (areUnitsInSameOrder(nextUnits, unitList)) {
+      setOrderedUnits(null);
       return;
     }
 
@@ -99,8 +96,8 @@ export default function AdminUnitsPage() {
       await reorderUnits(nextUnits.map((unit) => unit.id));
     } catch (err) {
       console.error("Failed to reorder units:", err);
-      setOrderedUnits(unitList);
     } finally {
+      setOrderedUnits(null);
       setIsSavingOrder(false);
     }
   };

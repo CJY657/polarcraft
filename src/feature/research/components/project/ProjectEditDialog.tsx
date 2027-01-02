@@ -3,6 +3,7 @@
  * 课题编辑对话框组件
  */
 
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useState, useEffect, FormEvent, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Save, Loader2 } from 'lucide-react';
@@ -17,11 +18,8 @@ import {
   getProjectStatusControlOptions,
   PROJECT_LIFECYCLE_STATUSES,
   type ProjectStatus,
-} from '../../projectLifecycle';
-import {
-  ProjectIssueFieldsEditor,
-  emptyProjectIssueFields,
-} from './ProjectIssueFieldsEditor';
+} from '../../projectStatus';
+import { ProjectIssueFieldsEditor } from './ProjectIssueFieldsEditor';
 
 interface ProjectEditDialogProps {
   isOpen: boolean;
@@ -41,51 +39,31 @@ export function ProjectEditDialog({
   const { t } = useTranslation();
   const { user } = useAuth();
 
-  const [formData, setFormData] = useState({
-    name_zh: '',
-    name_en: '',
-    description_zh: '',
-    description_en: '',
-    research_questions_zh: '',
-    research_hypotheses_zh: '',
-    basic_plan_zh: '',
-    extended_plan_zh: '',
-    ...emptyProjectIssueFields,
-    status: 'active' as ResearchProject['status'],
-  });
+  const [formData, setFormData] = useKeyedState([project, isOpen], () => ({
+    name_zh: project?.name_zh || '',
+    name_en: project?.name_en || '',
+    description_zh: project?.description_zh || '',
+    description_en: project?.description_en || '',
+    research_questions_zh: project?.research_questions_zh || '',
+    research_hypotheses_zh: project?.research_hypotheses_zh || '',
+    basic_plan_zh: project?.basic_plan_zh || '',
+    extended_plan_zh: project?.extended_plan_zh || '',
+    challenge_value_zh: project?.challenge_value_zh || '',
+    challenge_objectives_zh: project?.challenge_objectives_zh || '',
+    challenge_beginner_steps_zh: project?.challenge_beginner_steps_zh || '',
+    challenge_min_deliverables_zh: project?.challenge_min_deliverables_zh || '',
+    challenge_review_criteria_zh: project?.challenge_review_criteria_zh || '',
+    challenge_timeline_zh: project?.challenge_timeline_zh || '',
+    challenge_difficulty: project?.challenge_difficulty || 'beginner' as const,
+    challenge_roles_zh: project?.challenge_roles_zh || '',
+    challenge_missing_roles_zh: project?.challenge_missing_roles_zh || '',
+    challenge_progress_zh: project?.challenge_progress_zh || '',
+    status: project?.status || 'active' as const,
+  }));
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [isAdvanceConfirmationOpen, setIsAdvanceConfirmationOpen] = useState(false);
+  const [error, setError] = useKeyedState([project, isOpen], '');
+  const [isAdvanceConfirmationOpen, setIsAdvanceConfirmationOpen] = useKeyedState([project, isOpen], false);
   const questionsInputRef = useRef<HTMLTextAreaElement | null>(null);
-
-  // Initialize form data when project changes
-  useEffect(() => {
-    if (project) {
-      setFormData({
-        name_zh: project.name_zh || '',
-        name_en: project.name_en || '',
-        description_zh: project.description_zh || '',
-        description_en: project.description_en || '',
-        research_questions_zh: project.research_questions_zh || '',
-        research_hypotheses_zh: project.research_hypotheses_zh || '',
-        basic_plan_zh: project.basic_plan_zh || '',
-        extended_plan_zh: project.extended_plan_zh || '',
-        challenge_value_zh: project.challenge_value_zh || '',
-        challenge_objectives_zh: project.challenge_objectives_zh || '',
-        challenge_beginner_steps_zh: project.challenge_beginner_steps_zh || '',
-        challenge_min_deliverables_zh: project.challenge_min_deliverables_zh || '',
-        challenge_review_criteria_zh: project.challenge_review_criteria_zh || '',
-        challenge_timeline_zh: project.challenge_timeline_zh || '',
-        challenge_difficulty: project.challenge_difficulty || 'beginner',
-        challenge_roles_zh: project.challenge_roles_zh || '',
-        challenge_missing_roles_zh: project.challenge_missing_roles_zh || '',
-        challenge_progress_zh: project.challenge_progress_zh || '',
-        status: project.status || 'active',
-      });
-    }
-    setError('');
-    setIsAdvanceConfirmationOpen(false);
-  }, [project, isOpen]);
 
   useEffect(() => {
     if (isOpen && initialFocusField === 'questions') {

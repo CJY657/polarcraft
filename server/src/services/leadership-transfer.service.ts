@@ -8,9 +8,11 @@
  */
 
 import { NotificationModel } from '../models/notification.model.js';
-import { ResearchModel, type PendingLeadershipTransfer } from '../models/research.model.js';
+import { ResearchModel, type PendingLeadershipTransfer, type ProjectDocument } from '../models/research.model.js';
 
-export function getPendingLeadershipTransfer(project: any): PendingLeadershipTransfer | null {
+export function getPendingLeadershipTransfer(
+  project: Pick<ProjectDocument, 'pending_leadership_transfer'> | null
+): PendingLeadershipTransfer | null {
   const pending = project?.pending_leadership_transfer;
   if (
     !pending

@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   getProgress: vi.fn(),
   getMyAttempts: vi.fn(),
   getUserProjects: vi.fn(),
-  hierarchyUnits: [] as any[],
+  hierarchyUnits: [] as Record<string, unknown>[],
   currentUser: {
     id: 'teacher-1',
     username: 'teacher',

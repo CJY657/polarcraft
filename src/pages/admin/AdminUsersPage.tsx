@@ -1,4 +1,6 @@
-import { FormEvent, KeyboardEvent, PointerEvent, ReactNode, useEffect, useId, useState } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { FormEvent, KeyboardEvent, PointerEvent, ReactNode, useCallback, useId, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowDown,
@@ -36,7 +38,6 @@ import {
   type AdminUserRoleFilter,
   type AdminUserSortField,
   type AdminUserSortOrder,
-  type AdminUserStats,
   type AdminUserStatusFilter,
   type AdminUserTypeFilter,
 } from '@/lib/admin-user.service';
@@ -123,9 +124,7 @@ const APPLICATION_STATUS_LABELS: Record<
 export default function AdminUsersPage() {
   const navigate = useNavigate();
   const { theme } = useTheme();
-  const [stats, setStats] = useState<AdminUserStats | null>(null);
-  const [items, setItems] = useState<AdminUserListItem[]>([]);
-  const [total, setTotal] = useState(0);
+
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<AdminUserRoleFilter>('all');
@@ -134,123 +133,31 @@ export default function AdminUsersPage() {
   const [sortBy, setSortBy] = useState<AdminUserSortField>('created_at');
   const [sortOrder, setSortOrder] = useState<AdminUserSortOrder>('desc');
   const [page, setPage] = useState(0);
-  const [isLoadingStats, setIsLoadingStats] = useState(true);
-  const [isLoadingUsers, setIsLoadingUsers] = useState(true);
+
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+
   const [selectedUser, setSelectedUser] = useState<AdminUserListItem | null>(null);
-  const [detailResult, setDetailResult] = useState<AdminUserDetail | null>(null);
-  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [analyticsResult, setAnalyticsResult] =
-    useState<AdminUserPostHogAnalyticsResponse | null>(null);
-  const [isLoadingAnalytics, setIsLoadingAnalytics] = useState(false);
-  const [analyticsError, setAnalyticsError] = useState<string | null>(null);
+  const { data: stats, isLoading: isLoadingStats, error: statsError, reload: loadStats } =
+    useAsyncResource(adminUserApi.getStats, '获取用户统计失败');
+  const fetchUsers = useCallback(() => adminUserApi.list({
+    search, role, status, userType, sortBy, sortOrder, limit: PAGE_SIZE, offset: page * PAGE_SIZE,
+  }), [search, role, status, userType, sortBy, sortOrder, page]);
+  const { data: users, isLoading: isLoadingUsers, error: usersError, reload: loadUsers } =
+    useAsyncResource(fetchUsers, '获取用户列表失败');
+  const items = users?.items ?? [];
+  const total = users?.total ?? 0;
+  const error = usersError ?? statsError;
 
-  const loadStats = async () => {
-    setIsLoadingStats(true);
-    try {
-      const result = await adminUserApi.getStats();
-      setStats(result);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : '获取用户统计失败');
-    } finally {
-      setIsLoadingStats(false);
-    }
-  };
-
-  const loadUsers = async () => {
-    setIsLoadingUsers(true);
-    try {
-      const result = await adminUserApi.list({
-        search,
-        role,
-        status,
-        userType,
-        sortBy,
-        sortOrder,
-        limit: PAGE_SIZE,
-        offset: page * PAGE_SIZE,
-      });
-      setItems(result.items);
-      setTotal(result.total);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : '获取用户列表失败');
-    } finally {
-      setIsLoadingUsers(false);
-    }
-  };
-
-  useEffect(() => {
-    setError(null);
-    void loadStats();
-  }, []);
-
-  useEffect(() => {
-    setError(null);
-    void loadUsers();
-  }, [search, role, status, userType, sortBy, sortOrder, page]);
-
-  useEffect(() => {
-    if (!selectedUser) {
-      setDetailResult(null);
-      setDetailError(null);
-      setIsLoadingDetail(false);
-      setAnalyticsResult(null);
-      setAnalyticsError(null);
-      setIsLoadingAnalytics(false);
-      return;
-    }
-
-    let cancelled = false;
-
-    setDetailResult(null);
-    setDetailError(null);
-    setIsLoadingDetail(true);
-    setAnalyticsResult(null);
-    setAnalyticsError(null);
-    setIsLoadingAnalytics(true);
-
-    void adminUserApi
-      .getDetail(selectedUser.id)
-      .then((result) => {
-        if (!cancelled) {
-          setDetailResult(result);
-        }
-      })
-      .catch((loadError) => {
-        if (!cancelled) {
-          setDetailError(loadError instanceof Error ? loadError.message : '获取用户详情失败');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoadingDetail(false);
-        }
-      });
-
-    void adminUserApi
-      .getPostHogAnalytics(selectedUser.id)
-      .then((result) => {
-        if (!cancelled) {
-          setAnalyticsResult(result);
-        }
-      })
-      .catch((loadError) => {
-        if (!cancelled) {
-          setAnalyticsError(loadError instanceof Error ? loadError.message : '获取行为数据失败');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoadingAnalytics(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedUser]);
+  const userId = selectedUser?.id;
+  const fetchDetail = useMemo(() => userId ? () => adminUserApi.getDetail(userId) : null, [userId]);
+  const fetchAnalytics = useMemo(
+    () => userId ? () => adminUserApi.getPostHogAnalytics(userId) : null,
+    [userId],
+  );
+  const { data: detailResult, isLoading: isLoadingDetail, error: detailError } =
+    useAsyncResource(fetchDetail, '获取用户详情失败');
+  const { data: analyticsResult, isLoading: isLoadingAnalytics, error: analyticsError } =
+    useAsyncResource(fetchAnalytics, '获取行为数据失败');
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.min(page + 1, totalPages);
@@ -273,7 +180,6 @@ export default function AdminUsersPage() {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    setError(null);
     try {
       await Promise.all([loadStats(), loadUsers()]);
     } finally {
@@ -895,13 +801,8 @@ function UserDetailDialog({
   analyticsError: string | null;
   onClose: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
-  const [isProfileExpanded, setIsProfileExpanded] = useState(false);
-
-  useEffect(() => {
-    setCopied(false);
-    setIsProfileExpanded(false);
-  }, [user?.id]);
+  const [copied, setCopied] = useKeyedState([user?.id], false);
+  const [isProfileExpanded, setIsProfileExpanded] = useKeyedState([user?.id], false);
 
   const handleCopyId = async () => {
     if (!user) {

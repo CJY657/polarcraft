@@ -4,7 +4,7 @@
  * 支持显示 PPTX、图片、视频等多种媒体类型
  */
 
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { useMemo, useEffectEvent, useLayoutEffect, useCallback, Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
@@ -155,7 +155,7 @@ function getPreferredMediaUrl(media: MediaResource) {
     return media.url;
   }
 
-  let decodedFilename = matchedFilename;
+  let decodedFilename: string;
   try {
     decodedFilename = decodeURIComponent(matchedFilename);
   } catch {
@@ -307,7 +307,19 @@ interface PptxViewerProps {
   activeMediaId?: string | null;
 }
 
-function PptxViewer({
+function PptxViewer(props: PptxViewerProps) {
+  const { url, preferredPdfUrl, mediaList = [] } = props;
+  const mediaReferenceSignature = mediaList
+    .map(
+      (media) =>
+        `${media.id}:${media.url}:${media.title["zh-CN"] || ""}:${media.title["en-US"] || ""}`,
+    )
+    .join("|");
+  const sourceKey = JSON.stringify([url, preferredPdfUrl, mediaReferenceSignature]);
+  return <Presentation key={sourceKey} {...props} />;
+}
+
+function Presentation({
   url,
   downloadUrl,
   canDownload = false,
@@ -328,17 +340,15 @@ function PptxViewer({
   const containerRef = useRef<HTMLDivElement>(null);
   const previewerRef = useRef<PptxPreviewerInstance | null>(null);
   const renderVersionRef = useRef(0);
-  const renderPresentationRef = useRef<
-    (arrayBuffer: ArrayBuffer, preferredPage?: number) => Promise<void>
-  >(async () => {});
+
   const currentPageRef = useRef(1);
   const onHyperlinkClickRef = useRef(onHyperlinkClick);
   const getHyperlinkTitleRef = useRef(getHyperlinkTitle);
   const mediaReferenceMapRef = useRef<Record<string, string>>({});
   const [aspectRatio, setAspectRatio] = useState(DEFAULT_PPT_ASPECT_RATIO);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
-  const [renderMode, setRenderMode] = useState<PptRenderMode>("checking");
-  const [pdfFallbackUrl, setPdfFallbackUrl] = useState<string | null>(null);
+  const pdfFallbackUrl = preferredPdfUrl || getPptPdfFallbackUrl(url);
+  const [renderMode, setRenderMode] = useState<PptRenderMode>(pdfFallbackUrl ? 'checking' : 'pptx');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -346,27 +356,18 @@ function PptxViewer({
   const [detectedPageMap, setDetectedPageMap] = useState<Record<string, number>>({});
   const [isMobilePresentation, setIsMobilePresentation] = useState(isMobilePresentationViewport);
   const currentPageHyperlinks = hyperlinks.filter((hyperlink) => hyperlink.page === currentPage);
-  const mediaReferenceSignature = mediaList
-    .map(
-      (media) =>
-        `${media.id}:${media.url}:${media.title["zh-CN"] || ""}:${media.title["en-US"] || ""}`,
-    )
-    .join("|");
-
   const cachedDataRef = useRef<ArrayBuffer | null>(null);
-  mediaReferenceMapRef.current = buildMediaReferenceMap(mediaList);
-  currentPageRef.current = currentPage;
+  const getReferenceMedia = useEffectEvent(() => mediaList);
+  useLayoutEffect(() => {
+    mediaReferenceMapRef.current = buildMediaReferenceMap(mediaList);
+  }, [mediaList]);
+  useLayoutEffect(() => {
+    currentPageRef.current = currentPage;
+  }, [currentPage]);
 
-  const getLinkedMediaPage = (targetMediaId: string) => {
-    const configuredHyperlink = hyperlinks.find(
-      (hyperlink) => hyperlink.targetMediaId === targetMediaId,
-    );
-    if (configuredHyperlink) {
-      return configuredHyperlink.page;
-    }
-
-    return detectedPageMap[targetMediaId] ?? null;
-  };
+  const linkedPage = linkedMediaId
+    ? hyperlinks.find((link) => link.targetMediaId === linkedMediaId)?.page ?? detectedPageMap[linkedMediaId]
+    : undefined;
 
   useEffect(() => {
     onHyperlinkClickRef.current = onHyperlinkClick;
@@ -384,47 +385,15 @@ function PptxViewer({
   }, []);
 
   useEffect(() => {
-    let isCancelled = false;
-    const nextPdfFallbackUrl = preferredPdfUrl || getPptPdfFallbackUrl(url);
-
-    cachedDataRef.current = null;
-    renderVersionRef.current += 1;
-    setAspectRatio(DEFAULT_PPT_ASPECT_RATIO);
-    setStageSize({ width: 0, height: 0 });
-    setCurrentPage(1);
-    setTotalPages(0);
-    setDetectedPageMap({});
-    setError(null);
-    setIsLoading(true);
-    setPdfFallbackUrl(nextPdfFallbackUrl);
-    setRenderMode("checking");
-
-    const detectRenderMode = async () => {
-      if (!nextPdfFallbackUrl) {
-        if (!isCancelled) {
-          setRenderMode("pptx");
-        }
-        return;
-      }
-
-      const hasPdfFallback = await hasPdfSidecar(nextPdfFallbackUrl);
-      if (!isCancelled && hasPdfFallback) {
-        setRenderMode("pdf");
-        setIsLoading(false);
-        return;
-      }
-
-      if (!isCancelled) {
-        setRenderMode("pptx");
-      }
-    };
-
-    void detectRenderMode();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [mediaReferenceSignature, preferredPdfUrl, url]);
+    if (!pdfFallbackUrl) return;
+    let cancelled = false;
+    void hasPdfSidecar(pdfFallbackUrl).then((available) => {
+      if (cancelled) return;
+      setRenderMode(available ? "pdf" : "pptx");
+      if (available) setIsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [pdfFallbackUrl]);
 
   useEffect(() => {
     if (renderMode === "pptx") {
@@ -473,9 +442,9 @@ function PptxViewer({
     return () => {
       container.removeEventListener("click", handleNativeLinkClick, true);
     };
-  }, [mediaReferenceSignature, renderMode]);
+  }, [renderMode]);
 
-  const decorateRenderedSlide = () => {
+  const decorateRenderedSlide = useCallback(() => {
     const container = containerRef.current;
     if (!container) {
       return;
@@ -550,16 +519,16 @@ function PptxViewer({
           }
         };
       });
-  };
+  }, []);
 
-  const syncRenderedPage = (page: number) => {
+  const syncRenderedPage = useCallback((page: number) => {
     previewerRef.current?.renderSingleSlide?.(page - 1);
     window.requestAnimationFrame(() => {
       decorateRenderedSlide();
     });
-  };
+  }, [decorateRenderedSlide]);
 
-  renderPresentationRef.current = async (arrayBuffer: ArrayBuffer, preferredPage = 1) => {
+  const renderPresentation = useEffectEvent(async (arrayBuffer: ArrayBuffer, preferredPage = 1) => {
     const previewer = previewerRef.current;
     if (!previewer) {
       return;
@@ -594,23 +563,23 @@ function PptxViewer({
       setError(err instanceof Error ? err.message : "Unknown error");
       setIsLoading(false);
     }
-  };
+  });
 
-  const nextPage = () => {
+  const nextPage = useCallback(() => {
     if (currentPage < totalPages) {
       const targetPage = currentPage + 1;
       setCurrentPage(targetPage);
       syncRenderedPage(targetPage);
     }
-  };
+  }, [currentPage, totalPages, syncRenderedPage]);
 
-  const prevPage = () => {
+  const prevPage = useCallback(() => {
     if (currentPage > 1) {
       const targetPage = currentPage - 1;
       setCurrentPage(targetPage);
       syncRenderedPage(targetPage);
     }
-  };
+  }, [currentPage, syncRenderedPage]);
 
   const setLinkedParagraphActive = (targetMediaId: string, isActive: boolean) => {
     const container = containerRef.current;
@@ -697,11 +666,13 @@ function PptxViewer({
         }
         const arrayBuffer = await response.arrayBuffer();
 
+        if (isCancelled) return;
         cachedDataRef.current = arrayBuffer;
+        const referenceMedia = getReferenceMedia();
 
-        if (mediaList.length > 0) {
+        if (referenceMedia.length > 0) {
           try {
-            const nextPageMap = await detectPptReferencePageMap(arrayBuffer, mediaList);
+            const nextPageMap = await detectPptReferencePageMap(arrayBuffer, referenceMedia);
             if (!isCancelled) {
               setDetectedPageMap(nextPageMap);
             }
@@ -714,7 +685,7 @@ function PptxViewer({
         }
 
         if (!isCancelled && previewerRef.current) {
-          await renderPresentationRef.current(arrayBuffer, 1);
+          await renderPresentation(arrayBuffer, 1);
         }
       } catch (err) {
         console.error("Error loading PPTX:", err);
@@ -730,22 +701,17 @@ function PptxViewer({
     return () => {
       isCancelled = true;
     };
-  }, [mediaReferenceSignature, renderMode, url]);
+  }, [renderMode, url]);
 
   useEffect(() => {
-    if (renderMode !== "pptx" || !linkedMediaId || linkedMediaNonce <= 0 || totalPages <= 0) {
-      return;
-    }
-
-    const targetPage = getLinkedMediaPage(linkedMediaId);
-    if (!targetPage) {
-      return;
-    }
-
-    const safePage = Math.min(Math.max(targetPage, 1), totalPages);
-    setCurrentPage(safePage);
-    syncRenderedPage(safePage);
-  }, [detectedPageMap, hyperlinks, linkedMediaId, linkedMediaNonce, renderMode, totalPages]);
+    if (renderMode !== "pptx" || !linkedPage || linkedMediaNonce <= 0 || totalPages <= 0) return;
+    const page = Math.min(Math.max(linkedPage, 1), totalPages);
+    const frame = window.requestAnimationFrame(() => {
+      setCurrentPage(page);
+      syncRenderedPage(page);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [linkedPage, linkedMediaNonce, renderMode, totalPages, syncRenderedPage]);
 
   useEffect(() => {
     if (
@@ -780,7 +746,7 @@ function PptxViewer({
       });
 
       if (cachedDataRef.current) {
-        await renderPresentationRef.current(cachedDataRef.current, currentPageRef.current);
+        await renderPresentation(cachedDataRef.current, currentPageRef.current);
       }
     };
 
@@ -1126,7 +1092,7 @@ export function CourseViewer({
   // 获取媒体资源列表（PDF 已分离，不再需要过滤）
   const mediaList = course.media;
   const pptMediaList = mediaList.filter((media) => media.type === "pptx");
-  const previewMediaList = mediaList.filter((media) => media.type !== "pptx");
+  const previewMediaList = useMemo(() => mediaList.filter((media) => media.type !== "pptx"), [mediaList]);
   const videoMediaList = previewMediaList.filter((media) => media.type === "video");
   const imageMediaList = previewMediaList.filter((media) => media.type === "image");
   const pdfMediaList = previewMediaList.filter((media) => media.type === "pdf");
@@ -1339,7 +1305,7 @@ export function CourseViewer({
     return media ? getMediaTitle(media) : targetMediaId;
   };
 
-  const persistPreviewPlaybackPosition = () => {
+  const persistPreviewPlaybackPosition = useCallback(() => {
     const currentPreviewMedia = activePreviewMedia;
     const video = previewVideoRef.current;
     if (!currentPreviewMedia || currentPreviewMedia.type !== "video" || !video) {
@@ -1347,9 +1313,9 @@ export function CourseViewer({
     }
 
     playbackPositionRef.current[currentPreviewMedia.id] = video.currentTime;
-  };
+  }, [activePreviewMedia]);
 
-  const restorePreviewPlaybackPosition = (mediaId: string) => {
+  const restorePreviewPlaybackPosition = useCallback((mediaId: string) => {
     const video = previewVideoRef.current;
     if (!video) {
       return;
@@ -1375,7 +1341,7 @@ export function CourseViewer({
     }
 
     video.addEventListener("loadedmetadata", applySavedTime, { once: true });
-  };
+  }, []);
 
   const handleMediaSelect = (
     media: MediaResource,
@@ -1457,27 +1423,13 @@ export function CourseViewer({
     }
   };
 
-  useEffect(() => {
-    if (!showWorkspaceLayout) {
-      setSelectedPptMedia(null);
-      setSelectedMedia(null);
-      setIsFullscreen(false);
-      setIsPptFullscreen(false);
-      setShouldAutoplayPreview(false);
-      setLinkedMediaId(null);
-      setLinkedMediaNonce(0);
-      setDiscussionQuestionResource(null);
-      setDiscussionQuestionSignal(0);
-      return;
-    }
-
-    const initialPreviewMedia =
-      previewMediaList.find((media) => media.type === "video") ??
-      previewMediaList.find((media) => media.type !== "html") ??
-      null;
-
-    setSelectedPptMedia(pptMediaList[0] ?? null);
-    setSelectedMedia(initialPreviewMedia);
+  const workspace = JSON.stringify([course.id, showWorkspaceLayout, mediaSignature]);
+  const [previousWorkspace, setPreviousWorkspace] = useState(workspace);
+  if (previousWorkspace !== workspace) {
+    setPreviousWorkspace(workspace);
+    setSelectedPptMedia(null);
+    setSelectedMedia(null);
+    setIsFullscreen(false);
     setIsMainSlideFullscreen(false);
     setIsPptFullscreen(false);
     setIsCurriculumDrawerOpen(false);
@@ -1487,7 +1439,7 @@ export function CourseViewer({
     setLinkedMediaNonce(0);
     setDiscussionQuestionResource(null);
     setDiscussionQuestionSignal(0);
-  }, [course.id, showWorkspaceLayout, mediaSignature]);
+  }
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -1508,7 +1460,7 @@ export function CourseViewer({
 
     document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, [activePreviewMedia?.id, activePreviewMedia?.type]);
+  }, [persistPreviewPlaybackPosition]);
 
   // ESC 键退出主 PDF / PPT 全屏
   useEffect(() => {
@@ -1552,7 +1504,7 @@ export function CourseViewer({
     }
 
     restorePreviewPlaybackPosition(activePreviewMedia.id);
-  }, [activePreviewMedia, previewPlaybackKey]);
+  }, [activePreviewMedia, previewPlaybackKey, restorePreviewPlaybackPosition]);
 
   // 渲染主 PDF 内容
   const renderMainSlide = (isFullscreenMode = false) => {
@@ -1631,6 +1583,18 @@ export function CourseViewer({
   };
 
   // 渲染媒体内容
+  const bindPreviewVideo = useCallback((video: HTMLVideoElement | null) => {
+    previewVideoRef.current = video;
+  }, []);
+  const restoreTime = useCallback((event: React.SyntheticEvent<HTMLVideoElement>) => {
+    const id = event.currentTarget.dataset.mediaId;
+    if (id) restorePreviewPlaybackPosition(id);
+  }, [restorePreviewPlaybackPosition]);
+  const rememberTime = useCallback((event: React.SyntheticEvent<HTMLVideoElement>) => {
+    const { currentTime, dataset } = event.currentTarget;
+    if (dataset.mediaId) playbackPositionRef.current[dataset.mediaId] = currentTime;
+  }, []);
+
   const renderMedia = (media: MediaResource | null) => {
     if (!media) return null;
 
@@ -1698,7 +1662,7 @@ export function CourseViewer({
         case "video":
           return (
             <video
-              ref={previewVideoRef}
+              ref={bindPreviewVideo}
               key={`${media.id}-${previewPlaybackKey}`}
               src={getPreferredMediaUrl(media)}
               controls
@@ -1712,19 +1676,10 @@ export function CourseViewer({
                 }
               }}
               className="block h-full w-full object-contain"
-              onLoadedMetadata={() => restorePreviewPlaybackPosition(media.id)}
-              onTimeUpdate={() => {
-                if (!previewVideoRef.current) {
-                  return;
-                }
-                playbackPositionRef.current[media.id] = previewVideoRef.current.currentTime;
-              }}
-              onPause={() => {
-                if (!previewVideoRef.current) {
-                  return;
-                }
-                playbackPositionRef.current[media.id] = previewVideoRef.current.currentTime;
-              }}
+              data-media-id={media.id}
+              onLoadedMetadata={restoreTime}
+              onTimeUpdate={rememberTime}
+              onPause={rememberTime}
             />
           );
 

@@ -4,7 +4,7 @@
  */
 
 import { getCollection, withDatabaseTransaction } from '../database/connection.js';
-import type { ClientSession } from 'mongodb';
+import type { ClientSession, Document } from 'mongodb';
 import { escapeRegExp, normalizeDocument, normalizeDocuments, normalizeImageUrls, pickDefined } from '../database/mongo.util.js';
 import { generateId } from '../utils/crypto.util.js';
 import { logger } from '../utils/logger.js';
@@ -210,6 +210,82 @@ type LegacyFormerMemberSource = {
   removed_at?: Date | string | null;
 };
 
+interface ReferenceLabel {
+  id: string;
+  issue_number: number | null;
+  name_zh: string;
+  name_en: string | null;
+}
+
+type ReferencedProject = ReferenceLabel & {
+  description_zh?: string | null;
+  description_en?: string | null;
+};
+
+type ProjectWriteFields = Record<string, unknown> & Pick<ReferencedProject, 'description_zh' | 'description_en'>;
+
+type ReferencedComment = { id: string; project_id: string; created_at: Date };
+
+type FormerMemberActivity = {
+  user_id: string;
+  created_at?: Date;
+  reviewed_at?: Date;
+  updated_at?: Date;
+};
+
+interface ProjectRecord {
+  id: string;
+  project_id: string;
+  created_at: Date;
+  updated_at: Date;
+}
+
+type ProjectCycle = ProjectRecord & { cycle_number: number };
+type ReviewDocument = ProjectRecord & ResearchProjectReviewInput & {
+  cycle_id: string;
+  reviewer_id: string;
+};
+type TaskDocument = ProjectRecord & CreateResearchProjectTaskInput & {
+  cycle_id: string;
+  status: ResearchProjectTaskStatus;
+  created_by: string;
+  completed_at: Date | null;
+};
+type EvidenceDocument = Record<string, unknown> & ProjectRecord & ResearchProjectEvidenceInput & {
+  created_by: string;
+  sort_order?: number | null;
+  attachment_urls?: string[];
+};
+type DiscussionComment = ProjectRecord & {
+  user_id: string;
+  content: string;
+  is_deleted: boolean;
+  parent_comment_id?: string | null;
+  question_index?: number | null;
+  image_urls?: string[];
+  video_urls?: string[];
+  referenced_project_ids?: string[];
+};
+
+export interface ProjectDocument extends Document, ReferenceLabel {
+  status: ProjectStatus;
+  created_at: Date;
+  updated_at: Date;
+  last_activity_at?: Date;
+  referenced_project_ids?: string[];
+  owner_user_id?: string | null;
+  pending_leadership_transfer?: PendingLeadershipTransfer | null;
+}
+
+export interface ProjectMemberDocument {
+  project_id: string;
+  user_id: string;
+  joined_at: Date | string;
+  member_role_label?: string | null;
+  active?: boolean;
+  role: string;
+}
+
 export type ResearchProjectRole = 'owner' | 'member';
 export interface PendingLeadershipTransfer {
   id: string;
@@ -322,7 +398,7 @@ export class ResearchModel {
    * Get projects by user ID
    * 获取用户的项目列表
    */
-  static async getUserProjects(userId: string, userRole: 'user' | 'admin' = 'user'): Promise<any[]> {
+  static async getUserProjects(userId: string, userRole: 'user' | 'admin' = 'user'): Promise<ProjectDocument[]> {
     const memberships = normalizeDocuments<{ project_id: string; role?: string | null }>(
       await projectMembersCollection()
         .find(buildActiveMembershipFilter({ user_id: userId }))
@@ -339,7 +415,7 @@ export class ResearchModel {
       ? {}
       : { id: { $in: memberProjectIds } };
 
-    const projects = normalizeDocuments<any>(
+    const projects = normalizeDocuments<ProjectDocument>(
       await researchProjectsCollection().find(projectFilter).sort({ updated_at: -1 }).toArray()
     );
     if (projects.length === 0) {
@@ -370,10 +446,8 @@ export class ResearchModel {
     }
 
     return projects.map((project) => {
-      const {
-        pending_leadership_transfer: _pendingLeadershipTransfer,
-        ...projectListItem
-      } = project;
+      const projectListItem = { ...project };
+      delete projectListItem.pending_leadership_transfer;
       const ownerUserId = ownerStates.get(project.id)?.ownerUserId ?? null;
       return decorateResearchProject({
         ...projectListItem,
@@ -392,8 +466,8 @@ export class ResearchModel {
    * Get project by ID
    * 获取项目详情
    */
-  static async getProjectById(projectId: string): Promise<any | null> {
-    const project = normalizeDocument<any>(
+  static async getProjectById(projectId: string): Promise<ProjectDocument | null> {
+    const project = normalizeDocument<ProjectDocument>(
       await researchProjectsCollection().findOne({ id: projectId })
     );
 
@@ -419,8 +493,8 @@ export class ResearchModel {
    * Get the user's active membership record (normalized role), if any.
    * 读取用户在课题中的有效成员记录；访问策略统一见 ProjectAccessService。
    */
-  static async getActiveProjectMembership(projectId: string, userId: string): Promise<any | null> {
-    const membership = normalizeDocument<any>(
+  static async getActiveProjectMembership(projectId: string, userId: string): Promise<ProjectMemberDocument | null> {
+    const membership = normalizeDocument<ProjectMemberDocument>(
       await projectMembersCollection().findOne(buildActiveMembershipFilter({ project_id: projectId, user_id: userId }))
     );
     return membership ? normalizeMembershipRecord(membership) : null;
@@ -430,7 +504,7 @@ export class ResearchModel {
    * Create project
    * 创建项目
    */
-  static async createProject(data: any, ownerId: string): Promise<string> {
+  static async createProject(data: ProjectWriteFields, ownerId: string): Promise<string> {
     const now = new Date();
     const projectId = generateId();
     const issueNumber = await allocateProjectIssueNumber(countersCollection());
@@ -492,7 +566,7 @@ export class ResearchModel {
    */
   static async updateProject(
     projectId: string,
-    data: any,
+    data: ProjectWriteFields,
     expectedStatus?: ProjectStatus
   ): Promise<'updated' | 'not_found' | 'conflict'> {
     const updateDoc: Record<string, unknown> = pickDefined({
@@ -533,7 +607,7 @@ export class ResearchModel {
     // description keeps its stored text, so re-derive from the merged pair.
     // 议题引用由简介推导，并与正文在同一次 $set 写入，避免正文与索引不一致。
     if (data.description_zh !== undefined || data.description_en !== undefined) {
-      const stored = normalizeDocument<any>(
+      const stored = normalizeDocument<Pick<ReferencedProject, 'description_zh' | 'description_en'>>(
         await researchProjectsCollection().findOne(
           { id: projectId },
           { projection: { _id: 0, description_zh: 1, description_en: 1 } }
@@ -620,12 +694,12 @@ export class ResearchModel {
    * the ids first — this method knows nothing about who is asking.
    * 读取引用目标的展示信息；调用方须先完成权限过滤。
    */
-  static async getTopicReferenceLabels(projectIds: string[]): Promise<any[]> {
+  static async getTopicReferenceLabels(projectIds: string[]): Promise<ReferenceLabel[]> {
     if (projectIds.length === 0) {
       return [];
     }
 
-    return normalizeDocuments<any>(
+    return normalizeDocuments<ReferenceLabel>(
       await researchProjectsCollection()
         .find({ id: { $in: [...new Set(projectIds)] } })
         .project({ _id: 0, id: 1, issue_number: 1, name_zh: 1, name_en: 1 })
@@ -677,7 +751,7 @@ export class ResearchModel {
     userId: string,
     userRole: 'user' | 'admin',
     options: { query?: string; excludeProjectId?: string; limit?: number } = {}
-  ): Promise<any[]> {
+  ): Promise<ReferenceLabel[]> {
     const readableIds = await this.getReadableProjectIds(userId, userRole);
     if (readableIds !== null && readableIds.length === 0) {
       return [];
@@ -708,7 +782,7 @@ export class ResearchModel {
       ];
     }
 
-    return normalizeDocuments<any>(
+    return normalizeDocuments<ReferenceLabel>(
       await researchProjectsCollection()
         .find(filter)
         .sort({ last_activity_at: -1, updated_at: -1 })
@@ -724,11 +798,11 @@ export class ResearchModel {
    * 引用了目标课题的原始来源文档（未做权限过滤，已排除删除的评论）。
    */
   static async findTopicReferenceSources(targetProjectId: string): Promise<{
-    projects: any[];
-    comments: any[];
+    projects: ReferencedProject[];
+    comments: ReferencedComment[];
   }> {
     const [projects, comments] = await Promise.all([
-      normalizeDocuments<any>(
+      normalizeDocuments<ReferencedProject>(
         await researchProjectsCollection()
           .find({ referenced_project_ids: targetProjectId })
           .sort({ last_activity_at: -1, updated_at: -1 })
@@ -743,7 +817,7 @@ export class ResearchModel {
           })
           .toArray()
       ),
-      normalizeDocuments<any>(
+      normalizeDocuments<ReferencedComment>(
         await projectCommentsCollection()
           .find({ referenced_project_ids: targetProjectId, is_deleted: { $ne: true } })
           .sort({ created_at: 1 })
@@ -755,8 +829,8 @@ export class ResearchModel {
     return { projects, comments };
   }
 
-  static async getCurrentProjectCycle(projectId: string): Promise<any | null> {
-    return normalizeDocument<any>(
+  static async getCurrentProjectCycle(projectId: string): Promise<ProjectCycle | null> {
+    return normalizeDocument<ProjectCycle>(
       await projectCyclesCollection().findOne({ project_id: projectId }, { sort: { cycle_number: -1 } })
     );
   }
@@ -766,7 +840,7 @@ export class ResearchModel {
    * were created before cycles existed. No migration needed.
    * 获取当前研究周期；旧课题缺少周期记录时惰性补建第 1 周期，无需迁移。
    */
-  static async ensureCurrentProjectCycle(projectId: string): Promise<any> {
+  static async ensureCurrentProjectCycle(projectId: string): Promise<ProjectCycle> {
     const existing = await this.getCurrentProjectCycle(projectId);
     if (existing) {
       return existing;
@@ -799,7 +873,7 @@ export class ResearchModel {
   // Peer reviews / 同伴评审
   // ============================================================
 
-  private static async enrichProjectReviews(reviews: any[]): Promise<any[]> {
+  private static async enrichProjectReviews(reviews: ReviewDocument[]) {
     if (reviews.length === 0) {
       return [];
     }
@@ -820,9 +894,9 @@ export class ResearchModel {
    * Get current-cycle peer reviews (newest first, enriched with reviewer identity)
    * 获取当前周期的同伴评审（按时间倒序，附评审者身份）
    */
-  static async getProjectReviews(projectId: string): Promise<any[]> {
+  static async getProjectReviews(projectId: string) {
     const cycle = await this.ensureCurrentProjectCycle(projectId);
-    const reviews = normalizeDocuments<any>(
+    const reviews = normalizeDocuments<ReviewDocument>(
       await projectReviewsCollection()
         .find({ project_id: projectId, cycle_id: cycle.id })
         .sort({ updated_at: -1 })
@@ -832,8 +906,8 @@ export class ResearchModel {
     return this.enrichProjectReviews(reviews);
   }
 
-  static async getProjectReviewById(reviewId: string): Promise<any | null> {
-    return normalizeDocument<any>(await projectReviewsCollection().findOne({ id: reviewId }));
+  static async getProjectReviewById(reviewId: string): Promise<ReviewDocument | null> {
+    return normalizeDocument<ReviewDocument>(await projectReviewsCollection().findOne({ id: reviewId }));
   }
 
   /**
@@ -849,7 +923,7 @@ export class ResearchModel {
   ): Promise<{ id: string; created: boolean }> {
     const now = new Date();
     const filter = { project_id: projectId, cycle_id: cycleId, reviewer_id: reviewerId };
-    const existing = normalizeDocument<any>(await projectReviewsCollection().findOne(filter));
+    const existing = normalizeDocument<ReviewDocument>(await projectReviewsCollection().findOne(filter));
 
     if (existing) {
       await projectReviewsCollection().updateOne(
@@ -882,7 +956,7 @@ export class ResearchModel {
         filter,
         { $set: { verdict: data.verdict, content: data.content, updated_at: now } }
       );
-      const current = normalizeDocument<any>(await projectReviewsCollection().findOne(filter));
+      const current = normalizeDocument<ReviewDocument>(await projectReviewsCollection().findOne(filter));
       return { id: current?.id ?? reviewId, created: false };
     }
 
@@ -905,13 +979,13 @@ export class ResearchModel {
   // Project tasks / 任务分工
   // ============================================================
 
-  private static async enrichProjectTasks(tasks: any[]): Promise<any[]> {
+  private static async enrichProjectTasks(tasks: TaskDocument[]) {
     if (tasks.length === 0) {
       return [];
     }
 
     const userMap = await getUserIdentityMap(
-      tasks.flatMap((task) => [task.assignee_user_id, task.created_by]).filter(Boolean)
+      tasks.flatMap((task) => [task.assignee_user_id, task.created_by]).filter((id): id is string => Boolean(id))
     );
 
     return tasks.map((task) => {
@@ -931,9 +1005,9 @@ export class ResearchModel {
    * Get current-cycle tasks (oldest first, enriched with assignee identity)
    * 获取当前周期的任务（按创建时间正序，附负责人身份）
    */
-  static async getProjectTasks(projectId: string): Promise<any[]> {
+  static async getProjectTasks(projectId: string) {
     const cycle = await this.ensureCurrentProjectCycle(projectId);
-    const tasks = normalizeDocuments<any>(
+    const tasks = normalizeDocuments<TaskDocument>(
       await projectTasksCollection()
         .find({ project_id: projectId, cycle_id: cycle.id })
         .sort({ created_at: 1 })
@@ -943,8 +1017,8 @@ export class ResearchModel {
     return this.enrichProjectTasks(tasks);
   }
 
-  static async getProjectTaskById(taskId: string): Promise<any | null> {
-    return normalizeDocument<any>(await projectTasksCollection().findOne({ id: taskId }));
+  static async getProjectTaskById(taskId: string): Promise<TaskDocument | null> {
+    return normalizeDocument<TaskDocument>(await projectTasksCollection().findOne({ id: taskId }));
   }
 
   static async createProjectTask(
@@ -1083,7 +1157,7 @@ export class ResearchModel {
     const now = new Date();
     const normalizedRole = coerceProjectRole(role);
     const normalizedMemberRoleLabel = normalizeMemberRoleLabel(memberRoleLabel);
-    const existing = normalizeDocument<any>(
+    const existing = normalizeDocument<ProjectMemberDocument>(
       await projectMembersCollection().findOne({ project_id: projectId, user_id: userId })
     );
 
@@ -1207,8 +1281,8 @@ export class ResearchModel {
    * Get project members
    * 获取项目成员列表
    */
-  static async getProjectMembers(projectId: string): Promise<any[]> {
-    const members = normalizeDocuments<any>(
+  static async getProjectMembers(projectId: string) {
+    const members = normalizeDocuments<ProjectMemberDocument>(
       await projectMembersCollection().find(buildActiveMembershipFilter({ project_id: projectId })).toArray()
     );
     const project = normalizeDocument<{ owner_user_id?: string | null }>(
@@ -1283,7 +1357,7 @@ export class ResearchModel {
         return false;
       }
 
-      const previousProject = normalizeDocument<any>(
+      const previousProject = normalizeDocument<ProjectDocument>(
         await researchProjectsCollection().findOneAndUpdate(
           {
             id: projectId,
@@ -1329,7 +1403,7 @@ export class ResearchModel {
       filter['pending_leadership_transfer.nominee_user_id'] = nomineeUserId;
     }
 
-    const previousProject = normalizeDocument<any>(
+    const previousProject = normalizeDocument<ProjectDocument>(
       await researchProjectsCollection().findOneAndUpdate(
         filter,
         { $unset: { pending_leadership_transfer: '' } },
@@ -1345,7 +1419,7 @@ export class ResearchModel {
     transferId: string,
     now: Date = new Date()
   ): Promise<PendingLeadershipTransfer | null> {
-    const previousProject = normalizeDocument<any>(
+    const previousProject = normalizeDocument<ProjectDocument>(
       await researchProjectsCollection().findOneAndUpdate(
         {
           id: projectId,
@@ -1378,7 +1452,7 @@ export class ResearchModel {
           throw new LeadershipTransferStaleError();
         }
 
-        const previousProject = normalizeDocument<any>(
+        const previousProject = normalizeDocument<ProjectDocument>(
           await researchProjectsCollection().findOneAndUpdate(
             {
               id: projectId,
@@ -1405,7 +1479,7 @@ export class ResearchModel {
           { session }
         );
 
-        return previousProject.pending_leadership_transfer as PendingLeadershipTransfer;
+        return previousProject.pending_leadership_transfer;
       });
     } catch (error) {
       if (error instanceof LeadershipTransferStaleError) {
@@ -1449,8 +1523,8 @@ export class ResearchModel {
    * Get former project members
    * 获取已退出/被移除的历史成员
    */
-  static async getFormerProjectMembers(projectId: string): Promise<any[]> {
-    const inactiveMembers = normalizeDocuments<any>(
+  static async getFormerProjectMembers(projectId: string) {
+    const inactiveMembers = normalizeDocuments<LegacyFormerMemberSource>(
       await projectMembersCollection().find(buildInactiveMembershipFilter({ project_id: projectId })).toArray()
     ).sort(compareByRemovedAtDesc);
     const activeMembers = normalizeDocuments<{ user_id: string }>(
@@ -1460,25 +1534,25 @@ export class ResearchModel {
         .toArray()
     );
     const legacySources = await Promise.all([
-      normalizeDocuments<any>(
+      normalizeDocuments<FormerMemberActivity>(
         await applicationsCollection()
           .find({ project_id: projectId, status: 'approved' })
           .project({ _id: 0, user_id: 1, created_at: 1, reviewed_at: 1 })
           .toArray()
       ),
-      normalizeDocuments<any>(
+      normalizeDocuments<FormerMemberActivity>(
         await projectCommentsCollection()
           .find({ project_id: projectId })
           .project({ _id: 0, user_id: 1, created_at: 1, updated_at: 1 })
           .toArray()
       ),
-      normalizeDocuments<any>(
+      normalizeDocuments<FormerMemberActivity>(
         await activityLogCollection()
           .find({ project_id: projectId })
           .project({ _id: 0, user_id: 1, created_at: 1 })
           .toArray()
       ),
-      normalizeDocuments<any>(
+      normalizeDocuments<FormerMemberActivity>(
         await creatorProfilesCollection()
           .find({ project_id: projectId })
           .project({ _id: 0, user_id: 1, created_at: 1, updated_at: 1 })
@@ -1530,8 +1604,8 @@ export class ResearchModel {
    * Get a project membership record regardless of active state
    * 获取指定成员的成员关系记录（含 inactive）
    */
-  static async getProjectMembership(projectId: string, userId: string): Promise<any | null> {
-    const membership = normalizeDocument<any>(
+  static async getProjectMembership(projectId: string, userId: string): Promise<ProjectMemberDocument | null> {
+    const membership = normalizeDocument<ProjectMemberDocument>(
       await projectMembersCollection().findOne({ project_id: projectId, user_id: userId })
     );
     return membership ? normalizeMembershipRecord(membership) : null;
@@ -1561,7 +1635,7 @@ export class ResearchModel {
     };
   }
 
-  private static async enrichProjectEvidence(evidenceItems: any[]): Promise<any[]> {
+  private static async enrichProjectEvidence(evidenceItems: EvidenceDocument[]) {
     if (evidenceItems.length === 0) {
       return [];
     }
@@ -1583,8 +1657,8 @@ export class ResearchModel {
    * Get project evidence
    * 获取课题证据库记录
    */
-  static async getProjectEvidence(projectId: string): Promise<any[]> {
-    const evidenceItems = normalizeDocuments<any>(
+  static async getProjectEvidence(projectId: string) {
+    const evidenceItems = normalizeDocuments<EvidenceDocument>(
       await evidenceCollection()
         .find({ project_id: projectId })
         .sort({ created_at: -1 })
@@ -1594,8 +1668,8 @@ export class ResearchModel {
     return this.enrichProjectEvidence(orderProjectEvidenceDocuments(evidenceItems));
   }
 
-  static async getProjectEvidenceById(evidenceId: string): Promise<any | null> {
-    const evidence = normalizeDocument<any>(await evidenceCollection().findOne({ id: evidenceId }));
+  static async getProjectEvidenceById(evidenceId: string) {
+    const evidence = normalizeDocument<EvidenceDocument>(await evidenceCollection().findOne({ id: evidenceId }));
     if (!evidence) {
       return null;
     }
@@ -1795,8 +1869,8 @@ export class ResearchModel {
    * Get project discussion comments
    * 获取课题讨论评论
    */
-  static async getProjectDiscussionComments(projectId: string): Promise<any[]> {
-    const comments = normalizeDocuments<any>(
+  static async getProjectDiscussionComments(projectId: string) {
+    const comments = normalizeDocuments<DiscussionComment>(
       await projectCommentsCollection().find({ project_id: projectId }).sort({ created_at: 1 }).toArray()
     );
     if (comments.length === 0) {
@@ -1812,7 +1886,7 @@ export class ResearchModel {
       ),
     ]);
 
-    const members = normalizeDocuments<any>(rawMembers);
+    const members = normalizeDocuments<ProjectMemberDocument>(rawMembers);
     const project = normalizeDocument<{ owner_user_id?: string | null }>(rawProject);
     const ownerUserId = resolveProjectOwnerStates(
       [{ id: projectId, owner_user_id: project?.owner_user_id }],
@@ -1868,7 +1942,7 @@ export class ResearchModel {
     limit: number = 8
   ): Promise<ResearchDiscussionDigestItem[]> {
     const safeLimit = Math.min(20, Math.max(1, Math.floor(limit)));
-    const comments = normalizeDocuments<any>(
+    const comments = normalizeDocuments<Pick<DiscussionComment, 'user_id' | 'content' | 'image_urls' | 'video_urls' | 'created_at'>>(
       await projectCommentsCollection()
         .find({ project_id: projectId, is_deleted: { $ne: true } })
         .sort({ created_at: -1 })
@@ -1896,8 +1970,8 @@ export class ResearchModel {
    * Get project discussion comment by ID
    * 获取课题讨论评论详情
    */
-  static async getProjectDiscussionCommentById(commentId: string): Promise<any | null> {
-    const comment = normalizeDocument<any>(await projectCommentsCollection().findOne({ id: commentId }));
+  static async getProjectDiscussionCommentById(commentId: string): Promise<DiscussionComment | null> {
+    const comment = normalizeDocument<DiscussionComment>(await projectCommentsCollection().findOne({ id: commentId }));
     if (!comment) {
       return null;
     }
@@ -2049,7 +2123,7 @@ export class ResearchModel {
     action: string,
     targetType: string,
     targetId: string,
-    changes?: any
+    changes?: unknown
   ): Promise<string> {
     const activityId = generateId();
 
@@ -2072,9 +2146,18 @@ export class ResearchModel {
    * Get project activity
    * 获取项目活动日志
    */
-  static async getProjectActivity(projectId: string, limit: number = 50): Promise<any[]> {
+  static async getProjectActivity(projectId: string, limit: number = 50) {
     const safeLimit = Math.max(1, Math.floor(limit));
-    const activities = normalizeDocuments<any>(
+    const activities = normalizeDocuments<{
+      id: string;
+      project_id: string;
+      user_id: string;
+      action: string;
+      target_type: string;
+      target_id: string;
+      changes: unknown;
+      created_at: Date;
+    }>(
       await activityLogCollection()
         .find({ project_id: projectId })
         .sort({ created_at: -1 })
@@ -2097,7 +2180,7 @@ export class ResearchModel {
    * Get task board data
    * 获取任务看板数据
    */
-  static async getTaskBoard(projectId: string): Promise<any> {
+  static async getTaskBoard(projectId: string) {
     const canvases = normalizeDocuments<{ id: string }>(
       await canvasesCollection().find({ project_id: projectId }).project({ _id: 0, id: 1 }).toArray()
     );

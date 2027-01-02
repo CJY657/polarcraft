@@ -6,7 +6,8 @@
  * 每位学生一行的测验成绩聚合表与整体统计，沿用 AdminActivityPage 的手写表格/统计卡片风格。
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Award,
   ChevronLeft,
@@ -22,8 +23,6 @@ import { PersistentHeader } from '@/components/shared/PersistentHeader';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
   adminQuizApi,
-  type AdminQuizListResult,
-  type AdminQuizStats,
 } from '@/lib/quiz.service';
 import { tierLabelZh, tierStyle } from '@/feature/quiz/quizTiers';
 import { cn } from '@/utils/classNames';
@@ -37,47 +36,20 @@ export default function AdminQuizPage() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const [stats, setStats] = useState<AdminQuizStats | null>(null);
-  const [list, setList] = useState<AdminQuizListResult | null>(null);
   const [page, setPage] = useState(1);
   const [sortBy, setSortBy] = useState<SortBy>('best_percent');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [retryKey, setRetryKey] = useState(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-
-    void Promise.all([
-      adminQuizApi.stats(),
-      adminQuizApi.list({ page, pageSize: PAGE_SIZE, sortBy, sortOrder, search: search || undefined }),
-    ])
-      .then(([statsData, listData]) => {
-        if (!cancelled) {
-          setStats(statsData);
-          setList(listData);
-        }
-      })
-      .catch((loadError) => {
-        if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : '测验成绩暂时无法加载');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [page, sortBy, sortOrder, search, retryKey]);
+  const fetchData = useCallback(() => Promise.all([
+    adminQuizApi.stats(),
+    adminQuizApi.list({ page, pageSize: PAGE_SIZE, sortBy, sortOrder, search: search || undefined }),
+  ]), [page, sortBy, sortOrder, search]);
+  const { data: quizData, error, isLoading, reload } = useAsyncResource(
+    fetchData, '测验成绩暂时无法加载',
+  );
+  const [stats, list] = quizData ?? [null, null];
 
   const tiers = stats?.tiers ?? list?.tiers ?? [];
   const totalPages = list ? Math.max(Math.ceil(list.total / PAGE_SIZE), 1) : 1;
@@ -139,7 +111,7 @@ export default function AdminQuizPage() {
           </div>
           <button
             type="button"
-            onClick={() => setRetryKey((key) => key + 1)}
+            onClick={() => void reload()}
             className={cn(
               'inline-flex items-center gap-2 self-start rounded-xl border px-4 py-2 text-sm font-medium transition',
               isDark

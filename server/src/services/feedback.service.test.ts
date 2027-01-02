@@ -26,7 +26,7 @@ vi.mock('../utils/logger.js', () => ({
 
 import { FeedbackService } from './feedback.service.js';
 
-const storedFeedback = {
+const legacyFeedback = {
   id: 'feedback-1',
   category: 'product' as const,
   subject: '建议增加截图反馈',
@@ -37,7 +37,6 @@ const storedFeedback = {
   page_path: '/feedback',
   contact_name: null,
   contact_email: null,
-  image_url: '/uploads/courses/feedback/image/screenshot.png',
   user_id: null,
   username: null,
   user_role: null,
@@ -47,6 +46,11 @@ const storedFeedback = {
   ip_address: null,
   user_agent: null,
   created_at: new Date('2026-08-27T00:00:00.000Z'),
+};
+
+const storedFeedback = {
+  ...legacyFeedback,
+  image_url: '/uploads/courses/feedback/image/screenshot.png',
 };
 
 describe('FeedbackService image lifecycle', () => {
@@ -71,7 +75,6 @@ describe('FeedbackService image lifecycle', () => {
   });
 
   it('normalizes legacy records without an image field for admin listing', async () => {
-    const { image_url: _imageUrl, ...legacyFeedback } = storedFeedback;
     model.list.mockResolvedValue([legacyFeedback]);
     model.count.mockResolvedValue(1);
 

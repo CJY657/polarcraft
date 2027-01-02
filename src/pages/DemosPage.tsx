@@ -1,6 +1,7 @@
 // src/pages/DemosPage.tsx
 // Demos Page Component - Interactive simulations and visualizations for polarization concepts
 
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useState, useEffect, useRef, Suspense } from "react";
 import { Link, useSearchParams, useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -50,7 +51,6 @@ const DEMOS: DemoItem[] = [
     descriptionKey: "demos.theorySimulation.units.unit1.demos.visuphyPolarization.description",
     visualType: "3D",
   },
-
 
   // 单元2 - 光散射与部分偏振形成机制
   //
@@ -127,7 +127,7 @@ export function DemosPage() {
   const [searchParams] = useSearchParams();
   const { screenWidth } = useIsMobile();
   const isCompact = screenWidth < 1280;
-  const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+  const [showMobileSidebar, setShowMobileSidebar] = useKeyedState([urlDemoId], false);
   const [showDesktopSidebar, setShowDesktopSidebar] = useState(true);
   const drawerRef = useRef<HTMLDialogElement>(null);
 
@@ -150,10 +150,6 @@ export function DemosPage() {
       navigate(`/demos/${queryDemo}${paramString ? `?${paramString}` : ""}`, { replace: true });
     }
   }, [urlDemoId, searchParams, navigate]);
-
-  useEffect(() => {
-    setShowMobileSidebar(false);
-  }, [urlDemoId]);
 
   useEffect(() => {
     if (bookChapter === undefined) return;

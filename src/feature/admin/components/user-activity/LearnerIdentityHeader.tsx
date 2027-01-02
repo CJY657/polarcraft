@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { Link } from 'react-router-dom';
 import {
   Check,
@@ -55,11 +55,7 @@ export function LearnerIdentityHeader({
   onDraftChange: (next: ActivityDateRange) => void;
   onApplyCustomRange: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    setCopied(false);
-  }, [userId]);
+  const [copied, setCopied] = useKeyedState([userId], false);
 
   const avatarUrl = detail?.account?.avatar_url ?? profile?.user.avatar_url ?? null;
   const displayName = detail?.display_name || '用户活动详情';

@@ -39,13 +39,18 @@ function getUniqueCommentImages(comments: Awaited<ReturnType<typeof researchApi.
   return [...urls];
 }
 
-export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: ProjectCoverDialogProps) {
+export function ProjectCoverDialog(props: ProjectCoverDialogProps) {
+  if (!props.isOpen || !props.project) return null;
+  return <ProjectCoverDialogContent key={props.project?.id} {...props} />;
+}
+
+function ProjectCoverDialogContent({ isOpen, onClose, project, onSuccess }: ProjectCoverDialogProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedCoverUrl, setSelectedCoverUrl] = useState<string | null>(null);
+  const [selectedCoverUrl, setSelectedCoverUrl] = useState<string | null>(project?.thumbnail || null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [discussionImages, setDiscussionImages] = useState<string[]>([]);
-  const [isLoadingImages, setIsLoadingImages] = useState(false);
+  const [isLoadingImages, setIsLoadingImages] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,14 +59,6 @@ export function ProjectCoverDialog({ isOpen, onClose, project, onSuccess }: Proj
     if (!isOpen || !project) {
       return;
     }
-
-    setSelectedCoverUrl(project.thumbnail || null);
-    setSelectedFile(null);
-    setLocalPreviewUrl(null);
-    setDiscussionImages([]);
-    setIsConfirmingDelete(false);
-    setError(null);
-    setIsLoadingImages(true);
 
     let cancelled = false;
     researchApi

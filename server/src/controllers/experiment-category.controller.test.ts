@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +16,7 @@ const categories = [
 async function invoke(operation: keyof typeof ExperimentCategoryController, body = {}, categoryId = 'cat-1') {
   const res = { success: vi.fn(), error: vi.fn() };
   const next = vi.fn();
-  ExperimentCategoryController[operation]({ params: { id: 'course-1', categoryId }, body } as any, res as any, next);
+  ExperimentCategoryController[operation]({ params: { id: 'course-1', categoryId }, body } as unknown as Request, res as unknown as Response, next);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(next).not.toHaveBeenCalled();
   return res;

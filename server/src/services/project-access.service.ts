@@ -25,8 +25,8 @@ import type {
 export type ProjectAccessLevel = 'read' | 'write' | 'manage' | 'discussion';
 
 export interface ResearchProjectAccess {
-  project: any | null;
-  membership: any | null;
+  project: Awaited<ReturnType<typeof ResearchModel.getProjectById>>;
+  membership: Awaited<ReturnType<typeof ResearchModel.getActiveProjectMembership>>;
   role: ResearchProjectRole | null;
   ownerUserId: string | null;
   ownerStateValid: boolean;
@@ -101,7 +101,10 @@ export class ProjectAccessService {
    * Map a required access level onto an access decision.
    * 判断访问结果是否满足所需权限级别。
    */
-  static hasPermission(access: ResearchProjectAccess, level: ProjectAccessLevel): boolean {
+  static hasPermission(
+    access: Pick<ResearchProjectAccess, 'canRead' | 'canWrite' | 'canManage' | 'canAccessDiscussion'>,
+    level: ProjectAccessLevel
+  ): boolean {
     return {
       read: access.canRead,
       write: access.canWrite,

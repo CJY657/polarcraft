@@ -1,3 +1,4 @@
+import type { Request, RequestHandler, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -7,7 +8,7 @@ import {
   validateUpdateProfile,
 } from './validation.middleware.js';
 
-type Middleware = (req: any, res: any, next: (error?: unknown) => void) => void | Promise<void>;
+type Middleware = RequestHandler;
 
 async function runValidationStack(
   stack: Middleware[],
@@ -23,7 +24,7 @@ async function runValidationStack(
   const next = vi.fn();
 
   for (const middleware of stack) {
-    await middleware(req, res, next);
+    await middleware(req as Request, res as unknown as Response, next);
     if (res.json.mock.calls.length > 0) {
       break;
     }

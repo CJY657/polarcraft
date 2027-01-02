@@ -1,3 +1,4 @@
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -332,14 +333,12 @@ export function HomePage() {
     knowledgeTag: "foundation",
   });
 
-  const [quizHistory, setQuizHistory] = useState<MyQuizAttemptsResult | null>(null);
-  const [unreadTopicItems, setUnreadTopicItems] = useState<UserNotification[]>([]);
+  const [quizHistory, setQuizHistory] = useKeyedState<MyQuizAttemptsResult | null>([isLoggedIn, user?.id], null);
+  const [unreadTopicItems, setUnreadTopicItems] = useKeyedState<UserNotification[]>([isLoggedIn, user?.id], []);
   const [logoFailed, setLogoFailed] = useState(false);
 
   useEffect(() => {
     if (!isLoggedIn) {
-      setQuizHistory(null);
-      setUnreadTopicItems([]);
       return;
     }
 
@@ -375,7 +374,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [isLoggedIn, user?.id]);
+  }, [isLoggedIn, user?.id, setQuizHistory, setUnreadTopicItems]);
 
   const continueSummary = useMemo(() => {
     const allExperiments = flattenHierarchyExperiments(hierarchy.units);
@@ -919,7 +918,6 @@ export function HomePage() {
             </div>
           </section>
         ) : null}
-
 
         {/* ============ COURSE PHILOSOPHY BAND ============ */}
         <section className="rounded-[1.5rem] bg-clay-surface-soft px-6 py-10 text-center sm:rounded-[2rem] sm:px-10 sm:py-14 lg:px-16 lg:py-16">

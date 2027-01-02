@@ -94,13 +94,15 @@ export class TopicReferenceService {
     );
 
     return readable
-      .filter((target): target is any => target !== null)
-      .filter((target) => Number.isSafeInteger(target.issue_number) && target.issue_number > 0)
+      .filter((target) => target !== null)
+      .filter((target): target is typeof target & { issue_number: number } =>
+        target.issue_number !== null && Number.isSafeInteger(target.issue_number) && target.issue_number > 0
+      )
       .map((target) => ({
-        number: target.issue_number as number,
-        project_id: target.id as string,
-        name_zh: (target.name_zh as string) ?? '',
-        name_en: (target.name_en as string) ?? null,
+        number: target.issue_number,
+        project_id: target.id,
+        name_zh: target.name_zh ?? '',
+        name_en: target.name_en ?? null,
       }));
   }
 
@@ -135,20 +137,20 @@ export class TopicReferenceService {
   ): Promise<{ items: BacklinkGroup[]; total: number }> {
     const [target] = await ResearchModel.getTopicReferenceLabels([targetProjectId]);
     const targetIssueNumber = Number.isSafeInteger(target?.issue_number)
-      ? (target.issue_number as number)
+      ? target.issue_number
       : null;
 
     const { projects, comments } = await ResearchModel.findTopicReferenceSources(targetProjectId);
     const resolveAccess = createAccessResolver(viewer);
 
-    const describedBy = new Map<string, any>();
+    const describedBy = new Map<string, (typeof projects)[number]>();
     for (const project of projects) {
       if (project.id !== targetProjectId) {
         describedBy.set(project.id, project);
       }
     }
 
-    const commentsBySource = new Map<string, any[]>();
+    const commentsBySource = new Map<string, typeof comments>();
     for (const comment of comments) {
       // A topic's own discussion referencing itself is noise, not a backlink.
       if (comment.project_id === targetProjectId) continue;

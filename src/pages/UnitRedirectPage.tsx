@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, Loader2 } from "lucide-react";
@@ -13,8 +14,8 @@ export default function UnitRedirectPage() {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
   const { theme } = useTheme();
-  const [status, setStatus] = useState<RedirectState>("loading");
-  const [message, setMessage] = useState("");
+  const [status, setStatus] = useKeyedState<RedirectState>([unitId, i18n.language], "loading");
+  const [message, setMessage] = useKeyedState([unitId, i18n.language], "");
 
   const isZh = i18n.language === "zh-CN";
 
@@ -25,9 +26,6 @@ export default function UnitRedirectPage() {
     }
 
     let isCancelled = false;
-
-    setStatus("loading");
-    setMessage("");
 
     unitApi
       .getPublicUnitCourses(unitId)
@@ -64,7 +62,7 @@ export default function UnitRedirectPage() {
     return () => {
       isCancelled = true;
     };
-  }, [isZh, navigate, unitId]);
+  }, [isZh, navigate, unitId, setStatus, setMessage]);
 
   if (status === "loading") {
     return (

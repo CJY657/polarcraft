@@ -346,7 +346,7 @@ describe('ProjectDiscussionSection', () => {
     await waitFor(() => {
       expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
     });
-    expect((HTMLElement.prototype.scrollIntoView as any).mock.contexts[0]).toBe(
+    expect(vi.mocked(HTMLElement.prototype.scrollIntoView).mock.contexts[0]).toBe(
       document.getElementById('discussion-comments')
     );
   });
@@ -387,7 +387,7 @@ describe('ProjectDiscussionSection', () => {
       expect(screen.getByText('目标回复')).toBeTruthy();
     });
     await waitFor(() => {
-      const scrollMock = HTMLElement.prototype.scrollIntoView as any;
+      const scrollMock = vi.mocked(HTMLElement.prototype.scrollIntoView);
       const scrollContexts = scrollMock.mock.contexts;
       expect(scrollContexts[scrollContexts.length - 1]).toBe(
         document.getElementById('discussion-comment-reply-comment')

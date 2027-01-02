@@ -1,3 +1,6 @@
+import type { Request, RequestHandler, Response } from 'express';
+import type { PendingLeadershipTransfer } from '../models/research.model.js';
+import type { ResearchProjectAccess } from '../services/project-access.service.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
@@ -88,7 +91,7 @@ const {
     getProjectAccess: vi.fn(),
     // The level → capability mapping is policy the controller relies on, so the
     // real implementation is kept here rather than stubbed.
-    hasPermission: vi.fn((access: any, level: string) => ({
+    hasPermission: vi.fn((access: ResearchProjectAccess, level: string) => ({
       read: access.canRead,
       write: access.canWrite,
       manage: access.canManage,
@@ -101,8 +104,8 @@ const {
   // What each viewer may see is covered by topic-view.service.test.ts against a
   // real database; handlers here only need to pass views through and map denials.
   mockTopicViewService: {
-    getDetail: vi.fn(async (projectId: string): Promise<any> => ({ ok: true, view: { id: projectId } })),
-    listMyProjects: vi.fn(async (): Promise<any[]> => []),
+    getDetail: vi.fn(async (projectId: string): Promise<unknown> => ({ ok: true, view: { id: projectId } })),
+    listMyProjects: vi.fn(async (): Promise<unknown[]> => []),
   },
 }));
 
@@ -157,12 +160,12 @@ function createResponse() {
 }
 
 async function invokeHandler(
-  handler: (req: any, res: any, next: (error?: unknown) => void) => void,
-  req: any,
+  handler: RequestHandler,
+  req: Record<string, unknown>,
   res: ReturnType<typeof createResponse>
 ) {
   const next = vi.fn();
-  handler(req, res, next);
+  handler(req as unknown as Request, res as unknown as Response, next);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(next).not.toHaveBeenCalled();
 }
@@ -3178,7 +3181,7 @@ describe('ResearchController leadership transfers', () => {
     mockNotificationModel.deleteNotification.mockResolvedValue(true);
     mockProfileModel.getPendingApplication.mockResolvedValue(null);
     mockResearchModel.getFormerProjectMembers.mockResolvedValue([]);
-    mockResearchModel.getLeadershipTransferIdentityView.mockImplementation(async (transfer: any) => ({
+    mockResearchModel.getLeadershipTransferIdentityView.mockImplementation(async (transfer: PendingLeadershipTransfer) => ({
       id: transfer.id,
       nominee: { user_id: transfer.nominee_user_id, username: 'member' },
       outgoing_owner: { user_id: transfer.outgoing_owner_user_id, username: 'owner' },

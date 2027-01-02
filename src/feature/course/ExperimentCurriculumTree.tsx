@@ -7,6 +7,7 @@
  * 以便键盘与读屏行为保持原生语义。
  */
 
+import { useKeyedState } from '@/hooks/useKeyedState';
 import {
   useCallback,
   useEffect,
@@ -109,21 +110,19 @@ export function ExperimentCurriculumTree({
   const activeDataCategoryId = experimentalDataFiles.find((file) => file.id === activeExperimentalDataFileId)?.experimentCategoryId;
   const presentationCategoryId = activePresentationCategoryId && categoryIds.has(activePresentationCategoryId) ? activePresentationCategoryId : null;
   const dataCategoryId = activeDataCategoryId && categoryIds.has(activeDataCategoryId) ? activeDataCategoryId : null;
-  const [expandedUnitId, setExpandedUnitId] = useState<string | null>(activeUnitId);
+  const [expandedUnitId, setExpandedUnitId] = useKeyedState<string | null>([activeUnitId], activeUnitId);
   const [expandedCategories, setExpandedCategories] = useState(() => ({
     experimentId: activeExperimentId,
     ids: new Set([presentationCategoryId, dataCategoryId].filter((id): id is string => Boolean(id))),
   }));
-  const [isActiveExperimentExpanded, setIsActiveExperimentExpanded] = useState(true);
+  const [isActiveExperimentExpanded, setIsActiveExperimentExpanded] = useKeyedState([activeExperimentId], true);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filterQuery, setFilterQuery] = useState("");
   const treeListRef = useRef<HTMLUListElement>(null);
   const activeExperimentButtonRef = useRef<HTMLButtonElement>(null);
   const filterInputRef = useRef<HTMLInputElement>(null);
   const filterToggleRef = useRef<HTMLButtonElement>(null);
-  const prevStatusesRef = useRef<Record<string, CurriculumItemStatus> | undefined>(
-    progress?.statuses,
-  );
+  const [prevStatuses, setPrevStatuses] = useState(progress?.statuses);
   const [justCompletedIds, setJustCompletedIds] = useState<Set<string>>(() => new Set());
   const hasInitialScrolledRef = useRef(false);
   const lastScrolledExperimentIdRef = useRef<string | null>(null);
@@ -172,23 +171,16 @@ export function ExperimentCurriculumTree({
   }
 
   // 只保持激活路径展开：单元与实验跟随当前实验同步
-  useEffect(() => {
-    setExpandedUnitId(activeUnitId);
-  }, [activeUnitId]);
-
-  // 文件选择变化时展开其分类；切换实验不继承旧实验的展开状态。
-  useEffect(() => {
-    setExpandedCategories((current) => {
-      const ids = new Set(current.experimentId === activeExperimentId ? current.ids : []);
-      if (presentationCategoryId) ids.add(presentationCategoryId);
-      if (dataCategoryId) ids.add(dataCategoryId);
-      return { experimentId: activeExperimentId, ids };
-    });
-  }, [activeExperimentId, presentationCategoryId, dataCategoryId]);
-
-  useEffect(() => {
-    setIsActiveExperimentExpanded(true);
-  }, [activeExperimentId]);
+  const [activeCategories, setActiveCategories] = useState({ presentationCategoryId, dataCategoryId });
+  if (expandedCategories.experimentId !== activeExperimentId ||
+      activeCategories.presentationCategoryId !== presentationCategoryId ||
+      activeCategories.dataCategoryId !== dataCategoryId) {
+    setActiveCategories({ presentationCategoryId, dataCategoryId });
+    const ids = new Set(expandedCategories.experimentId === activeExperimentId ? expandedCategories.ids : []);
+    if (presentationCategoryId) ids.add(presentationCategoryId);
+    if (dataCategoryId) ids.add(dataCategoryId);
+    setExpandedCategories({ experimentId: activeExperimentId, ids });
+  }
 
   useEffect(() => {
     if (isFilterOpen) {
@@ -196,24 +188,16 @@ export function ExperimentCurriculumTree({
     }
   }, [isFilterOpen]);
 
-  useEffect(() => {
-    const currentStatuses = progress?.statuses;
-    const prevStatuses = prevStatusesRef.current;
-    prevStatusesRef.current = currentStatuses;
-    if (!currentStatuses || !prevStatuses) {
-      return;
+  const currentStatuses = progress?.statuses;
+  if (currentStatuses !== prevStatuses) {
+    setPrevStatuses(currentStatuses);
+    if (currentStatuses && prevStatuses) {
+      const completed = Object.keys(currentStatuses).filter((id) =>
+        currentStatuses[id] === "completed" && prevStatuses[id] !== "completed",
+      );
+      if (completed.length) setJustCompletedIds(new Set(completed));
     }
-    const newlyCompleted: string[] = [];
-    for (const [id, status] of Object.entries(currentStatuses)) {
-      const previous = prevStatuses[id] ?? "not_started";
-      if (status === "completed" && previous !== "completed") {
-        newlyCompleted.push(id);
-      }
-    }
-    if (newlyCompleted.length > 0) {
-      setJustCompletedIds(new Set(newlyCompleted));
-    }
-  }, [progress?.statuses]);
+  }
 
   useEffect(() => {
     if (!activeExperimentId) {
@@ -246,7 +230,7 @@ export function ExperimentCurriculumTree({
 
   const toggleUnit = useCallback((unitId: string) => {
     setExpandedUnitId((currentUnitId) => (currentUnitId === unitId ? null : unitId));
-  }, []);
+  }, [setExpandedUnitId]);
 
   const toggleCategory = useCallback((categoryId: string) => {
     setExpandedCategories((current) => {
@@ -392,7 +376,7 @@ export function ExperimentCurriculumTree({
           break;
       }
     },
-    [activeExperimentId, isFiltering, toggleCategory, toggleUnit],
+    [activeExperimentId, isFiltering, setIsActiveExperimentExpanded, toggleCategory, toggleUnit],
   );
 
   const focusRingClass =

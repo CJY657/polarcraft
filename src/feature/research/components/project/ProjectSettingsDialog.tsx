@@ -21,24 +21,27 @@ interface ProjectSettingsDialogProps {
 const fieldLabelClass = 'mb-1.5 block text-base font-medium text-[var(--paper-foreground)]';
 const fieldInputClass = 'research-input w-full rounded-xl px-4 py-2.5 text-base';
 
-export function ProjectSettingsDialog({ isOpen, onClose, projectId, onSuccess }: ProjectSettingsDialogProps) {
+export function ProjectSettingsDialog(props: ProjectSettingsDialogProps) {
+  if (!props.isOpen) return null;
+  return <ProjectSettingsDialogContent key={props.projectId} {...props} />;
+}
+
+function ProjectSettingsDialogContent({ isOpen, onClose, projectId, onSuccess }: ProjectSettingsDialogProps) {
   const { t } = useTranslation();
 
   const [settings, setSettings] = useState<ProjectSettings | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(Boolean(projectId));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
   // Load settings on open
   useEffect(() => {
     if (isOpen && projectId) {
-      setIsLoading(true);
       profileApi.getProjectSettings(projectId)
         .then(setSettings)
         .catch(console.error)
         .finally(() => setIsLoading(false));
     }
-    setError('');
   }, [isOpen, projectId]);
 
   const handleSubmit = async (e: FormEvent) => {

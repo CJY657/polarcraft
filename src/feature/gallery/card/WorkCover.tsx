@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useTranslation } from 'react-i18next';
 import { FileText, FolderKanban, Presentation } from 'lucide-react';
 import { cn } from '@/utils/classNames';
@@ -33,11 +33,7 @@ export function WorkCover({
 }: WorkCoverProps) {
   const { i18n } = useTranslation();
   const isZh = i18n.language.startsWith('zh');
-  const [imgFailed, setImgFailed] = useState(false);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [work.coverImage]);
+  const [imgFailed, setImgFailed] = useKeyedState([work.coverImage], false);
 
   const title = work.title[i18n.language] || work.title['zh-CN'];
   const authorSummary = work.authors

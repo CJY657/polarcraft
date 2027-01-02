@@ -4,11 +4,10 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   PROJECT_LIFECYCLE_STATUSES,
-  ProjectLifecycleBadges,
-  ProjectLifecycleJourney,
   getProjectStatusControlOptions,
   getProjectStatusMeta,
-} from './projectLifecycle';
+} from './projectStatus';
+import { ProjectLifecycleBadges, ProjectLifecycleJourney } from './projectLifecycle';
 
 describe('research project lifecycle metadata', () => {
   it('defines all eight lifecycle states in transition order', () => {

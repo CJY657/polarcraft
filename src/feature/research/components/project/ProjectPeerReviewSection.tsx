@@ -6,6 +6,8 @@
  * 评审在课题展示后仍然保留，作为公开的评审记录。
  */
 
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
@@ -24,7 +26,6 @@ import { cn } from '@/utils/classNames';
 import { formatUserIdentity, getUserIdentityInitial } from '@/lib/identity';
 import {
   researchApi,
-  type ProjectReview,
   type ProjectReviewVerdict,
 } from '@/lib/research.service';
 import { profileApi } from '@/lib/profile.service';
@@ -73,12 +74,14 @@ export function ProjectPeerReviewSection({
   usePublicEndpoint = false,
   onContentChange,
 }: ProjectPeerReviewSectionProps) {
-  const [reviews, setReviews] = useState<ProjectReview[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const fetchReviews = useCallback(
+    () => usePublicEndpoint ? profileApi.getPublicProjectReviews(projectId) : researchApi.getProjectReviews(projectId),
+    [projectId, usePublicEndpoint],
+  );
+  const { data: reviewsData, error: loadError, isLoading, reload: loadReviews } =
+    useAsyncResource(fetchReviews, '加载同伴评审失败');
+  const reviews = reviewsData ?? [];
 
-  const [verdict, setVerdict] = useState<ProjectReviewVerdict>('approve');
-  const [content, setContent] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -88,37 +91,12 @@ export function ProjectPeerReviewSection({
   const myReview = currentUserId
     ? reviews.find((review) => review.reviewer_id === currentUserId) ?? null
     : null;
+  const reviewKey = [myReview?.id, myReview?.updated_at];
+  const [verdict, setVerdict] = useKeyedState<ProjectReviewVerdict>(reviewKey, myReview?.verdict ?? 'approve');
+  const [content, setContent] = useKeyedState(reviewKey, myReview?.content ?? '');
   const canSubmitReview = Boolean(
     !usePublicEndpoint && currentUserId && !isActiveMember && isReviewPending
   );
-
-  const loadReviews = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
-
-    try {
-      const items = usePublicEndpoint
-        ? await profileApi.getPublicProjectReviews(projectId)
-        : await researchApi.getProjectReviews(projectId);
-      setReviews(items);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '加载同伴评审失败');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [projectId, usePublicEndpoint]);
-
-  useEffect(() => {
-    void loadReviews();
-  }, [loadReviews]);
-
-  // 已有评审时把表单预填为自己的评审，便于直接修改
-  useEffect(() => {
-    if (myReview) {
-      setVerdict(myReview.verdict);
-      setContent(myReview.content);
-    }
-  }, [myReview?.id, myReview?.updated_at]);
 
   const hasContent = isReviewPending || reviews.length > 0;
 

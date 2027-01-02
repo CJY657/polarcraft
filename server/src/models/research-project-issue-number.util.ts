@@ -2,11 +2,6 @@ import type { Collection } from 'mongodb';
 
 const PROJECT_ISSUE_COUNTER_ID = 'research_project_issue_number';
 
-interface ProjectIssueCounterDocument {
-  _id: string;
-  value: number;
-}
-
 // ponytail: the shared `counters` collection is untyped (Document, _id: ObjectId),
 // so the string-_id filter needs one cast instead of a typed collection everywhere.
 const COUNTER_FILTER = { _id: PROJECT_ISSUE_COUNTER_ID } as unknown as Record<string, never>;

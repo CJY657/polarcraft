@@ -3,7 +3,7 @@
  * 用户下拉菜单组件 - 提供完整的用户导航和操作功能
  */
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -109,10 +109,14 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
   const [isOpen, setIsOpen] = useState(false);
   const [showAdminSubmenu, setShowAdminSubmenu] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(-1);
+  if (!isOpen && (focusedIndex !== -1 || showAdminSubmenu)) {
+    setFocusedIndex(-1);
+    setShowAdminSubmenu(false);
+  }
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // 菜单项定义
-  const menuItems: MenuItem[] = [
+  const menuItems = useMemo<MenuItem[]>(() => [
     {
       id: 'profile',
       label: t('profile.title', '个人中心'),
@@ -167,10 +171,10 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
       icon: LogOut,
       dividerBefore: true,
     },
-  ];
+  ], [t, user?.role]);
 
   // 子菜单项
-  const adminSubmenuItems = [
+  const adminSubmenuItems = useMemo(() => [
     {
       id: 'content',
       label: t('admin.unitsAndExperiments', '单元与实验'),
@@ -201,7 +205,7 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
       icon: MessageSquareText,
       href: '/admin/feedback',
     },
-  ];
+  ], [t]);
 
   // 处理菜单项点击
   const handleItemClick = useCallback(
@@ -225,10 +229,10 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
   );
 
   // 处理子菜单项点击
-  const handleSubmenuItemClick = (href: string) => {
+  const handleSubmenuItemClick = useCallback((href: string) => {
     navigate(href);
     setIsOpen(false);
-  };
+  }, [navigate]);
 
   // 点击外部关闭
   useEffect(() => {
@@ -243,11 +247,7 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
 
   // 键盘导航
   useEffect(() => {
-    if (!isOpen) {
-      setFocusedIndex(-1);
-      setShowAdminSubmenu(false);
-      return;
-    }
+    if (!isOpen) return;
 
     const totalItems = showAdminSubmenu
       ? menuItems.length + adminSubmenuItems.length
@@ -291,7 +291,7 @@ export function UserDropdown({ className, compact = false }: UserDropdownProps) 
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, focusedIndex, showAdminSubmenu, menuItems, adminSubmenuItems, handleItemClick]);
+  }, [isOpen, focusedIndex, showAdminSubmenu, menuItems, adminSubmenuItems, handleItemClick, handleSubmenuItemClick]);
 
   // 主题感知样式
   const dropdownClasses = 'glass-panel-strong shadow-[0_24px_60px_-32px_rgba(2,10,22,0.56)]';

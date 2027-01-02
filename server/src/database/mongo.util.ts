@@ -5,7 +5,8 @@ export function normalizeDocument<T>(doc: Document | null): T | null {
     return null;
   }
 
-  const { _id, ...rest } = doc;
+  const rest = { ...doc };
+  delete rest._id;
   return rest as unknown as T;
 }
 

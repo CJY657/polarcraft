@@ -5,7 +5,7 @@
  */
 
 import { useState, useRef, useEffect } from 'react'
-import { motion, AnimatePresence, useSpring, useTransform } from 'framer-motion'
+import { motion, AnimatePresence, useSpring } from 'framer-motion'
 import { cn } from '@/utils/classNames'
 import { Image, Film, ChevronLeft, ChevronRight, Camera, Beaker, Play, X, Sparkles, Maximize2 } from 'lucide-react'
 import { getResourceById, type PolarizationResource } from '@/data/resource-gallery'
@@ -163,7 +163,7 @@ export function ResourceGallery({ resources, isZh, theme, compact = false }: Res
               ? 'bg-gradient-to-r from-cyan-500/10 via-transparent to-purple-500/10'
               : 'bg-gradient-to-r from-cyan-400/5 via-transparent to-purple-400/5'
           )}
-          style={{ opacity: useTransform(glow, [0, 1], [0, 1]) }}
+          style={{ opacity: glow }}
         />
 
         {/* 收起状态的预览卡片 */}

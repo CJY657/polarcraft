@@ -7,7 +7,7 @@
  * AI 未配置或生成失败时可切换为手动撰写（不产生 AI 评分）。
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { FileText, Loader2, PenLine, Sparkles } from 'lucide-react';
 
@@ -64,7 +64,12 @@ function readFileAsText(file: File): Promise<string> {
   });
 }
 
-export function MeetingMinutesDialog({
+export function MeetingMinutesDialog(props: MeetingMinutesDialogProps) {
+  if (!props.isOpen) return null;
+  return <MeetingMinutesDialogContent key={props.meeting.id} {...props} />;
+}
+
+function MeetingMinutesDialogContent({
   isOpen,
   onClose,
   projectId,
@@ -79,7 +84,7 @@ export function MeetingMinutesDialog({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const [attendeeIds, setAttendeeIds] = useState<string[]>([]);
+  const [attendeeIds, setAttendeeIds] = useState(() => members.map((member) => member.user_id));
 
   const [minutesContent, setMinutesContent] = useState('');
   const [aiScores, setAiScores] = useState<MeetingAiScore[]>([]);
@@ -90,24 +95,6 @@ export function MeetingMinutesDialog({
 
   const [isArchiving, setIsArchiving] = useState(false);
   const [archiveError, setArchiveError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    setRawNotes('');
-    setRecordFile(null);
-    setUploadError(null);
-    // 默认全选在册成员，组长按实到勾选
-    setAttendeeIds(members.map((member) => member.user_id));
-    setMinutesContent('');
-    setAiScores([]);
-    setGeneratedByAi(false);
-    setIsEditorOpen(false);
-    setGenerateError(null);
-    setArchiveError(null);
-  }, [isOpen, members, meeting.id]);
 
   const isBusy = isUploading || isGenerating || isArchiving;
 

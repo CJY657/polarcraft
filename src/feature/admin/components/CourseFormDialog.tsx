@@ -6,7 +6,7 @@
  * 用于创建和编辑课程
  */
 
-import { useState, useEffect } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useCourseAdminStore } from '@/stores/courseAdminStore';
 import type { Course, CreateCourseInput, KnowledgeTag, UpdateCourseInput } from '@/lib/course.service';
 import { FileUpload } from '@/components/ui/FileUpload';
@@ -35,20 +35,9 @@ export function CourseFormDialog({
 }: CourseFormDialogProps) {
   const { createCourse, updateCourse, isLoading, error } = useCourseAdminStore();
 
-  const [formData, setFormData] = useState({
-    unitId: '',
-    title_zh: '',
-    title_en: '',
-    description_zh: '',
-    description_en: '',
-    coverImage: '',
-    color: DEFAULT_COLOR,
-    knowledgeTag: 'foundation' as KnowledgeTag,
-  });
-
-  useEffect(() => {
+  const [formData, setFormData] = useKeyedState([mode, course, isOpen], () => {
     if (mode === 'edit' && course) {
-      setFormData({
+      return {
         unitId: course.unitId,
         title_zh: course.title['zh-CN'] || '',
         title_en: course.title['en-US'] || '',
@@ -57,9 +46,9 @@ export function CourseFormDialog({
         coverImage: course.coverImage || '',
         color: course.color,
         knowledgeTag: course.knowledgeTag,
-      });
+      };
     } else {
-      setFormData({
+      return {
         unitId: '',
         title_zh: '',
         title_en: '',
@@ -67,10 +56,10 @@ export function CourseFormDialog({
         description_en: '',
         coverImage: '',
         color: DEFAULT_COLOR,
-        knowledgeTag: 'foundation',
-      });
+        knowledgeTag: 'foundation' as KnowledgeTag,
+      };
     }
-  }, [mode, course, isOpen]);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

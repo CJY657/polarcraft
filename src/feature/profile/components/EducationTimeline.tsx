@@ -8,13 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { Pencil, Trash2, Plus, GraduationCap } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { cn } from '@/utils/classNames';
-import { UserEducation } from '@/lib/profile.service';
+import type { CreateEducationInput, UserEducation } from '@/lib/profile.service';
 import { EducationFormDialog } from './EducationFormDialog';
 
 interface EducationTimelineProps {
   educations: UserEducation[];
-  onAdd: (data: any) => Promise<void>;
-  onUpdate: (id: string, data: any) => Promise<void>;
+  onAdd: (data: CreateEducationInput) => Promise<void>;
+  onUpdate: (id: string, data: CreateEducationInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   isLoading?: boolean;
 }
@@ -48,7 +48,7 @@ export function EducationTimeline({
     setEditingEducation(null);
   };
 
-  const handleSubmit = async (data: any) => {
+  const handleSubmit = async (data: CreateEducationInput) => {
     if (editingEducation) {
       await onUpdate(editingEducation.id, data);
     } else {

@@ -162,8 +162,8 @@ export class UploadController {
         message: '文件删除成功',
       });
       return;
-    } catch (error: any) {
-      if (error.code === 'ENOENT') {
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
         return res.status(404).json({
           success: false,
           error: { code: 'FILE_NOT_FOUND', message: '文件不存在' },
@@ -231,8 +231,8 @@ export class UploadController {
         data: fileList,
       });
       return;
-    } catch (error: any) {
-      if (error.code === 'ENOENT') {
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
         return res.json({
           success: true,
           data: [],

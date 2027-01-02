@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { ChevronDown, ImagePlus, Loader2, LogIn, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -188,7 +189,11 @@ function CommentImageGrid({
   );
 }
 
-export function ExperimentDiscussionSection({
+export function ExperimentDiscussionSection(props: ExperimentDiscussionSectionProps) {
+  return <ExperimentDiscussionSectionContent key={props.courseId} {...props} />;
+}
+
+function ExperimentDiscussionSectionContent({
   courseId,
   theme,
   questionResource = null,
@@ -201,13 +206,17 @@ export function ExperimentDiscussionSection({
   const isZh = i18n.language.startsWith("zh");
   const locale = isZh ? "zh-CN" : "en-US";
 
-  const [comments, setComments] = useState<CourseDiscussionComment[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const fetchComments = useCallback(
+    () => courseApi.getPublicDiscussionComments(courseId),
+    [courseId],
+  );
+  const { data: commentsData, error: loadError, isLoading, reload: loadComments } =
+    useAsyncResource(fetchComments, isZh ? '加载讨论失败' : 'Failed to load discussion');
+  const comments = useMemo(() => commentsData ?? [], [commentsData]);
 
   const [newComment, setNewComment] = useState("");
   const [newCommentImages, setNewCommentImages] = useState<DraftImage[]>([]);
-  const [questionTarget, setQuestionTarget] = useState<DiscussionResourceQuestion | null>(null);
+  const [questionTarget, setQuestionTarget] = useState<DiscussionResourceQuestion | null>(questionResource ?? null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -253,56 +262,16 @@ export function ExperimentDiscussionSection({
     };
   }, []);
 
-  useEffect(() => {
-    if (!questionResource) {
-      return;
-    }
-
-    setQuestionTarget(questionResource);
-    setSubmitError(null);
-    setReplyTargetId(null);
-    setReplyError(null);
-  }, [questionSignal, questionResource?.id, questionResource?.title, questionResource]);
-
-  async function loadComments() {
-    try {
-      setIsLoading(true);
-      setLoadError(null);
-      const data = await courseApi.getPublicDiscussionComments(courseId);
-      setComments(data);
-    } catch (error) {
-      setLoadError(
-        error instanceof Error
-          ? error.message
-          : isZh
-            ? "加载讨论失败"
-            : "Failed to load discussion",
-      );
-    } finally {
-      setIsLoading(false);
+  const [previousQuestion, setPreviousQuestion] = useState({ questionSignal, questionResource });
+  if (previousQuestion.questionSignal !== questionSignal || previousQuestion.questionResource !== questionResource) {
+    setPreviousQuestion({ questionSignal, questionResource });
+    if (questionResource) {
+      setQuestionTarget(questionResource);
+      setSubmitError(null);
+      setReplyTargetId(null);
+      setReplyError(null);
     }
   }
-
-  useEffect(() => {
-    setReplyTargetId(null);
-    setReplyDrafts({});
-    setReplyError(null);
-    setDeleteError(null);
-    setExpandedCommentIds({});
-    setLightboxImage(null);
-    setQuestionTarget(questionResource);
-    setNewComment("");
-    setSubmitError(null);
-    setNewCommentImages((current) => {
-      revokeDraftPreviewUrls(current);
-      return [];
-    });
-    setReplyImages((current) => {
-      Object.values(current).forEach((images) => revokeDraftPreviewUrls(images));
-      return {};
-    });
-    void loadComments();
-  }, [courseId]);
 
   function getResourceLabel(comment: CourseDiscussionComment): string | null {
     if (!comment.resourceTitle) {

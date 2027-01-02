@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ImagePlus,
@@ -279,7 +280,11 @@ function CommentMediaGrid({
   );
 }
 
-export function ProjectDiscussionSection({
+export function ProjectDiscussionSection(props: ProjectDiscussionSectionProps) {
+  return <ProjectDiscussionSectionContent key={props.projectId} {...props} />;
+}
+
+function ProjectDiscussionSectionContent({
   projectId,
   canParticipate,
   canModerate = false,
@@ -289,9 +294,13 @@ export function ProjectDiscussionSection({
   jumpRequest,
   onCountChange,
 }: ProjectDiscussionSectionProps) {
-  const [comments, setComments] = useState<ProjectDiscussionComment[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const fetchComments = useCallback(
+    () => researchApi.getProjectDiscussionComments(projectId),
+    [projectId],
+  );
+  const { data: commentsData, error: loadError, isLoading, reload: loadComments } =
+    useAsyncResource(fetchComments, '加载讨论区失败');
+  const comments = useMemo(() => commentsData ?? [], [commentsData]);
 
   const [newComment, setNewComment] = useState('');
   const [newCommentAttachments, setNewCommentAttachments] = useState<DraftAttachment[]>([]);
@@ -345,19 +354,6 @@ export function ProjectDiscussionSection({
     };
   }, []);
 
-  async function loadComments() {
-    try {
-      setIsLoading(true);
-      setLoadError(null);
-      const data = await researchApi.getProjectDiscussionComments(projectId);
-      setComments(data);
-    } catch (error) {
-      setLoadError(error instanceof Error ? error.message : '加载讨论区失败');
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
   function clearNewCommentComposer() {
     setNewComment('');
     setSubmitError(null);
@@ -379,29 +375,15 @@ export function ProjectDiscussionSection({
     });
   }
 
-  function resetDiscussionState() {
-    setSubmitError(null);
-    setReplyTargetId(null);
-    setReplyDrafts({});
-    setReplyError(null);
-    setDeleteError(null);
-    setExpandedCommentIds({});
-    setLightboxImage(null);
-    setEditingCommentId(null);
-    setEditDraft('');
-    setEditError(null);
-    setVisibleThreadCount(INITIAL_VISIBLE_THREADS);
-    clearNewCommentComposer();
-    setReplyAttachments((current) => {
-      Object.values(current).forEach((attachments) => revokeDraftPreviewUrls(attachments));
-      return {};
-    });
+  const [expandedJump, setExpandedJump] = useState<ProjectDiscussionJumpRequest | null>(null);
+  if ((jumpRequest ?? null) !== expandedJump && !isLoading) {
+    setExpandedJump(jumpRequest ?? null);
+    if (jumpRequest?.commentId && parentCommentLookup.has(jumpRequest.commentId)) {
+      const ancestors = expandCommentAncestors(jumpRequest.commentId, parentCommentLookup);
+      setVisibleThreadCount((count) => Math.max(count, comments.length));
+      setExpandedCommentIds((current) => ({ ...current, ...ancestors }));
+    }
   }
-
-  useEffect(() => {
-    resetDiscussionState();
-    void loadComments();
-  }, [projectId]);
 
   useEffect(() => {
     if (!jumpRequest) {
@@ -416,17 +398,6 @@ export function ProjectDiscussionSection({
       return;
     }
 
-    const targetCommentId = jumpRequest.commentId;
-
-    if (targetCommentId && parentCommentLookup.has(targetCommentId)) {
-      // 跳转目标可能在未渲染的更早讨论串里，先展开全部顶层讨论串
-      setVisibleThreadCount((current) => Math.max(current, comments.length));
-      setExpandedCommentIds((current) => ({
-        ...current,
-        ...expandCommentAncestors(targetCommentId, parentCommentLookup),
-      }));
-    }
-
     const timer = window.setTimeout(() => {
       (document.getElementById(targetId) ?? document.getElementById('discussion-comments'))?.scrollIntoView({
         behavior: 'smooth',
@@ -437,15 +408,7 @@ export function ProjectDiscussionSection({
     return () => {
       window.clearTimeout(timer);
     };
-  }, [
-    comments,
-    isLoading,
-    jumpRequest?.commentId,
-    jumpRequest?.index,
-    jumpRequest?.section,
-    jumpRequest?.version,
-    parentCommentLookup,
-  ]);
+  }, [comments, isLoading, jumpRequest]);
 
   async function uploadDraftAttachments(attachments: DraftAttachment[]): Promise<{
     imageUrls: string[];

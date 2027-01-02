@@ -115,7 +115,7 @@ export function verifyEmailVerifyToken(token: string): EmailVerifyPayload {
     return payload;
   } catch (error) {
     logger.debug('Email verification token verification failed:', error);
-    throw new Error('Invalid or expired email verification token');
+    throw new Error('Invalid or expired email verification token', { cause: error });
   }
 }
 
@@ -128,7 +128,7 @@ export function verifyAccessToken(token: string): TokenPayload {
     return jwt.verify(token, config.jwt.accessSecret) as TokenPayload;
   } catch (error) {
     logger.debug('Access token verification failed:', error);
-    throw new Error('Invalid or expired access token');
+    throw new Error('Invalid or expired access token', { cause: error });
   }
 }
 
@@ -141,7 +141,7 @@ export function verifyRefreshToken(token: string): TokenPayload {
     return jwt.verify(token, config.jwt.refreshSecret) as TokenPayload;
   } catch (error) {
     logger.debug('Refresh token verification failed:', error);
-    throw new Error('Invalid or expired refresh token');
+    throw new Error('Invalid or expired refresh token', { cause: error });
   }
 }
 

@@ -1,3 +1,4 @@
+import type { Request, RequestHandler, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockUnitModel, mockCourseModel } = vi.hoisted(() => ({
@@ -31,10 +32,10 @@ function createResponse() {
   return { success: vi.fn(), error: vi.fn() };
 }
 
-async function invoke(handler: (req: any, res: any, next: any) => void, req: any) {
+async function invoke(handler: RequestHandler, req: Record<string, unknown>) {
   const res = createResponse();
   const next = vi.fn();
-  handler(req, res, next);
+  handler(req as unknown as Request, res as unknown as Response, next);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(next).not.toHaveBeenCalled();
   return res;

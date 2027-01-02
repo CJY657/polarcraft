@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useAsyncResource } from '@/hooks/useAsyncResource';
+import { useCallback, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/utils/classNames";
@@ -29,65 +30,28 @@ export function WorkDetailPage() {
   const location = useLocation();
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [liked, setLiked] = useState(false);
-  const [fetchedWork, setFetchedWork] = useState<GalleryWork | null>(null);
-  const [isWorkLoading, setIsWorkLoading] = useState(false);
-  const [workError, setWorkError] = useState<string | null>(null);
+
   const [lightboxImage, setLightboxImage] = useState<{ url: string; alt: string } | null>(null);
 
   const routeState = location.state as WorkDetailLocationState | null;
   const localWork = workId ? getWorkById(workId) : undefined;
   const routeStateWork = routeState?.work;
   const stateWork = routeStateWork?.id === workId ? routeStateWork : undefined;
-  const courseWorkId = workId ? parseGalleryCourseWorkId(workId) : null;
+  const courseId = workId ? parseGalleryCourseWorkId(workId)?.courseId : undefined;
+  const fetchWork = useCallback(async () => {
+    if (!courseId) return null;
+    const course = await courseApi.getPublicCourse(courseId);
+    const nextWork = mapCourseToGalleryWork(course);
+    if (!isGalleryResultCourse(course) || nextWork.id !== workId) {
+      throw new Error("成果不存在");
+    }
+    return nextWork;
+  }, [courseId, workId]);
+  const { data: fetchedWork, isLoading: isWorkLoading, error: workError } = useAsyncResource(
+    localWork || stateWork || !courseId ? null : fetchWork, "成果加载失败",
+  );
   const work = localWork ?? stateWork ?? fetchedWork;
   const isZh = i18n.language.startsWith("zh");
-
-  useEffect(() => {
-    if (localWork || stateWork || !courseWorkId) {
-      setFetchedWork(null);
-      setIsWorkLoading(false);
-      setWorkError(null);
-      return;
-    }
-
-    let isCancelled = false;
-
-    setFetchedWork(null);
-    setIsWorkLoading(true);
-    setWorkError(null);
-
-    courseApi
-      .getPublicCourse(courseWorkId.courseId)
-      .then((course) => {
-        if (isCancelled) {
-          return;
-        }
-
-        const nextWork = mapCourseToGalleryWork(course);
-        if (!isGalleryResultCourse(course) || nextWork.id !== workId) {
-          setWorkError("成果不存在");
-          return;
-        }
-
-        setFetchedWork(nextWork);
-      })
-      .catch((error: unknown) => {
-        if (isCancelled) {
-          return;
-        }
-
-        setWorkError(error instanceof Error ? error.message : "成果加载失败");
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsWorkLoading(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [courseWorkId?.courseId, localWork, stateWork, workId]);
 
   // Determine back route based on navigation state or work status
   const from =

@@ -3,7 +3,8 @@
  * 个人中心「学习记录」板块：实验完成度、最佳测验成绩、参与课题与轻量学术阶段记录
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
 import {
   ArrowUpRight,
@@ -76,20 +77,17 @@ export function ProfileLearningSection({ user }: ProfileLearningSectionProps) {
     knowledgeTag: 'foundation',
   });
 
-  const [quizHistory, setQuizHistory] = useState<MyQuizAttemptsResult | null>(null);
-  const [projects, setProjects] = useState<ResearchProject[]>([]);
-  const [isLoadingExtras, setIsLoadingExtras] = useState(Boolean(user?.id));
+  const [quizHistory, setQuizHistory] = useKeyedState<MyQuizAttemptsResult | null>([user?.id], null);
+  const [projects, setProjects] = useKeyedState<ResearchProject[]>([user?.id], []);
+  const [isLoadingExtras, setIsLoadingExtras] = useKeyedState([user?.id], Boolean(user?.id));
 
   useEffect(() => {
     if (!user?.id) {
-      setQuizHistory(null);
-      setProjects([]);
-      setIsLoadingExtras(false);
+
       return;
     }
 
     let cancelled = false;
-    setIsLoadingExtras(true);
 
     void Promise.allSettled([quizApi.getMyAttempts(), researchApi.getUserProjects()]).then(
       ([quizRes, projectsRes]) => {
@@ -109,7 +107,7 @@ export function ProfileLearningSection({ user }: ProfileLearningSectionProps) {
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [user?.id, setQuizHistory, setProjects, setIsLoadingExtras]);
 
   const experimentStats = useMemo(() => {
     const allExperiments = flattenHierarchyExperiments(hierarchy.units);

@@ -20,7 +20,12 @@ interface ApplicationManagementDialogProps {
   onStatusChange?: () => void | Promise<void>;
 }
 
-export function ApplicationManagementDialog({
+export function ApplicationManagementDialog(props: ApplicationManagementDialogProps) {
+  if (!props.isOpen) return null;
+  return <ApplicationManagementDialogContent key={props.projectId} {...props} />;
+}
+
+function ApplicationManagementDialogContent({
   isOpen,
   onClose,
   projectId,
@@ -35,23 +40,13 @@ export function ApplicationManagementDialog({
   const [processingId, setProcessingId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      loadApplications();
-    }
-  }, [projectId, isOpen]);
-
-  const loadApplications = async () => {
-    setIsLoading(true);
-    setError('');
-    try {
-      const data = await profileApi.getProjectApplications(projectId);
-      setApplications(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('common.error'));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    let cancelled = false;
+    profileApi.getProjectApplications(projectId)
+      .then((data) => { if (!cancelled) setApplications(data); })
+      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : t('common.error')); })
+      .finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
+  }, [projectId, t]);
 
   const handleApprove = async (applicationId: string) => {
     setProcessingId(applicationId);

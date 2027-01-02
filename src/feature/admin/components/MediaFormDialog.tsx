@@ -6,7 +6,7 @@
  * 用于创建和编辑媒体资源
  */
 
-import { useState, useEffect } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { useCourseAdminStore } from '@/stores/courseAdminStore';
 import type {
   CourseMedia,
@@ -71,20 +71,9 @@ export function MediaFormDialog({
 }: MediaFormDialogProps) {
   const { createMedia, updateMedia, isLoading, error } = useCourseAdminStore();
 
-  const [formData, setFormData] = useState({
-    type: 'image' as MediaType,
-    url: '',
-    previewPdfUrl: '',
-    title_zh: '',
-    title_en: '',
-    duration: '',
-    knowledgeTag: courseKnowledgeTag,
-    experimentCategoryId: '',
-  });
-
-  useEffect(() => {
+  const [formData, setFormData] = useKeyedState([mode, media, isOpen, courseKnowledgeTag], () => {
     if (mode === 'edit' && media) {
-      setFormData({
+      return {
         type: media.type,
         url: media.url,
         previewPdfUrl: media.previewPdfUrl || '',
@@ -93,10 +82,10 @@ export function MediaFormDialog({
         duration: media.duration?.toString() || '',
         knowledgeTag: media.knowledgeTag || courseKnowledgeTag,
         experimentCategoryId: media.experimentCategoryId ?? '',
-      });
+      };
     } else {
-      setFormData({
-        type: 'image',
+      return {
+        type: 'image' as MediaType,
         url: '',
         previewPdfUrl: '',
         title_zh: '',
@@ -104,9 +93,9 @@ export function MediaFormDialog({
         duration: '',
         knowledgeTag: courseKnowledgeTag,
         experimentCategoryId: '',
-      });
+      };
     }
-  }, [mode, media, isOpen, courseKnowledgeTag]);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

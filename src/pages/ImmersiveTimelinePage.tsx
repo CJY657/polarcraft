@@ -1,3 +1,4 @@
+import { useKeyedState } from '@/hooks/useKeyedState';
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -66,14 +67,27 @@ function particlesPerChunk() {
   return 40_000;
 }
 
+function navigateToProgress(progress: number) {
+  window.scrollTo({
+    top: scrollTopForProgress(progress, MARKERS.length),
+    behavior: "instant",
+  });
+}
+
+function navigateToEvent(index: number) {
+  const targetIdx = Math.max(0, Math.min(MARKERS.length - 1, index));
+  navigateToProgress(progressForEvent(targetIdx, MARKERS.length));
+}
+
 export default function ImmersiveTimelinePage() {
   const { i18n } = useTranslation();
-  const [renderState, setRenderState] = useState<RenderState>(() =>
-    prefersReducedMotion() ? "reduced-motion" : "loading",
-  );
+
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
+  const [renderState, setRenderState] = useKeyedState<RenderState>([reducedMotion], () =>
+    reducedMotion ? "reduced-motion" : "loading",
+  );
 
   const mainRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -134,18 +148,6 @@ export default function ImmersiveTimelinePage() {
     }
   }, [selectedIndex]);
 
-  function navigateToProgress(progress: number) {
-    window.scrollTo({
-      top: scrollTopForProgress(progress, MARKERS.length),
-      behavior: "instant",
-    });
-  }
-
-  function navigateToEvent(index: number) {
-    const targetIdx = Math.max(0, Math.min(MARKERS.length - 1, index));
-    navigateToProgress(progressForEvent(targetIdx, MARKERS.length));
-  }
-
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -177,16 +179,11 @@ export default function ImmersiveTimelinePage() {
   }, [activeIndex, selectedIndex]);
 
   useEffect(() => {
-    if (reducedMotion) {
-      setRenderState("reduced-motion");
-      return;
-    }
-    setRenderState("loading");
-
+    if (reducedMotion) return;
     const canvas = canvasRef.current;
     if (!canvas || !hasWebGL()) {
-      setRenderState("webgl-unavailable");
-      return;
+      const frame = window.requestAnimationFrame(() => setRenderState("webgl-unavailable"));
+      return () => window.cancelAnimationFrame(frame);
     }
 
     let cancelled = false;
@@ -587,7 +584,7 @@ export default function ImmersiveTimelinePage() {
       disposeRenderer?.();
       wakeRef.current = () => {};
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, setRenderState]);
 
   return (
     <>

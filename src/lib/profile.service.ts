@@ -362,8 +362,8 @@ export const profileApi = {
    * Create project with creator profile
    * 创建课题（包含创建者资料）
    */
-  createProjectWithProfile: async (data: CreateProjectWithProfileInput): Promise<any> => {
-    const response = await api.post<any>('/api/research/projects/with-profile', data);
+  createProjectWithProfile: async (data: CreateProjectWithProfileInput): Promise<{ id: string }> => {
+    const response = await api.post<{ id: string }>('/api/research/projects/with-profile', data);
     return unwrapApiData(response, '创建课题失败');
   },
 

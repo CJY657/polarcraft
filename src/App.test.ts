@@ -4,7 +4,7 @@ import {
   routeBoundaryKey,
   shouldHideGlobalFooter,
   shouldResetScrollOnNavigation,
-} from "./App";
+} from "./routeLayout";
 
 describe("routeBoundaryKey", () => {
   it.each(["/experiments", "/applications"])("retains the directory inside %s only", (root) => {

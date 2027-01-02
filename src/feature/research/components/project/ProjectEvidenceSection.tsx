@@ -1,3 +1,4 @@
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Reorder, useDragControls, useReducedMotion } from 'framer-motion';
@@ -250,9 +251,13 @@ export function ProjectEvidenceSection({
   onCountChange,
 }: ProjectEvidenceSectionProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [evidenceItems, setEvidenceItems] = useState<ProjectEvidence[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const fetchEvidence = useCallback(
+    () => usePublicEndpoint ? profileApi.getPublicProjectEvidence(projectId) : researchApi.getProjectEvidence(projectId),
+    [projectId, usePublicEndpoint],
+  );
+  const { data: evidenceItemsData, error: loadError, isLoading, reload: loadEvidence, setData: setEvidenceItems, setError: setLoadError } =
+    useAsyncResource(fetchEvidence, '请稍后重试。');
+  const evidenceItems = evidenceItemsData ?? [];
   const [formMode, setFormMode] = useState<EvidenceFormMode>('create');
   const [editingEvidence, setEditingEvidence] = useState<ProjectEvidence | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -268,26 +273,6 @@ export function ProjectEvidenceSection({
   const [orderError, setOrderError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProjectEvidence | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-
-  const loadEvidence = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
-
-    try {
-      const items = usePublicEndpoint
-        ? await profileApi.getPublicProjectEvidence(projectId)
-        : await researchApi.getProjectEvidence(projectId);
-      setEvidenceItems(items);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '请稍后重试。');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [projectId, usePublicEndpoint]);
-
-  useEffect(() => {
-    void loadEvidence();
-  }, [loadEvidence]);
 
   useEffect(() => {
     onCountChange?.(evidenceItems.length);

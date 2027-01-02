@@ -71,7 +71,7 @@ describe('research Phase 0 backfill planning', () => {
 
 describe('runResearchPhase0Backfill', () => {
   it('creates cycle 1, assigns resources, preserves public projects, and is idempotent', async () => {
-    const data: Record<string, any[]> = {
+    const data: Record<string, Record<string, unknown>[]> = {
       research_projects: [
         { ...completeProject, status: 'completed', updated_at: new Date('2026-01-02'), is_public: true },
         { id: 'project-2', status: 'draft', updated_at: new Date('2026-01-03'), is_public: true },
@@ -88,12 +88,12 @@ describe('runResearchPhase0Backfill', () => {
     };
 
     const collection = (name: string) => ({
-      find: (filter: Record<string, any> = {}) => ({
+      find: (filter: Record<string, unknown> = {}) => ({
         toArray: async () => data[name].filter((row) =>
           Object.entries(filter).every(([key, value]) => row[key] === value)
         ),
       }),
-      updateOne: async (filter: Record<string, any>, update: Record<string, any>, options?: { upsert?: boolean }) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>, options?: { upsert?: boolean }) => {
         let row = data[name].find((candidate) =>
           Object.entries(filter).every(([key, value]) => candidate[key] === value)
         );
@@ -109,7 +109,7 @@ describe('runResearchPhase0Backfill', () => {
         return { modifiedCount: before === JSON.stringify(row) ? 0 : 1, upsertedCount };
       },
       distinct: async (field: string) => [...new Set(data[name].map((row) => row[field]))],
-      updateMany: async (filter: Record<string, any>, update: Record<string, any>) => {
+      updateMany: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
         let modifiedCount = 0;
         for (const row of data[name]) {
           const matches = Object.entries(filter).every(([key, value]) =>
@@ -124,11 +124,11 @@ describe('runResearchPhase0Backfill', () => {
         }
         return { matchedCount: modifiedCount, modifiedCount };
       },
-      countDocuments: async (filter: Record<string, any>) => data[name].filter((row) =>
+      countDocuments: async (filter: Record<string, unknown>) => data[name].filter((row) =>
         Object.entries(filter).every(([key, value]) => row[key] === value)
       ).length,
     });
-    const db = { collection } as any;
+    const db = { collection } as unknown as import('mongodb').Db;
 
     const first = await runResearchPhase0Backfill(db);
     const second = await runResearchPhase0Backfill(db);
@@ -144,6 +144,7 @@ describe('runResearchPhase0Backfill', () => {
     expect(data.research_projects[1].is_public).toBe(true);
     expect(data.research_project_settings[1].visibility).toBe('public');
     const projectOneCycle = data.research_project_cycles.find((cycle) => cycle.project_id === 'project-1');
+    if (!projectOneCycle) throw new Error('Missing initial cycle for project-1');
     expect(data.research_project_charters[0].cycle_id).toBe(projectOneCycle.id);
     expect(data.research_project_tasks[0].cycle_id).toBe(projectOneCycle.id);
     expect(data.research_project_reviews[0].cycle_id).toBe(projectOneCycle.id);

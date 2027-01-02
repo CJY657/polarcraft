@@ -11,6 +11,7 @@ import {
   ResearchModel,
   type CreateResearchProjectTaskInput,
   type PendingLeadershipTransfer,
+  type ProjectDocument,
   type ProjectEvidenceAttachment,
   type ResearchProjectEvidenceInput,
   type ResearchProjectEvidenceType,
@@ -355,11 +356,11 @@ function normalizeProjectEvidenceAttachments(
   return { attachments };
 }
 
-function getEvidenceAttachmentUrls(evidence: any): string[] {
+function getEvidenceAttachmentUrls(evidence: Awaited<ReturnType<typeof ResearchModel.getProjectEvidenceById>>): string[] {
   const candidates: unknown[] = Array.isArray(evidence?.attachment_urls)
     ? evidence.attachment_urls
     : Array.isArray(evidence?.attachments)
-      ? evidence.attachments.map((attachment: any) => attachment?.url)
+      ? evidence.attachments.map((attachment) => attachment?.url)
       : [evidence?.attachment_url];
 
   return [...new Set(candidates
@@ -623,7 +624,7 @@ export async function ensureProjectAccess(
     return null;
   }
 
-  return access;
+  return { ...access, project: access.project };
 }
 
 async function ensureProjectMemberCapacity(res: Response, projectId: string): Promise<boolean> {
@@ -647,8 +648,8 @@ function formatContextField(label: string, value: unknown): string | null {
 }
 
 function buildResearchAgentContext(
-  project: any,
-  members: any[],
+  project: ProjectDocument,
+  members: Awaited<ReturnType<typeof ResearchModel.getProjectMembers>>,
   discussionDigest: Array<{
     username: string;
     content: string;
@@ -845,7 +846,8 @@ export class ResearchController {
       }
     }
 
-    const { is_public: _ignoredLegacyVisibility, ...projectUpdate } = req.body;
+    const projectUpdate = { ...req.body };
+    delete projectUpdate.is_public;
     const hasProjectUpdate = Object.keys(projectUpdate).length > 0;
     const updated = hasProjectUpdate
       ? await ResearchModel.updateProject(
@@ -931,8 +933,8 @@ export class ResearchController {
     }
 
     const members = await ResearchModel.getProjectMembers(id);
-    const currentOwner = members.find((member: any) => member.user_id === access.ownerUserId);
-    const targetMember = members.find((member: any) => member.user_id === targetUserId);
+    const currentOwner = members.find((member) => member.user_id === access.ownerUserId);
+    const targetMember = members.find((member) => member.user_id === targetUserId);
     if (!currentOwner || currentOwner.active === false) {
       return res.error('课题当前组长数据异常，无法发起转让', 'PROJECT_OWNER_STATE_INVALID', 409);
     }
@@ -1713,7 +1715,7 @@ export class ResearchController {
 
     const targetMembership = await ResearchModel.getProjectMembership(id, userId);
     const formerMembers = targetMembership ? [] : await ResearchModel.getFormerProjectMembers(id);
-    const isLegacyFormerMember = formerMembers.some((member: any) => member.user_id === userId);
+    const isLegacyFormerMember = formerMembers.some((member) => member.user_id === userId);
 
     if (!targetMembership && !isLegacyFormerMember) {
       return res.error('只能重新添加曾加入本课题组的成员。', 'FORMER_MEMBER_REQUIRED', 400);
@@ -1782,9 +1784,9 @@ export class ResearchController {
 
     // 获取项目成员列表
     const members = await ResearchModel.getProjectMembers(id);
-    const targetMember = members.find((m: any) => m.user_id === userId);
+    const targetMember = members.find((m) => m.user_id === userId);
     const currentOwnerUserId = access.ownerUserId
-      ?? members.find((member: any) => member.role === 'owner')?.user_id
+      ?? members.find((member) => member.role === 'owner')?.user_id
       ?? null;
 
     // 检查目标成员是否存在
@@ -2430,7 +2432,7 @@ export class ResearchController {
 
     // Check if already a member
     const members = await ResearchModel.getProjectMembers(id);
-    const isMember = members.some((m: any) => m.user_id === userId);
+    const isMember = members.some((m) => m.user_id === userId);
     if (isMember) {
       return res.error('您已经是项目成员', 'ALREADY_MEMBER', 400);
     }
@@ -2466,8 +2468,8 @@ export class ResearchController {
       }
 
       res.success(application, '申请提交成功', 201);
-    } catch (error: any) {
-      if (error.message.includes('待处理')) {
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('待处理')) {
         return res.error(error.message, 'APPLICATION_EXISTS', 400);
       }
       throw error;

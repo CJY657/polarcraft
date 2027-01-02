@@ -142,7 +142,10 @@ export default function CourseViewerPage() {
     knowledgeTag: workspaceKnowledgeTag,
   });
   const hierarchyMatchesWorkspace = hierarchy.loadedKnowledgeTag === workspaceKnowledgeTag;
-  const hierarchyUnits = hierarchyMatchesWorkspace ? hierarchy.units : [];
+  const hierarchyUnits = useMemo(
+    () => hierarchyMatchesWorkspace ? hierarchy.units : [],
+    [hierarchyMatchesWorkspace, hierarchy.units],
+  );
   const hierarchyIsLoading = hierarchy.isLoading || !hierarchyMatchesWorkspace;
   const hierarchyError = hierarchyMatchesWorkspace ? hierarchy.error : null;
 
@@ -193,9 +196,7 @@ export default function CourseViewerPage() {
     });
   }, [
     contentKind,
-    course?.id,
-    course?.unitId,
-    course?.title,
+    course,
     isCourseInCurrentWorkspace,
     recordVisit,
     userScopeId,

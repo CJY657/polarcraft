@@ -163,8 +163,8 @@ async function pruneEmptyUploadDirectories(filePath: string): Promise<void> {
 
       await fs.rmdir(currentDir);
       currentDir = path.dirname(currentDir);
-    } catch (error: any) {
-      if (error?.code === 'ENOENT' || error?.code === 'ENOTEMPTY') {
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTEMPTY')) {
         return;
       }
 
@@ -243,8 +243,8 @@ async function walkUploadFiles(dir: string): Promise<string[]> {
     );
 
     return nestedFiles.flat();
-  } catch (error: any) {
-    if (error?.code === 'ENOENT') {
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
       return [];
     }
 
@@ -338,8 +338,8 @@ export class ManagedUploadCleanupService {
           }
           result.deletedUrls.push(entry.url);
           await pruneEmptyUploadDirectories(entry.filePath);
-        } catch (error: any) {
-          if (error?.code === 'ENOENT') {
+        } catch (error) {
+          if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
             result.missingUrls.push(entry.url);
             continue;
           }
@@ -354,7 +354,7 @@ export class ManagedUploadCleanupService {
           });
         }
       }
-    } catch (error: any) {
+    } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       result.failedUrls.push(
         ...managedEntries.map((entry) => ({ url: entry.url, message }))
@@ -430,7 +430,7 @@ export class ManagedUploadCleanupService {
           await fs.unlink(filePath);
           result.deletedFiles.push(url);
           await pruneEmptyUploadDirectories(filePath);
-        } catch (error: any) {
+        } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           result.failedFiles.push({ url, message });
           logger.warn('Managed upload orphan sweep failed for file', {
@@ -441,7 +441,7 @@ export class ManagedUploadCleanupService {
           });
         }
       }
-    } catch (error: any) {
+    } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       logger.error('Managed upload orphan sweep aborted', {
         reason: options.reason,

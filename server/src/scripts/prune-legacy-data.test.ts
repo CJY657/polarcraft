@@ -11,7 +11,7 @@ interface FakeCollectionStats {
 }
 
 function buildFakeDb(collections: Record<string, FakeCollectionStats>) {
-  const drop = vi.fn(async (_name: string) => true);
+  const drop = vi.fn<[string], Promise<boolean>>().mockResolvedValue(true);
   const db = {
     listCollections: () => ({
       toArray: async () => Object.keys(collections).map((name) => ({ name })),

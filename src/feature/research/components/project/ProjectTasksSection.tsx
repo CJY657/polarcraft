@@ -6,6 +6,7 @@
  * 任务创建与完成会写入课题活动日志，并计入课题活跃度。
  */
 
+import { useAsyncResource } from '@/hooks/useAsyncResource';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -78,9 +79,13 @@ export function ProjectTasksSection({
   canManage,
   onCountChange,
 }: ProjectTasksSectionProps) {
-  const [tasks, setTasks] = useState<ProjectTask[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const fetchTasks = useCallback(
+    () => researchApi.getProjectTasks(projectId),
+    [projectId],
+  );
+  const { data: tasksData, error: loadError, isLoading, reload: loadTasks } =
+    useAsyncResource(fetchTasks, '加载任务列表失败');
+  const tasks = tasksData ?? [];
   const [actionError, setActionError] = useState<string | null>(null);
 
   const [newTitle, setNewTitle] = useState('');
@@ -93,24 +98,6 @@ export function ProjectTasksSection({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const today = getTodayDateString();
-
-  const loadTasks = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
-
-    try {
-      const items = await researchApi.getProjectTasks(projectId);
-      setTasks(items);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '加载任务列表失败');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [projectId]);
-
-  useEffect(() => {
-    void loadTasks();
-  }, [loadTasks]);
 
   useEffect(() => {
     onCountChange?.(tasks.length);

@@ -207,7 +207,11 @@ interface PdfViewerProps {
   activeMediaId?: string | null;
 }
 
-function PdfViewer({
+function PdfViewer(props: PdfViewerProps) {
+  return <PdfDocumentView key={props.url} {...props} />;
+}
+
+function PdfDocumentView({
   url,
   presentationMode = false,
   hyperlinks = EMPTY_HYPERLINKS,
@@ -267,7 +271,7 @@ function PdfViewer({
       const { width: containerWidth, height: containerHeight } = container.getBoundingClientRect();
       const { width: pageWidth, height: pageHeight } = pageDimensions;
 
-      let newScale = 1;
+      let newScale: number;
 
       if (usesPagedMode) {
         // 翻页模式：占满整个容器
@@ -315,15 +319,6 @@ function PdfViewer({
     setError(err.message);
     setIsLoading(false);
   }, []);
-
-  useEffect(() => {
-    setPdfDocument(null);
-    setDetectedHyperlinks([]);
-    setError(null);
-    setNumPages(0);
-    setCurrentPage(1);
-    setIsLoading(true);
-  }, [url]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -391,7 +386,10 @@ function PdfViewer({
       return;
     }
 
-    goToPage(getPreservedPageAfterResize(currentPage, numPages));
+    const frame = window.requestAnimationFrame(() => {
+      goToPage(getPreservedPageAfterResize(currentPage, numPages));
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [currentPage, goToPage, isLandscape, numPages]);
 
   // 横屏模式：翻页控制
@@ -537,7 +535,8 @@ function PdfViewer({
       return;
     }
 
-    goToPage(targetHyperlink.page);
+    const frame = window.requestAnimationFrame(() => goToPage(targetHyperlink.page));
+    return () => window.cancelAnimationFrame(frame);
   }, [activeHyperlinks, goToPage, linkedMediaId, linkedMediaNonce]);
 
   if (error) {

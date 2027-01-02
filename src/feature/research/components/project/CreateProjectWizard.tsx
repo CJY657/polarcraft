@@ -15,10 +15,8 @@ import { profileApi, UserEducation, CreateProjectSettingsInput } from '@/lib/pro
 import { formatUserIdentity } from '@/lib/identity';
 import { capturePostHogEvent } from '@/lib/posthog';
 import TopicReferenceTextarea from '../shared/TopicReferenceTextarea';
-import {
-  ProjectIssueFieldsEditor,
-  emptyProjectIssueFields,
-} from './ProjectIssueFieldsEditor';
+import { ProjectIssueFieldsEditor } from './ProjectIssueFieldsEditor';
+import { emptyProjectIssueFields } from './projectIssue';
 
 export interface CreateProjectDraft {
   name_zh?: string;
@@ -37,7 +35,12 @@ interface CreateProjectWizardProps {
 
 type Step = 1 | 2 | 3;
 
-export function CreateProjectWizard({
+export function CreateProjectWizard(props: CreateProjectWizardProps) {
+  if (!props.isOpen) return null;
+  return <CreateProjectWizardContent {...props} />;
+}
+
+function CreateProjectWizardContent({
   isOpen,
   onClose,
   onSuccess,
@@ -82,72 +85,20 @@ export function CreateProjectWizard({
     is_recruiting: true,
   });
 
-  // Load user educations on mount
   useEffect(() => {
-    if (isOpen) {
-      profileApi.getUserEducations().then(setEducations).catch(console.error);
-    }
-  }, [isOpen]);
+    profileApi.getUserEducations().then(setEducations).catch(console.error);
+  }, []);
 
-  // Reset or apply draft when dialog opens/closes
-  useEffect(() => {
-    if (isOpen && initialDraft) {
-      setProjectData((prev) => ({
-        ...prev,
-        name_zh: initialDraft.name_zh ?? prev.name_zh,
-        description_zh: initialDraft.description_zh ?? prev.description_zh,
-        research_questions_zh: initialDraft.research_questions_zh ?? prev.research_questions_zh,
-        research_hypotheses_zh: initialDraft.research_hypotheses_zh ?? prev.research_hypotheses_zh,
-        basic_plan_zh: initialDraft.basic_plan_zh ?? prev.basic_plan_zh,
-      }));
-      return;
-    }
-
-    if (!isOpen) {
-      setCurrentStep(1);
-      setProjectData({
-        name_zh: '',
-        name_en: '',
-        description_zh: '',
-        description_en: '',
-        research_questions_zh: '',
-        research_hypotheses_zh: '',
-        basic_plan_zh: '',
-        extended_plan_zh: '',
-        ...emptyProjectIssueFields,
-        is_public: true,
-      });
-      setCreatorData({
-        organization: '',
-        education_id: '',
-        major: '',
-        grade: '',
-        useProfile: true,
-      });
-      setSettings({
-        visibility: 'public',
-        require_approval: true,
-        recruitment_requirements: '',
-        max_members: undefined,
-        is_recruiting: true,
-      });
-      setError('');
-    }
-  }, [isOpen, initialDraft]);
-
-  // Update creator data when education is selected
-  useEffect(() => {
-    if (creatorData.useProfile && creatorData.education_id) {
-      const selected = educations.find((e) => e.id === creatorData.education_id);
-      if (selected) {
-        setCreatorData((prev) => ({
-          ...prev,
-          organization: selected.organization,
-          major: selected.major,
-        }));
-      }
-    }
-  }, [creatorData.education_id, creatorData.useProfile, educations]);
+  function selectEducation(id: string) {
+    const selected = educations.find((education) => education.id === id);
+    setCreatorData((current) => ({
+      ...current,
+      useProfile: true,
+      education_id: id,
+      organization: selected?.organization ?? current.organization,
+      major: selected?.major ?? current.major,
+    }));
+  }
 
   const handleNext = () => {
     if (currentStep === 1) {
@@ -358,7 +309,7 @@ export function CreateProjectWizard({
                     <input
                       type="radio"
                       checked={creatorData.useProfile}
-                      onChange={() => setCreatorData({ ...creatorData, useProfile: true })}
+                      onChange={() => selectEducation(creatorData.education_id)}
                       className="w-4 h-4"
                     />
                     <span className="text-base text-[var(--paper-foreground)]">
@@ -386,7 +337,7 @@ export function CreateProjectWizard({
                   </label>
                   <select
                     value={creatorData.education_id}
-                    onChange={(e) => setCreatorData({ ...creatorData, education_id: e.target.value })}
+                    onChange={(e) => selectEducation(e.target.value)}
                     className="research-input w-full rounded-lg px-3 py-2 text-base"
                   >
                     <option value="">{t('common.select')}</option>
@@ -449,7 +400,7 @@ export function CreateProjectWizard({
                 </label>
                 <select
                   value={settings.visibility}
-                  onChange={(e) => setSettings({ ...settings, visibility: e.target.value as any })}
+                  onChange={(e) => setSettings({ ...settings, visibility: e.target.value as CreateProjectSettingsInput['visibility'] })}
                   className="research-input w-full rounded-lg px-3 py-2 text-base"
                 >
                   <option value="private">{t('project.settings.private')}</option>

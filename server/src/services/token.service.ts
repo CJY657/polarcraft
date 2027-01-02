@@ -76,7 +76,7 @@ export class TokenService {
     let payload: TokenPayload;
     try {
       payload = verifyRefreshToken(refreshToken);
-    } catch (error) {
+    } catch {
       throw new AuthError('INVALID_TOKEN', 'Invalid or expired refresh token', 401);
     }
 

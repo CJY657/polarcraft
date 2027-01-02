@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Palette } from 'lucide-react'
 import { cn } from '@/utils/classNames'
 
@@ -9,14 +9,13 @@ interface SecureImageViewerProps {
   fallback?: ReactNode
 }
 
-export function SecureImageViewer({ src, alt, className, fallback }: SecureImageViewerProps) {
+export function SecureImageViewer(props: SecureImageViewerProps) {
+  return <SecureImageViewerContent key={props.src} {...props} />;
+}
+
+function SecureImageViewerContent({ src, alt, className, fallback }: SecureImageViewerProps) {
   const [isLoading, setIsLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
-
-  useEffect(() => {
-    setIsLoading(true)
-    setHasError(false)
-  }, [src])
 
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault()

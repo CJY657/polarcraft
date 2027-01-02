@@ -3,7 +3,8 @@
  * 教育经历表单对话框组件
  */
 
-import { useState, useEffect, FormEvent } from 'react';
+import { useKeyedState } from '@/hooks/useKeyedState';
+import { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -36,44 +37,15 @@ export function EducationFormDialog({
   const { t } = useTranslation();
   const { theme } = useTheme();
 
-  const [formData, setFormData] = useState({
-    organization: '',
-    major: '',
-    start_date: '',
-    end_date: '',
-    is_current: false,
-    degree_level: '',
-  });
-  const [error, setError] = useState('');
-
-  // Reset form when dialog opens/closes or education changes
-  useEffect(() => {
-    if (isOpen) {
-      if (education) {
-        // Parse dates from YYYY-MM-DD to YYYY-MM
-        const startDate = education.start_date ? education.start_date.substring(0, 7) : '';
-        const endDate = education.end_date ? education.end_date.substring(0, 7) : '';
-        setFormData({
-          organization: education.organization || '',
-          major: education.major || '',
-          start_date: startDate,
-          end_date: endDate,
-          is_current: education.is_current || false,
-          degree_level: education.degree_level || '',
-        });
-      } else {
-        setFormData({
-          organization: '',
-          major: '',
-          start_date: '',
-          end_date: '',
-          is_current: false,
-          degree_level: '',
-        });
-      }
-      setError('');
-    }
-  }, [isOpen, education]);
+  const [formData, setFormData] = useKeyedState([isOpen, education], () => ({
+    organization: education?.organization || '',
+    major: education?.major || '',
+    start_date: education?.start_date?.substring(0, 7) || '',
+    end_date: education?.end_date?.substring(0, 7) || '',
+    is_current: education?.is_current || false,
+    degree_level: education?.degree_level || '',
+  }));
+  const [error, setError] = useKeyedState([isOpen, education], '');
 
   const handleChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));

@@ -3,7 +3,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectActivityItem } from '@/lib/research.service';
-import { getActivityLabel, ProjectActivityFeed } from './ProjectActivityFeed';
+import { getActivityLabel } from './projectActivityLabel';
+import { ProjectActivityFeed } from './ProjectActivityFeed';
 
 const mockGetProjectActivity = vi.fn();
 

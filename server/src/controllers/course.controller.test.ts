@@ -1,3 +1,4 @@
+import type { Request, RequestHandler, Response } from 'express';
 import type { Stats } from 'fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -78,12 +79,12 @@ function createResponse() {
 }
 
 async function invokeHandler(
-  handler: (req: any, res: any, next: (error?: unknown) => void) => void,
-  req: any,
+  handler: RequestHandler,
+  req: Record<string, unknown>,
   res: ReturnType<typeof createResponse>
 ) {
   const next = vi.fn();
-  handler(req, res, next);
+  handler(req as unknown as Request, res as unknown as Response, next);
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(next).not.toHaveBeenCalled();
 }
