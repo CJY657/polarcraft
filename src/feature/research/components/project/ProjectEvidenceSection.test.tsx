@@ -94,10 +94,14 @@ describe('ProjectEvidenceSection', () => {
 
     render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
-    expect(await screen.findByText('还没有研究证据')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '上传第一条研究证据' }));
+    expect(await screen.findByText('还没有课题产出')).toBeTruthy();
+    expect(screen.getByText('实验结果与课题产出')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '添加第一项产出' }));
 
-    expect(screen.getByText('新增研究证据')).toBeTruthy();
+    expect(screen.getByText('添加课题产出')).toBeTruthy();
+    expect(screen.getByRole('option', { name: '实验数据' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '参考文献' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '试错记录' })).toBeTruthy();
     expect(screen.getByLabelText('标题')).toBeTruthy();
   });
 
@@ -125,9 +129,9 @@ describe('ProjectEvidenceSection', () => {
 
     expect(await screen.findByText('偏振图样观察')).toBeTruthy();
     expect(mockGetPublicProjectEvidence).toHaveBeenCalledWith('project-1');
-    expect(screen.getByText('只读浏览：新增和编辑证据仅对课题成员开放。')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /编辑证据/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /删除证据/ })).toBeNull();
+    expect(screen.getByText('当前只能查看课题产出，不能添加或编辑。')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /编辑产出/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /删除产出/ })).toBeNull();
     expect(screen.getByText('a.png')).toBeTruthy();
     expect(screen.getByText('support.pdf')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '调整顺序' })).toBeNull();
@@ -151,13 +155,13 @@ describe('ProjectEvidenceSection', () => {
       ]);
     const { container } = render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: '上传第一条研究证据' }));
+    fireEvent.click(await screen.findByRole('button', { name: '添加第一项产出' }));
     fireEvent.change(screen.getByLabelText('标题'), { target: { value: '新证据' } });
-    fireEvent.change(screen.getByLabelText('过程说明'), { target: { value: '新的观察说明' } });
+    fireEvent.change(screen.getByLabelText('产出说明'), { target: { value: '新的观察说明' } });
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File(['image-bytes'], '中文证据.png', { type: 'image/png' });
     fireEvent.change(fileInput, { target: { files: [file] } });
-    fireEvent.click(screen.getByRole('button', { name: '保存证据' }));
+    fireEvent.click(screen.getByRole('button', { name: '保存产出' }));
 
     await waitFor(() => {
       expect(mockUploadProjectEvidenceAttachment).toHaveBeenCalledWith('project-1', 'image', file);
@@ -187,9 +191,9 @@ describe('ProjectEvidenceSection', () => {
 
     render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: '编辑证据 偏振图样观察' }));
+    fireEvent.click(await screen.findByRole('button', { name: '编辑产出 偏振图样观察' }));
     fireEvent.change(screen.getByLabelText('标题'), { target: { value: '更新后的证据' } });
-    fireEvent.click(screen.getByRole('button', { name: '保存证据' }));
+    fireEvent.click(screen.getByRole('button', { name: '保存产出' }));
 
     await waitFor(() => {
       expect(mockUpdateProjectEvidence).toHaveBeenCalledWith(
@@ -227,7 +231,7 @@ describe('ProjectEvidenceSection', () => {
       });
     const { container } = render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: '上传第一条研究证据' }));
+    fireEvent.click(await screen.findByRole('button', { name: '添加第一项产出' }));
     fireEvent.change(screen.getByLabelText('标题'), { target: { value: '多附件证据' } });
     const image = new File(['image'], '原主附件.png', { type: 'image/png' });
     const pdf = new File(['pdf'], '支持材料.pdf', { type: 'application/pdf' });
@@ -236,7 +240,7 @@ describe('ProjectEvidenceSection', () => {
 
     expect(screen.getByText('2/10')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '设为主附件 支持材料.pdf' }));
-    fireEvent.click(screen.getByRole('button', { name: '保存证据' }));
+    fireEvent.click(screen.getByRole('button', { name: '保存产出' }));
 
     await waitFor(() => expect(mockCreateProjectEvidence).toHaveBeenCalled());
     expect(mockUploadProjectEvidenceAttachment).toHaveBeenNthCalledWith(1, 'project-1', 'pdf', pdf);
@@ -256,7 +260,7 @@ describe('ProjectEvidenceSection', () => {
     mockGetProjectEvidence.mockResolvedValue([]);
     const { container } = render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: '上传第一条研究证据' }));
+    fireEvent.click(await screen.findByRole('button', { name: '添加第一项产出' }));
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
     const firstTen = Array.from({ length: 10 }, (_, index) => (
       new File([String(index)], `${index}.png`, { type: 'image/png' })
@@ -267,7 +271,7 @@ describe('ProjectEvidenceSection', () => {
     fireEvent.change(fileInput, {
       target: { files: [new File(['extra'], 'extra.png', { type: 'image/png' })] },
     });
-    expect(screen.getByText('每条证据最多保留 10 个附件')).toBeTruthy();
+    expect(screen.getByText('每项产出最多可添加 10 个附件。')).toBeTruthy();
     expect(mockUploadProjectEvidenceAttachment).not.toHaveBeenCalled();
   });
 
@@ -295,17 +299,17 @@ describe('ProjectEvidenceSection', () => {
       });
     const { container } = render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: '上传第一条研究证据' }));
+    fireEvent.click(await screen.findByRole('button', { name: '添加第一项产出' }));
     fireEvent.change(screen.getByLabelText('标题'), { target: { value: '重试证据' } });
     const first = new File(['a'], 'a.png', { type: 'image/png' });
     const second = new File(['b'], 'b.pdf', { type: 'application/pdf' });
     fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, {
       target: { files: [first, second] },
     });
-    fireEvent.click(screen.getByRole('button', { name: '保存证据' }));
+    fireEvent.click(screen.getByRole('button', { name: '保存产出' }));
 
     expect(await screen.findByText('第二个文件上传失败')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '保存证据' }));
+    fireEvent.click(screen.getByRole('button', { name: '保存产出' }));
 
     await waitFor(() => expect(mockCreateProjectEvidence).toHaveBeenCalled());
     expect(mockUploadProjectEvidenceAttachment).toHaveBeenCalledTimes(3);
@@ -322,7 +326,7 @@ describe('ProjectEvidenceSection', () => {
     render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
     fireEvent.click(await screen.findByRole('button', { name: '调整顺序' }));
-    fireEvent.click(screen.getByRole('button', { name: '上移证据 第二条' }));
+    fireEvent.click(screen.getByRole('button', { name: '上移产出 第二条' }));
     fireEvent.click(screen.getByRole('button', { name: '保存顺序' }));
 
     await waitFor(() => {
@@ -332,7 +336,7 @@ describe('ProjectEvidenceSection', () => {
       });
     });
     fireEvent.click(screen.getByRole('button', { name: '调整顺序' }));
-    fireEvent.click(screen.getByRole('button', { name: '下移证据 第二条' }));
+    fireEvent.click(screen.getByRole('button', { name: '下移产出 第二条' }));
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
 
     const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
@@ -344,14 +348,14 @@ describe('ProjectEvidenceSection', () => {
       createEvidence({ id: 'evidence-1', title: '第一条', sort_order: 0 }),
       createEvidence({ id: 'evidence-2', title: '第二条', sort_order: 1 }),
     ]);
-    mockReorderProjectEvidence.mockRejectedValue(new Error('证据列表已发生变化'));
+    mockReorderProjectEvidence.mockRejectedValue(new Error('产出列表已更新，请刷新后重试。'));
 
     render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
     fireEvent.click(await screen.findByRole('button', { name: '调整顺序' }));
     fireEvent.click(screen.getByRole('button', { name: '保存顺序' }));
 
-    expect(await screen.findByText('证据列表已发生变化')).toBeTruthy();
+    expect(await screen.findByText('产出列表已更新，请刷新后重试。')).toBeTruthy();
     expect(screen.getByRole('button', { name: '保存顺序' })).toBeTruthy();
   });
 
@@ -362,14 +366,14 @@ describe('ProjectEvidenceSection', () => {
 
     render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
-    fireEvent.click(await screen.findByRole('button', { name: '删除证据 偏振图样观察' }));
-    expect(screen.getByText('删除后无法恢复，后续引用可能失去依据。')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '确认删除' }));
+    fireEvent.click(await screen.findByRole('button', { name: '删除产出 偏振图样观察' }));
+    expect(screen.getByText(/删除后将无法恢复「偏振图样观察」/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '删除产出' }));
 
     await waitFor(() => {
       expect(mockDeleteProjectEvidence).toHaveBeenCalledWith('project-1', 'evidence-1');
     });
-    expect(await screen.findByText('还没有研究证据')).toBeTruthy();
+    expect(await screen.findByText('还没有课题产出')).toBeTruthy();
   });
 
   it('shows load failure and can retry', async () => {
@@ -379,10 +383,10 @@ describe('ProjectEvidenceSection', () => {
 
     render(<ProjectEvidenceSection projectId="project-1" canManage />);
 
-    expect(await screen.findByText('证据库加载失败')).toBeTruthy();
+    expect(await screen.findByText('课题产出加载失败')).toBeTruthy();
     expect(screen.getByText('network down')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '重试' }));
 
-    expect(await screen.findByText('还没有研究证据')).toBeTruthy();
+    expect(await screen.findByText('还没有课题产出')).toBeTruthy();
   });
 });

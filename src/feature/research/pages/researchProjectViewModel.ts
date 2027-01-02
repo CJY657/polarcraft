@@ -334,14 +334,14 @@ export function buildResearchProjectViewModel({
         ) || null
       : null;
   const projectTabs = [
-    { id: "overview", label: "课题全景与研究设计" },
+    { id: "overview", label: "议题概览" },
     ...(canShowEvidenceSection || (canShowPeerReviewSection && hasPeerReviewContent)
-      ? [{ id: "evidence", label: "课题证据与评审" }]
+      ? [{ id: "evidence", label: "实验结果与课题产出" }]
       : []),
     ...(canShowTasksSection || canShowMeetingsSection
       ? [{ id: "tasks", label: "任务与组会" }]
       : []),
-    ...(canShowDiscussionSection ? [{ id: "discussion", label: "学术讨论" }] : []),
+    ...(canShowDiscussionSection ? [{ id: "discussion", label: "组内讨论" }] : []),
   ];
   const normalizedActiveTab =
     activeTab === "design"

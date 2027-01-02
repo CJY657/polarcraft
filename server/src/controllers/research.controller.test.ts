@@ -203,7 +203,7 @@ describe('ResearchController member management', () => {
 
     await invokeHandler(ResearchController.addProjectMember, req, res);
 
-    expect(res.error).toHaveBeenCalledWith('只有组长可以拉回成员', 'FORBIDDEN', 403);
+    expect(res.error).toHaveBeenCalledWith('只有组长或管理员可以重新添加成员。', 'FORBIDDEN', 403);
     expect(mockResearchModel.addProjectMember).not.toHaveBeenCalled();
   });
 
@@ -251,7 +251,7 @@ describe('ResearchController member management', () => {
       'application-1',
       'approved',
       'owner-1',
-      '组长直接拉回成员'
+      '你已重新加入课题组。'
     );
     expect(mockNotificationModel.createNotification).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -265,7 +265,7 @@ describe('ResearchController member management', () => {
         action_url: '/lab/projects/project-1',
       })
     );
-    expect(res.success).toHaveBeenCalledWith(null, '成员已拉回');
+    expect(res.success).toHaveBeenCalledWith(null, '已重新添加成员');
   });
 
   it('allows restoring a legacy former member without an existing membership row', async () => {
@@ -303,7 +303,7 @@ describe('ResearchController member management', () => {
       'member',
       undefined
     );
-    expect(res.success).toHaveBeenCalledWith(null, '成员已拉回');
+    expect(res.success).toHaveBeenCalledWith(null, '已重新添加成员');
   });
 
   it('rejects restoring a former member when the project member limit is reached', async () => {
@@ -554,7 +554,7 @@ describe('ResearchController member management', () => {
     expect(res.success).toHaveBeenCalledWith([
       { id: 'evidence-2', sort_order: 0 },
       { id: 'evidence-1', sort_order: 1 },
-    ], '证据顺序已更新');
+    ], '产出顺序已更新');
   });
 
   it('rejects duplicate evidence order ids and reports stale order conflicts', async () => {
@@ -581,7 +581,7 @@ describe('ResearchController member management', () => {
     }, duplicateResponse);
 
     expect(duplicateResponse.error).toHaveBeenCalledWith(
-      '证据顺序列表格式无效或包含重复标识',
+      '产出顺序无效或有重复项，请刷新后重试。',
       'INVALID_EVIDENCE_ORDER',
       400
     );
@@ -599,7 +599,7 @@ describe('ResearchController member management', () => {
     }, staleResponse);
 
     expect(staleResponse.error).toHaveBeenCalledWith(
-      '证据列表已发生变化，请刷新后重试',
+      '产出列表已更新，请刷新后重试。',
       'EVIDENCE_ORDER_STALE',
       409
     );
@@ -627,7 +627,7 @@ describe('ResearchController member management', () => {
 
     await invokeHandler(ResearchController.createProjectEvidence, req, res);
 
-    expect(res.error).toHaveBeenCalledWith('只有课题成员可以新增证据', 'FORBIDDEN', 403);
+    expect(res.error).toHaveBeenCalledWith('只有课题组成员可以添加产出。', 'FORBIDDEN', 403);
     expect(mockResearchModel.createProjectEvidence).not.toHaveBeenCalled();
   });
 
@@ -680,7 +680,7 @@ describe('ResearchController member management', () => {
     );
     expect(res.success).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'evidence-1' }),
-      '证据已新增',
+      '已添加产出',
       201
     );
   });
@@ -712,7 +712,7 @@ describe('ResearchController member management', () => {
       user,
     }, tooManyResponse);
     expect(tooManyResponse.error).toHaveBeenCalledWith(
-      '每条证据最多上传 10 个附件',
+      '每项产出最多可添加 10 个附件。',
       'INVALID_PROJECT_EVIDENCE',
       400
     );
@@ -892,7 +892,7 @@ describe('ResearchController member management', () => {
       ],
       { reason: 'research.project-evidence.delete:evidence-1' }
     );
-    expect(res.success).toHaveBeenCalledWith(null, '证据已删除');
+    expect(res.success).toHaveBeenCalledWith(null, '产出已删除');
   });
 
   it('cleans up the previous project thumbnail after changing the cover', async () => {

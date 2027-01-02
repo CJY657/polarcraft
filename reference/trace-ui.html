@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>从界面定位代码 · PolariScope 速查</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header><span>PolariScope　源码速查 / 01</span><a href="../lessons/0001-global-footer.html">返回页脚练习</a></header>
+  <main>
+    <h1>从界面定位代码</h1>
+    <p><a href="../lessons/0002-route-to-source.html">启动与路由</a>：<code>index.html → main.tsx → App → AppRouterContent</code>。已知网址时直接搜路由；遇到数字编号，搜编号前面的固定路径。读 <code>element</code> 再追 <code>import</code>，按<a href="../vite.config.ts">别名配置</a>将 <code>@/</code> 换成 <code>src/</code>。</p>
+    <p><strong>先把需求写成一句话：</strong>在什么条件下，什么行为要改变，什么行为必须保持？</p>
+    <dl>
+      <dt>1　找入口：这个网址对应哪个页面？</dt>
+      <dd>在 <a href="../src/App.tsx">src/App.tsx</a> 搜路径，如 <code>path="/feedback"</code>。看 <code>element</code> 用哪个组件，跟着导入路径打开<a href="../src/pages/FeedbackPage.tsx">页面文件</a>。</dd>
+      <dt>2　找使用位置：谁把它放到页面上？</dt>
+      <dd>页面里找不到时，全局搜组件标签。先看调用处周围的条件，再追变量定义。例：<code>&lt;Footer /&gt;</code> → <code>shouldHideFooter</code> → <code>shouldHideGlobalFooter</code>。</dd>
+      <dt>3　找职责边界：这次改变的是哪个决定？</dt>
+      <dd>哪些页面显示 → <a href="../src/App.tsx">App.tsx</a> 的隐藏规则。<br>页脚内部布局 → <a href="../src/components/shared/Footer.tsx">Footer.tsx</a> 的组件结构。<br>链接分组与顺序 → <a href="../src/components/shared/navigation.ts">navigation.ts</a> 的 <code>FOOTER_LINK_GROUPS</code>。</dd>
+      <dt>4　找验证方法：哪两个例子能区分对错？</dt>
+      <dd>搜函数名找到<a href="../src/App.test.ts">测试</a>。写一个要变的例子和一个相似但不该变的例子。下面是本例在仓库根目录用的命令：</dd>
+    </dl>
+    <pre><code>rg -n '&lt;Footer /&gt;|shouldHideFooter|shouldHideGlobalFooter' src
+pnpm test:run src/App.test.ts</code></pre>
+    <p><strong>读条件时留意命名：</strong><code>shouldHide</code> 问的是“要隐藏吗？”所以返回 <code>true</code> 表示隐藏。<a href="https://zh-hans.react.dev/learn/conditional-rendering#logical-and-operator-">React 条件渲染</a></p>
+  </main>
+</body>
+</html>

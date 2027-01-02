@@ -60,7 +60,7 @@ export function ProjectPropertiesPanel({
   const difficultyLabel = getDifficultyText(difficulty);
   const collaborationLabel = isRecruiting
     ? `开放招募 · ${requireApproval ? "需审批" : "免审批"}`
-    : "组内协作";
+    : "暂停招募";
   const latestTimestamp = lastActivityAt || updatedAt || createdAt;
   const safeMemberCount =
     typeof memberCount === "number" && Number.isFinite(memberCount) ? memberCount : 0;
@@ -103,7 +103,7 @@ export function ProjectPropertiesPanel({
           </div>
 
           <div className="flex items-start justify-between gap-3 px-5 py-3">
-            <dt className="shrink-0 text-[var(--research-muted)]">协作招募</dt>
+            <dt className="shrink-0 text-[var(--research-muted)]">招募状态</dt>
             <dd className="text-right font-medium text-[var(--paper-foreground)]">
               <span>{collaborationLabel}</span>
               {difficultyLabel && (
@@ -113,7 +113,7 @@ export function ProjectPropertiesPanel({
           </div>
 
           <div className="flex items-start justify-between gap-3 px-5 py-3">
-            <dt className="shrink-0 text-[var(--research-muted)]">组长与规模</dt>
+            <dt className="shrink-0 text-[var(--research-muted)]">组长与人数</dt>
             <dd className="text-right font-medium tabular-nums text-[var(--paper-foreground)]">
               {ownerAndScaleText}
             </dd>

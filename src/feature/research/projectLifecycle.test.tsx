@@ -73,7 +73,7 @@ describe('research project lifecycle metadata', () => {
   it('renders the full project journey with completed, current, and upcoming stages', () => {
     render(<ProjectLifecycleJourney status="active" />);
 
-    expect(screen.getByRole('heading', { name: '课题旅程' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '课题阶段' })).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(PROJECT_LIFECYCLE_STATUSES.length);
     expect(screen.getByText('组队中').closest('li')?.getAttribute('data-state')).toBe('completed');
     expect(screen.getByText('进行中').closest('li')?.getAttribute('aria-current')).toBe('step');

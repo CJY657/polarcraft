@@ -641,7 +641,7 @@ export function PublicProjectExplorePage() {
                       <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span>{memberCountText}</span>
                         <span aria-hidden="true">·</span>
-                        <span>证据 {evidenceCount}</span>
+                        <span>产出 {evidenceCount}</span>
                         {discussionCount > 0 && (
                           <>
                             <span aria-hidden="true">·</span>

@@ -67,7 +67,7 @@ describe('researchApi evidence ordering', () => {
       expectedEvidenceIds: ['evidence-1', 'evidence-2'],
       evidenceIds: ['evidence-2', 'evidence-1'],
     });
-    expect(unwrapApiData).toHaveBeenCalledWith(response, '更新证据顺序失败');
+    expect(unwrapApiData).toHaveBeenCalledWith(response, '未能保存产出顺序，请刷新后重试。');
   });
 });
 

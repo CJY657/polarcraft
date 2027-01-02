@@ -1,0 +1,46 @@
+:root {
+  --clay-canvas: #fffaf0;
+  --clay-ink: #0a0a0a;
+  --clay-body: #3a3a3a;
+  --clay-muted: #6a6a6a;
+  --clay-surface-soft: #faf5e8;
+  --clay-teal: #1a3a3a;
+  --research-line: #d9d3c1;
+  --exp-danger: #b33d3d;
+  --exp-success: #1f7a4c;
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  color: var(--clay-body);
+  background: var(--clay-canvas);
+  font: 100%/1.75 Inter, -apple-system, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI', sans-serif;
+}
+* { box-sizing: border-box; }
+body { max-width: 44rem; margin: auto; padding: 2rem 1.25rem 4rem; overflow-wrap: anywhere; }
+header, footer { font-size: .875rem; color: var(--clay-muted); }
+header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--research-line); }
+footer, section { margin-top: 2rem; border-top: 1px solid var(--research-line); padding-top: 1rem; }
+h1, h2, strong, label { color: var(--clay-ink); font-weight: 600; }
+h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.25; margin: 2rem 0 1rem; text-wrap: balance; }
+h2 { font-size: 1.25rem; margin: .5rem 0; }
+p { margin: .75rem 0; }
+a { color: var(--clay-teal); text-underline-offset: .22em; }
+code, pre, input { font: .9375rem/1.65 var(--mono); color: var(--clay-teal); }
+pre { padding: 1rem; background: var(--clay-surface-soft); border-left: 2px solid var(--clay-teal); white-space: pre-wrap; }
+form { margin: 1.5rem 0; }
+input, button { display: block; padding: .75rem 1rem; border-radius: .75rem; min-height: 48px; margin: .5rem 0; }
+input { width: 100%; border: 1px solid var(--clay-muted); background: transparent; font-size: 1rem; }
+button { font: inherit; background: var(--clay-ink); color: var(--clay-canvas); border: 0; cursor: pointer; }
+summary { cursor: pointer; padding: .625rem 0; color: var(--clay-teal); }
+:focus-visible { outline: 3px solid var(--clay-teal); outline-offset: 3px; }
+output { display: block; white-space: pre-line; color: var(--exp-danger); }
+output[data-pass] { color: var(--exp-success); }
+.small { font-size: .875rem; color: var(--clay-muted); }
+dt { font-weight: 600; margin-top: 1rem; }
+dd { margin: .25rem 0; }
+@media print {
+  :root { background: white; color: black; }
+  body { padding: 0; max-width: none; }
+  h1, h2, dt { break-after: avoid; }
+  pre, form, dd { break-inside: avoid; }
+  button { display: none; }
+  section, footer { margin-top: 1rem; }
+}

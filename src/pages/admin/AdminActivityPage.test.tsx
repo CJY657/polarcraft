@@ -162,7 +162,7 @@ describe('AdminActivityPage', () => {
     expect(screen.getByText('至少有 1 次有效活动的已识别学生人数，按账号去重。')).toBeDefined();
     expect(screen.getByText('学生主动产生的活动总次数，不含自动采集、离开页面、性能上报、身份识别和属性设置。')).toBeDefined();
     expect(screen.getByText('已识别学生打开页面的次数。')).toBeDefined();
-    expect(screen.getByText('进入实验、标记实验完成、完成测验，以及在虚拟课题组里建课题、提交申请、讨论、交证据、完成任务的合计次数。')).toBeDefined();
+    expect(screen.getByText('进入实验、标记实验完成、完成测验，以及在虚拟课题组创建议题、提交申请、参与讨论、添加课题产出和完成任务的合计次数。')).toBeDefined();
     expect(screen.getByText('起止日期均计入。只统计已登录学生，未登录的访问不在其中。')).toBeDefined();
     expect(screen.getByRole('img', { name: '每日活动趋势' })).toBeDefined();
     expect(screen.getByRole('table', { name: '每日活动趋势数据' })).toBeDefined();

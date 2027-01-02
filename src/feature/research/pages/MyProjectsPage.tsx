@@ -282,7 +282,7 @@ export function MyProjectsPage() {
                 还没有研究项目，先建立一个主课题
               </h2>
               <p className="mt-3 text-base leading-6 text-[var(--research-muted)]">
-                先定义一个清晰的问题域，再把实验、证据和结论补充进画布。等课题结构稳定后，再开放给其他成员加入。
+                先写下想研究的问题，再逐步整理实验记录、参考文献和研究结论。准备好后，就可以招募成员一起研究。
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">

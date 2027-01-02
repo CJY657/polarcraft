@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>从网址追到源码 · PolariScope 02</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <script defer src="../assets/source-path.js"></script>
+</head>
+<body>
+  <header><span>PolariScope 源码课　02 / 应用入口</span><a href="../reference/trace-ui.html">定位速查表</a></header>
+  <main>
+    <h1>从网址追到源码</h1>
+    <p>假设要改 <code>/feedback</code> 上的标题“告诉我们你的想法。”。先不搜中文，试着从网址走到那一行。这样，即使下次要改的是没有文字的按钮，你也知道从哪儿找。</p>
+    <section>
+      <h2>01　第一次打开网站，谁启动 React？</h2>
+      <p>看 <a href="../index.html">index.html</a> 第 17–18 行。一行提供容器，另一行指定要运行的入口文件。</p>
+      <pre><code>&lt;div id="root"&gt;&lt;/div&gt;
+&lt;script type="module" src="/src/main.tsx"&gt;&lt;/script&gt;</code></pre>
+      <p>在 <a href="../src/main.tsx">main.tsx</a> 搜 <code>createRoot</code>。它找到的容器就是上面的 <code>root</code>。下面省略了严格模式和主题组件，只保留<a href="https://zh-hans.react.dev/reference/react-dom/client/createRoot">挂载应用</a>的两步：</p>
+      <pre><code>const root = ReactDOM.createRoot(document.getElementById("root")!);
+root.render(&lt;App /&gt;);</code></pre>
+      <p><strong>入口负责启动整个应用。</strong>要知道为什么当前显示反馈页，接下来要看 <code>App</code> 如何选择页面。</p>
+    </section>
+    <section>
+      <h2>02　沿组件往下读，不按文件顺序读</h2>
+      <p>打开 <a href="../src/App.tsx">src/App.tsx</a>，从文件末尾的 <code>export function App</code> 开始读。找到 <code>BrowserRouter</code> 里面的 <code>AppRouterContent</code>，跳到它的定义，再搜 <code>path="/feedback"</code>。</p>
+      <pre><code>&lt;Route
+  path="/feedback"
+  element={&lt;FeedbackPage /&gt;}
+/&gt;</code></pre>
+      <p><a href="https://reactrouter.com/start/declarative/routing">路由</a>把网址路径和界面关联起来。这里 <code>path</code> 是匹配条件，<code>element</code> 是匹配时显示的内容。再搜 <code>const FeedbackPage</code>，就能读出文件位置：</p>
+      <pre><code>const FeedbackPage = lazy(() =&gt; import("@/pages/FeedbackPage"));</code></pre>
+      <p>按<a href="../vite.config.ts">本项目的别名配置</a>，把 <code>@/</code> 换成 <code>src/</code>。打开 <a href="../src/pages/FeedbackPage.tsx">FeedbackPage.tsx</a>，会发现它只组合了页头和反馈区。跟进 <code>&lt;FeedbackSection /&gt;</code>，在<a href="../src/feature/feedback/FeedbackSection.tsx">它的实现</a>第 297 行才能看到标题。</p>
+      <pre><code>AppRouterContent
+├─ Routes → FeedbackPage
+│            ├─ PersistentHeader
+│            └─ FeedbackSection → 标题
+└─ Footer（按条件显示）</code></pre>
+      <p>图中省略了其他组件。标题在反馈区内部，而<a href="0001-global-footer.html">上节课的页脚</a>在路由区域外。改标题和隐藏页脚要找不同的地方，尽管它们出现在同一个屏幕上。</p>
+    </section>
+    <section>
+      <h2>03　换一个网址，你来定位</h2>
+      <p>有人打开了 <code>/gallery/work/42</code>。这次不用从入口重新读。在编辑器里打开 <code>src/App.tsx</code>，搜路径里不变的部分。<a href="https://reactrouter.com/start/declarative/routing">带冒号的路径段</a>可以接收不同的值，例如 <code>:workId</code> 可以匹配 <code>42</code>。</p>
+      <form data-source-path="src/feature/gallery/detail/WorkDetailPage.tsx" data-hint="先确认是详情页而非列表页，再搜对应的 const 定义。按 import 括号内的路径填写，不要根据组件名猜目录。" data-success="找对了！详情页直接放在 feature/gallery/detail 下。页面是组件承担的职责，并不要求它在 pages 目录里。">
+        <label for="path">哪个文件定义了这个页面组件？</label>
+        <input id="path" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="src/…/文件名.tsx">
+        <button type="submit">核对路径</button>
+        <output for="path" aria-live="polite"></output>
+      </form>
+      <details><summary>卡住了？查看搜索步骤</summary>
+        <p>在仓库根目录运行：</p>
+        <pre><code>rg -n '/gallery/work/|WorkDetailPage' src/App.tsx</code></pre>
+        <p>先读第 419–420 行，再回头读第 64 行。只看 <code>import("…")</code> 里的路径即可。</p>
+      </details>
+    </section>
+  </main>
+  <footer><p>推荐精读：<a href="https://reactrouter.com/start/declarative/routing">React Router 官方文档</a>的 Configuring Routes 和 Dynamic Segments 两节。</p><p>把找到的路径和判断依据发给我。任何一步跟丢了，贴出最后看懂的那行，我们从那里继续。</p></footer>
+</body>
+</html>

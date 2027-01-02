@@ -167,7 +167,7 @@ describe("PublicProjectExplorePage", () => {
     await screen.findByTestId("project-card-project-1", {}, { timeout: 2000 });
     expect(screen.getByText("推荐更新课题")).toBeTruthy();
     expect(screen.queryByText("观察记录员")).toBeNull();
-    expect(screen.queryByText("当前缺口")).toBeNull();
+    expect(screen.queryByText("招募需求")).toBeNull();
     expect(screen.queryByText("缺数据整理 1 人")).toBeNull();
     expect(screen.queryByText("先记录第一轮变量")).toBeNull();
     expect(getCardIds(container)).toEqual([
@@ -277,7 +277,7 @@ describe("PublicProjectExplorePage", () => {
     const avatarStack = within(card).getByTestId("project-avatars-project-rich");
     expect(within(avatarStack).getByText("+1")).toBeTruthy();
     expect(within(card).getByText("5/6 人")).toBeTruthy();
-    expect(within(card).getByText("证据 4")).toBeTruthy();
+    expect(within(card).getByText("产出 4")).toBeTruthy();
     expect(within(card).getByText("讨论 3")).toBeTruthy();
     expect(within(card).getByText("更新于 2026-06-21")).toBeTruthy();
 

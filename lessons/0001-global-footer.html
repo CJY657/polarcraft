@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>谁决定页脚是否出现？ · PolariScope 源码课 01</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <script defer src="../assets/path-condition.js"></script>
+</head>
+<body>
+  <header><span>PolariScope 源码课　01 / 职责边界</span><a href="../reference/trace-ui.html">代码定位速查表</a></header>
+  <main>
+    <h1>谁决定页脚是否出现？</h1>
+    <p>假设收到一个需求：<strong>在意见反馈页 <code>/feedback</code> 隐藏全站页脚，其他页面保持原样。</strong>你有五分钟，先找到该改的地方，再补一行条件。</p>
+    <section>
+      <h2>01　从使用位置往回找</h2>
+      <p>打开 <a href="../src/pages/FeedbackPage.tsx">FeedbackPage.tsx</a>。这里有页头和反馈区，却没有 <code>&lt;Footer /&gt;</code>。页面上能看见的内容，不一定都由这个文件放进去。</p>
+      <p>在编辑器里全局搜索 <code>&lt;Footer /&gt;</code>。看 <a href="../src/App.tsx">src/App.tsx</a> 第 568 行附近：</p>
+      <pre><code>  &lt;/Routes&gt;
+&lt;/Suspense&gt;
+{!shouldHideFooter &amp;&amp; &lt;Footer /&gt;}</code></pre>
+      <p>页脚在路由区域外面，由外层的 <code>AppRouterContent</code> 统一放置。<code>!</code> 表示取反，<code>&amp;&amp;</code> 左边为真时才显示右边的组件。因此，<strong>隐藏标记为 true，页脚就不出现。</strong> <a href="https://zh-hans.react.dev/learn/conditional-rendering#logical-and-operator-">React 官方说明</a></p>
+      <p>继续在同一文件搜索 <code>const shouldHideFooter</code>。第 242 行给出了这个标记的来源：</p>
+      <pre><code>const shouldHideFooter = shouldHideGlobalFooter(
+  location.pathname, location.search
+);</code></pre>
+      <p><code>pathname</code> 是网址里的路径。再往上找函数定义，第 212 行的 <code>shouldHideGlobalFooter</code> 就是决定哪些路径隐藏页脚的地方。<a href="../src/components/shared/Footer.tsx">Footer.tsx</a> 则负责页脚里面长什么样。</p>
+    </section>
+    <section>
+      <h2>02　加一条规则，保留旧规则</h2>
+      <p>下面只摘出两个已有条件。<code>===</code> 表示相等，<code>||</code> 表示“或者”。只要任一条件成立，就隐藏页脚。</p>
+      <pre><code>pathname === "/basic-course" ||
+pathname === "/chronicles" ||
+<strong>【你补的条件】</strong> ||
+// 后面还有其他规则</code></pre>
+      <form data-path-condition='[["/feedback",false,true],["/about",false,false],["/admin/feedback",false,false],["/chronicles",true,true]]' data-success="你新增了意见反馈页的例外，保留了关于页和管理端的页脚，也没有改变时间线入口的隐藏规则。">
+        <label for="condition">只填方括号里的比较式</label>
+        <input id="condition" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="scope">
+        <p class="small" id="scope">本地模拟四条路径，支持 === 和 !==，不会执行输入的代码，也不会写入仓库。</p>
+        <button type="submit">检查四条路径</button>
+        <output for="condition" aria-live="polite"></output>
+      </form>
+      <details><summary>对照真实测试：怎样证明没有误伤？</summary>
+        <p>在 <a href="../src/App.test.ts">src/App.test.ts</a> 搜索 <code>shouldHideGlobalFooter</code>。已有测试要求关于页保持显示。若正式实现这个假设需求，可在同一组里加一个测试：</p>
+        <pre><code>it("hides the footer on public feedback only", () =&gt; {
+  expect(shouldHideGlobalFooter("/feedback")).toBe(true);
+  expect(shouldHideGlobalFooter("/admin/feedback")).toBe(false);
+});</code></pre>
+        <p>在仓库根目录运行 <code>pnpm test:run src/App.test.ts</code>。先只加测试，第一条断言应失败；再把比较式加进函数，记得在行末接上 <code>||</code>，重跑应通过。上面的练习不会替你完成这两步。</p>
+      </details>
+    </section>
+    <section>
+      <h2>03　换个需求，换不换文件？</h2>
+      <p>现在页脚照常显示，只把页脚里的“意见反馈”链接移到“关于”之后。你会先查哪个文件？先说出理由，再展开核对。</p>
+      <details><summary>查看调用关系</summary>
+        <p><a href="../src/components/shared/Footer.tsx">Footer.tsx</a> 遍历 <code>FOOTER_LINK_GROUPS</code>，再按顺序显示每组链接。去 <a href="../src/components/shared/navigation.ts">navigation.ts</a> 找“支持与关于”那一组，检查使用位置后再调整顺序。是否显示、如何排版、链接顺序，是三个不同的决定。</p>
+      </details>
+    </section>
+  </main>
+  <footer>
+    <a href="0002-route-to-source.html">下一课：从网址追到源码 →</a>
+    <p>推荐精读 <a href="https://zh-hans.react.dev/learn/conditional-rendering#logical-and-operator-">React 中文文档 · 与运算符</a>。明天不看提示，从 <code>&lt;Footer /&gt;</code> 再找一次规则。</p>
+    <p>把你写的条件和选择文件的理由发给我。哪一行读不懂，也可以直接贴给我问。</p>
+  </footer>
+</body>
+</html>

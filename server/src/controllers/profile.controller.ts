@@ -306,7 +306,7 @@ export class ProfileController {
 
   /**
    * Get public project evidence
-   * 获取公开课题证据库
+   * 获取公开课题的产出
    * GET /api/profile/public-projects/:projectId/evidence
    */
   static async getPublicProjectEvidence(req: Request, res: Response): Promise<void> {
@@ -327,7 +327,7 @@ export class ProfileController {
       const evidenceItems = await ResearchModel.getProjectEvidence(projectId);
       res.json({ success: true, data: evidenceItems });
     } catch (error) {
-      sendServerError(res, error, "Get public project evidence error:", "获取公开课题证据失败");
+      sendServerError(res, error, "Get public project evidence error:", "暂时无法获取课题产出，请稍后重试。");
     }
   }
 

@@ -106,9 +106,9 @@ export function ProjectLifecycleJourney({
     return (
       <section aria-labelledby="project-lifecycle-journey-title">
         <h2 id="project-lifecycle-journey-title" className="sr-only">
-          课题旅程
+          课题阶段
         </h2>
-        <ol className="flex min-w-max items-center gap-2.5 sm:min-w-0" aria-label="课题生命周期">
+        <ol className="flex min-w-max items-center gap-2.5 sm:min-w-0" aria-label="课题阶段">
           {PROJECT_LIFECYCLE_STATUSES.map((stage, index) => {
             const meta = PROJECT_STATUS_META[stage];
             const isCompleted = currentIndex >= 0 && index < currentIndex;
@@ -159,14 +159,14 @@ export function ProjectLifecycleJourney({
           id="project-lifecycle-journey-title"
           className="text-lg font-semibold text-[var(--paper-foreground)]"
         >
-          课题旅程
+          课题阶段
         </h2>
         <p className="mt-1 text-sm text-[var(--research-muted)]">
-          从草稿到归档，当前阶段和后续路径一目了然。
+          查看课题当前所处的阶段和接下来的安排。
         </p>
       </div>
 
-      <ol className="grid grid-cols-1 md:grid-cols-8" aria-label="课题生命周期">
+      <ol className="grid grid-cols-1 md:grid-cols-8" aria-label="课题阶段">
         {PROJECT_LIFECYCLE_STATUSES.map((stage, index) => {
           const meta = PROJECT_STATUS_META[stage];
           const isCompleted = currentIndex >= 0 && index < currentIndex;

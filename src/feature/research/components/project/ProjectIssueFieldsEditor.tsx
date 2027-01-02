@@ -30,13 +30,13 @@ const issueFieldRows: Array<{
 }> = [
   {
     key: 'challenge_value_zh',
-    label: '议题价值',
-    placeholder: '说明这个议题为什么值得做，以及学生能从中学到什么。',
+    label: '研究意义',
+    placeholder: '这个问题为什么值得研究？参与者能从中学到什么？',
     rows: 3,
   },
   {
     key: 'challenge_objectives_zh',
-    label: '议题目标',
+    label: '研究目标',
     placeholder: '每行一个目标，例如：建立变量记录表。',
     rows: 3,
   },
@@ -48,32 +48,32 @@ const issueFieldRows: Array<{
   },
   {
     key: 'challenge_min_deliverables_zh',
-    label: '最低交付物',
+    label: '阶段成果要求',
     placeholder: '例如：观察记录、阶段小结、图片或数据。',
     rows: 3,
   },
   {
     key: 'challenge_review_criteria_zh',
-    label: '评价标准',
-    placeholder: '说明如何判断一次参与是有效的。',
+    label: '评审标准',
+    placeholder: '例如：实验步骤能否复现，数据是否支持结论。',
     rows: 3,
   },
   {
     key: 'challenge_timeline_zh',
-    label: '时间节奏',
+    label: '时间安排',
     placeholder: '例如：第 1 周完成观察，第 2 周整理变量。',
     rows: 2,
   },
   {
     key: 'challenge_roles_zh',
-    label: '适合角色',
+    label: '组内分工',
     placeholder: '每行一个角色，例如：观察记录员、数据整理员。',
     rows: 3,
   },
   {
     key: 'challenge_missing_roles_zh',
-    label: '当前缺口',
-    placeholder: '建议一行一个缺口，例如：缺数据整理 1 人。',
+    label: '招募需求',
+    placeholder: '每行写一种角色和所需人数，例如：数据整理员 1 人。',
     rows: 3,
   },
   {
@@ -108,10 +108,10 @@ export function ProjectIssueFieldsEditor<T extends ProjectIssueFieldsValue>({
     <div className="research-panel-soft space-y-4 rounded-xl p-4">
       <div>
         <h3 className="text-lg font-semibold text-[var(--paper-foreground)]">
-          学生议题
+          议题与分工
         </h3>
         <p className="mt-1 text-base text-[var(--research-muted)]">
-          把课题写成学生能直接选择角色、开始行动、交付成果的议题。
+          写清研究目标、组内分工和预期成果，让新成员知道可以做什么、从哪里开始。
         </p>
       </div>
 

@@ -301,7 +301,7 @@ function normalizeProjectEvidenceAttachments(
   }
 
   if (value.length > MAX_PROJECT_EVIDENCE_ATTACHMENTS) {
-    return { error: `每条证据最多上传 ${MAX_PROJECT_EVIDENCE_ATTACHMENTS} 个附件` };
+    return { error: `每项产出最多可添加 ${MAX_PROJECT_EVIDENCE_ATTACHMENTS} 个附件。` };
   }
 
   const attachments: ProjectEvidenceAttachment[] = [];
@@ -387,7 +387,7 @@ function normalizeProjectEvidenceOrderPayload(body: Record<string, unknown>): {
   const expectedEvidenceIds = normalizeIds(body.expectedEvidenceIds);
   const evidenceIds = normalizeIds(body.evidenceIds);
   if (!expectedEvidenceIds || !evidenceIds) {
-    return { error: '证据顺序列表格式无效或包含重复标识' };
+    return { error: '产出顺序无效或有重复项，请刷新后重试。' };
   }
 
   const expectedSet = new Set(expectedEvidenceIds);
@@ -395,7 +395,7 @@ function normalizeProjectEvidenceOrderPayload(body: Record<string, unknown>): {
     expectedEvidenceIds.length !== evidenceIds.length
     || evidenceIds.some((id) => !expectedSet.has(id))
   ) {
-    return { error: '调整前后的证据标识必须完全一致' };
+    return { error: '调整顺序时不能增减产出，请刷新后重试。' };
   }
 
   return { expectedEvidenceIds, evidenceIds };
@@ -410,14 +410,14 @@ function normalizeProjectEvidencePayload(
 
   if (body.title !== undefined || !partial) {
     if (typeof body.title !== 'string' || !body.title.trim() || body.title.trim().length > 120) {
-      return { data, error: '证据标题为必填项，且不能超过 120 字' };
+      return { data, error: '请填写产出标题，最多 120 字。' };
     }
     data.title = body.title.trim();
   }
 
   if (body.evidence_type !== undefined || !partial) {
     if (typeof body.evidence_type !== 'string' || !researchProjectEvidenceTypeSet.has(body.evidence_type)) {
-      return { data, error: '证据类型无效' };
+      return { data, error: '请重新选择产出类型。' };
     }
     data.evidence_type = body.evidence_type as ResearchProjectEvidenceType;
   }
@@ -1218,7 +1218,7 @@ export class ResearchController {
 
   /**
    * Get project evidence
-   * 获取课题证据库
+   * 获取课题产出
    */
   static getProjectEvidence = asyncHandler(async (req: Request, res: Response) => {
     const { projectId } = req.params;
@@ -1228,7 +1228,7 @@ export class ResearchController {
       req.user!.sub,
       req.user!.role,
       'read',
-      '你只能查看公开课题或已加入的课题证据'
+      '你只能查看公开课题或已加入课题的产出。'
     );
     if (!access) {
       return;
@@ -1240,7 +1240,7 @@ export class ResearchController {
 
   /**
    * Reorder project evidence
-   * 调整课题证据顺序
+   * 调整课题产出顺序
    */
   static reorderProjectEvidence = asyncHandler(async (req: Request, res: Response) => {
     const { projectId } = req.params;
@@ -1250,7 +1250,7 @@ export class ResearchController {
       req.user!.sub,
       req.user!.role,
       'write',
-      '只有课题成员可以调整证据顺序'
+      '只有课题组成员可以调整产出顺序。'
     );
     if (!access) {
       return;
@@ -1258,7 +1258,7 @@ export class ResearchController {
 
     const { expectedEvidenceIds, evidenceIds, error } = normalizeProjectEvidenceOrderPayload(req.body ?? {});
     if (error || !expectedEvidenceIds || !evidenceIds) {
-      return res.error(error || '证据顺序列表格式无效', 'INVALID_EVIDENCE_ORDER', 400);
+      return res.error(error || '产出顺序无效，请刷新后重试。', 'INVALID_EVIDENCE_ORDER', 400);
     }
 
     const reordered = await ResearchModel.reorderProjectEvidence(
@@ -1267,17 +1267,17 @@ export class ResearchController {
       evidenceIds
     );
     if (!reordered) {
-      return res.error('证据列表已发生变化，请刷新后重试', 'EVIDENCE_ORDER_STALE', 409);
+      return res.error('产出列表已更新，请刷新后重试。', 'EVIDENCE_ORDER_STALE', 409);
     }
 
     const evidenceItems = await ResearchModel.getProjectEvidence(projectId);
     logger.info(`Project evidence reordered by user ${req.user!.username}: ${projectId}`);
-    res.success(evidenceItems, '证据顺序已更新');
+    res.success(evidenceItems, '产出顺序已更新');
   });
 
   /**
    * Create project evidence
-   * 创建课题证据
+   * 添加课题产出
    */
   static createProjectEvidence = asyncHandler(async (req: Request, res: Response) => {
     const { projectId } = req.params;
@@ -1287,7 +1287,7 @@ export class ResearchController {
       req.user!.sub,
       req.user!.role,
       'write',
-      '只有课题成员可以新增证据'
+      '只有课题组成员可以添加产出。'
     );
     if (!access) {
       return;
@@ -1309,12 +1309,12 @@ export class ResearchController {
     });
     const evidence = await ResearchModel.getProjectEvidenceById(evidenceId);
     logger.info(`Project evidence created by user ${req.user!.username}: ${evidenceId}`);
-    res.success(evidence, '证据已新增', 201);
+    res.success(evidence, '已添加产出', 201);
   });
 
   /**
    * Update project evidence
-   * 更新课题证据
+   * 更新课题产出
    */
   static updateProjectEvidence = asyncHandler(async (req: Request, res: Response) => {
     const { projectId, evidenceId } = req.params;
@@ -1324,7 +1324,7 @@ export class ResearchController {
       req.user!.sub,
       req.user!.role,
       'write',
-      '只有课题成员可以编辑证据'
+      '只有课题组成员可以编辑产出。'
     );
     if (!access) {
       return;
@@ -1332,7 +1332,7 @@ export class ResearchController {
 
     const existing = await ResearchModel.getProjectEvidenceById(evidenceId);
     if (!existing || existing.project_id !== projectId) {
-      return res.error('证据未找到', 'EVIDENCE_NOT_FOUND', 404);
+      return res.error('未找到这项产出，请刷新后重试。', 'EVIDENCE_NOT_FOUND', 404);
     }
 
     const { data, error } = normalizeProjectEvidencePayload(req.body ?? {}, { partial: true });
@@ -1341,12 +1341,12 @@ export class ResearchController {
     }
 
     if (Object.keys(data).length === 0) {
-      return res.error('没有可更新的证据字段', 'INVALID_PROJECT_EVIDENCE', 400);
+      return res.error('请先修改产出内容再保存。', 'INVALID_PROJECT_EVIDENCE', 400);
     }
 
     const updated = await ResearchModel.updateProjectEvidence(evidenceId, data);
     if (!updated) {
-      return res.error('证据未找到', 'EVIDENCE_NOT_FOUND', 404);
+      return res.error('未找到这项产出，请刷新后重试。', 'EVIDENCE_NOT_FOUND', 404);
     }
 
     const evidence = await ResearchModel.getProjectEvidenceById(evidenceId);
@@ -1362,12 +1362,12 @@ export class ResearchController {
     }
 
     logger.info(`Project evidence updated by user ${req.user!.username}: ${evidenceId}`);
-    res.success(evidence, '证据已更新');
+    res.success(evidence, '产出已更新');
   });
 
   /**
    * Delete project evidence
-   * 删除课题证据
+   * 删除课题产出
    */
   static deleteProjectEvidence = asyncHandler(async (req: Request, res: Response) => {
     const { projectId, evidenceId } = req.params;
@@ -1377,7 +1377,7 @@ export class ResearchController {
       req.user!.sub,
       req.user!.role,
       'write',
-      '只有课题成员可以删除证据'
+      '只有课题组成员可以删除产出。'
     );
     if (!access) {
       return;
@@ -1385,7 +1385,7 @@ export class ResearchController {
 
     const existing = await ResearchModel.getProjectEvidenceById(evidenceId);
     if (!existing || existing.project_id !== projectId) {
-      return res.error('证据未找到', 'EVIDENCE_NOT_FOUND', 404);
+      return res.error('未找到这项产出，请刷新后重试。', 'EVIDENCE_NOT_FOUND', 404);
     }
 
     await ResearchModel.deleteProjectEvidence(evidenceId);
@@ -1393,7 +1393,7 @@ export class ResearchController {
       reason: `research.project-evidence.delete:${evidenceId}`,
     });
     logger.info(`Project evidence deleted by user ${req.user!.username}: ${evidenceId}`);
-    res.success(null, '证据已删除');
+    res.success(null, '产出已删除');
   });
 
   // ============================================================
@@ -1705,7 +1705,7 @@ export class ResearchController {
       currentUserId,
       req.user!.role,
       'manage',
-      '只有组长可以拉回成员'
+      '只有组长或管理员可以重新添加成员。'
     );
     if (!access) {
       return;
@@ -1716,7 +1716,7 @@ export class ResearchController {
     const isLegacyFormerMember = formerMembers.some((member: any) => member.user_id === userId);
 
     if (!targetMembership && !isLegacyFormerMember) {
-      return res.error('只能拉回曾加入过该课题的成员', 'FORMER_MEMBER_REQUIRED', 400);
+      return res.error('只能重新添加曾加入本课题组的成员。', 'FORMER_MEMBER_REQUIRED', 400);
     }
 
     if (targetMembership && targetMembership.active !== false) {
@@ -1740,7 +1740,7 @@ export class ResearchController {
         pendingApplication.id,
         'approved',
         currentUserId,
-        '组长直接拉回成员'
+        '你已重新加入课题组。'
       );
       if (applicationUpdated) {
         await notifyApplicationResult({
@@ -1749,12 +1749,12 @@ export class ResearchController {
           applicantId: userId,
           status: 'approved',
           projectName: access.project.name_zh || access.project.name_en,
-          reviewNotes: '组长直接拉回成员',
+          reviewNotes: '你已重新加入课题组。',
         });
       }
     }
     logger.info(`Member added to project ${id} by ${req.user!.username}: ${userId}`);
-    res.success(null, '成员已拉回');
+    res.success(null, '已重新添加成员');
   });
 
   /**

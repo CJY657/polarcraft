@@ -442,7 +442,7 @@ describe("ResearchProjectPage", () => {
     renderPage([{ pathname: "/lab/projects/project-1" }]);
 
     expect(await screen.findByText(/已退出成员/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "拉回" }));
+    fireEvent.click(screen.getByRole("button", { name: "重新添加" }));
 
     await waitFor(() => {
       expect(mockAddProjectMember).toHaveBeenCalledWith("project-1", "user-2", "member");
@@ -528,7 +528,9 @@ describe("ResearchProjectPage", () => {
     renderPage([{ pathname: "/lab/projects/project-1" }]);
 
     expect(await screen.findByRole("button", { name: "协作设置" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "编辑信息" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "编辑课题" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "议题概览" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "组内讨论" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /申请管理/ })).toBeTruthy();
     expect(screen.getByText(/已退出成员/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "删除课题" })).toBeTruthy();
@@ -712,7 +714,7 @@ describe("ResearchProjectPage", () => {
       });
     });
     expect(evidencePanel?.hidden).toBe(false);
-    expect(screen.getByRole("tab", { name: "课题证据与评审" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "实验结果与课题产出" }).getAttribute("aria-selected")).toBe("true");
     expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById("project-peer-review"));
   });
 
@@ -757,7 +759,9 @@ describe("ResearchProjectPage", () => {
 
     renderPage([{ pathname: "/lab/projects/project-1" }]);
 
-    expect(await screen.findByText("议题价值")).toBeTruthy();
+    expect(await screen.findByText("研究意义")).toBeTruthy();
+    expect(screen.getByText("招募需求")).toBeTruthy();
+    expect(screen.getByText("组内分工")).toBeTruthy();
     expect(screen.getAllByText("进阶").length).toBeGreaterThan(0);
     expect(screen.getByText("把偏振观察转化为可复核的变量记录。")).toBeTruthy();
     expect(screen.getByText("缺数据整理 1 人")).toBeTruthy();
@@ -769,7 +773,7 @@ describe("ResearchProjectPage", () => {
 
     renderPage([{ pathname: "/lab/projects/project-1" }]);
 
-    expect(await screen.findByRole("heading", { name: "课题旅程" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "课题阶段" })).toBeTruthy();
     const journeyStage = screen.getAllByText("已展示").find((element) => element.closest("li"));
     expect(journeyStage?.closest("li")?.getAttribute("aria-current")).toBe("step");
   });
@@ -817,11 +821,11 @@ describe("ResearchProjectPage", () => {
     const candidateRow = (await screen.findByText("小林")).closest("li");
     expect(candidateRow).toBeTruthy();
     expect(within(candidateRow!).getByText("记录表达")).toBeTruthy();
-    fireEvent.click(within(candidateRow!).getByRole("button", { name: "转让组长" }));
+    fireEvent.click(within(candidateRow!).getByRole("button", { name: "邀请接任组长" }));
 
-    expect(screen.getByRole("alertdialog", { name: "确认转让组长" })).toBeTruthy();
-    expect(screen.getByText(/对方需在 7 天内接受/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "确认转让" }));
+    expect(screen.getByRole("alertdialog", { name: "邀请成员接任组长？" })).toBeTruthy();
+    expect(screen.getByText(/对方在 7 天内接受邀请后/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "发送邀请" }));
 
     await waitFor(() => {
       expect(mockNominateProjectLeadershipTransfer).toHaveBeenCalledWith("project-1", "candidate-1");
@@ -840,12 +844,12 @@ describe("ResearchProjectPage", () => {
     renderPage([{ pathname: "/lab/projects/project-1" }]);
 
     const candidateRow = (await screen.findByText("小林")).closest("li");
-    fireEvent.click(within(candidateRow!).getByRole("button", { name: "转让组长" }));
-    fireEvent.click(screen.getByRole("button", { name: "确认转让" }));
+    fireEvent.click(within(candidateRow!).getByRole("button", { name: "邀请接任组长" }));
+    fireEvent.click(screen.getByRole("button", { name: "发送邀请" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("每小时最多发起 10 次组长转让");
     expect(
-      (within(candidateRow!).getByRole("button", { name: "转让组长" }) as HTMLButtonElement).disabled
+      (within(candidateRow!).getByRole("button", { name: "邀请接任组长" }) as HTMLButtonElement).disabled
     ).toBe(false);
   });
 
@@ -939,12 +943,13 @@ describe("ResearchProjectPage", () => {
 
     renderPage([{ pathname: "/lab/projects/project-1" }]);
 
-    expect(await screen.findByRole("button", { name: "取消转让" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "撤回邀请" })).toBeTruthy();
     const replacementRow = screen.getByText("小周").closest("li");
     fireEvent.click(within(replacementRow!).getByRole("button", { name: "更换人选" }));
 
-    expect(screen.getByRole("alertdialog", { name: "确认更换组长人选" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "确认更换" }));
+    expect(screen.getByRole("alertdialog", { name: "更换组长人选？" })).toBeTruthy();
+    expect(screen.getByText(/原邀请将失效/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "更换并发送邀请" }));
 
     await waitFor(() => {
       expect(mockNominateProjectLeadershipTransfer).toHaveBeenCalledWith("project-1", "candidate-2");
@@ -969,7 +974,7 @@ describe("ResearchProjectPage", () => {
     expect(screen.queryByText(/已邀请.*接任组长/)).toBeNull();
     expect(screen.queryByRole("button", { name: "接受" })).toBeNull();
     expect(screen.queryByRole("button", { name: "拒绝" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "取消转让" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "撤回邀请" })).toBeNull();
     expect(screen.queryByRole("button", { name: "更换人选" })).toBeNull();
   });
 
@@ -1013,7 +1018,7 @@ describe("ResearchProjectPage", () => {
 
     renderPage([{ pathname: "/lab/projects/project-1" }]);
 
-    await screen.findByText("你正在以只读模式浏览这个课题");
+    await screen.findByText("当前为只读模式，无法编辑课题。");
     expect(screen.queryByTestId("research-agent-panel")).toBeNull();
     expect(mockResearchAgentPanel).not.toHaveBeenCalled();
   });
@@ -1038,7 +1043,7 @@ describe("ResearchProjectPage", () => {
 
     expect(openDialog).toHaveBeenCalledWith("login");
     expect(screen.queryByRole("button", { name: "协作设置" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "编辑信息" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "编辑课题" })).toBeNull();
     expect(screen.queryByRole("button", { name: /申请管理/ })).toBeNull();
     expect(mockGetProject).not.toHaveBeenCalled();
   });
@@ -1068,7 +1073,7 @@ describe("ResearchProjectPage", () => {
 
     renderPage([{ pathname: "/lab/projects/project-1" }]);
 
-    expect(await screen.findByText("你正在以只读模式浏览这个课题")).toBeTruthy();
+    expect(await screen.findByText("当前为只读模式，无法编辑课题。")).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "招募已停止" })[0]);
 
     expect(await screen.findByText("该课题组已停止招募，暂时不能申请加入。")).toBeTruthy();

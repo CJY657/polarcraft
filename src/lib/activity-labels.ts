@@ -19,7 +19,7 @@ export const EVENT_LABELS: Record<string, string> = {
   quiz_completed: '完成测验',
   quiz_started: '开始测验',
   research_discussion_posted: '课题讨论发言',
-  research_evidence_submitted: '提交研究证据',
+  research_evidence_submitted: '添加课题产出',
   research_project_created: '创建虚拟课题',
   research_project_opened: '查看研究课题',
   research_task_completed: '完成课题任务',

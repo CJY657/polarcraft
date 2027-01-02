@@ -69,7 +69,7 @@ export function LearnerOverviewStrip({
       label: '学习行为',
       value: summary.learning_actions,
       previous: previous?.learning_actions,
-      definition: '进入实验、标记实验完成、完成测验，以及在虚拟课题组创建议题、提交申请、讨论发言、提交证据和完成任务的合计次数。',
+      definition: '进入实验、标记实验完成、完成测验，以及在虚拟课题组创建议题、提交申请、参与讨论、添加课题产出和完成任务的合计次数。',
     },
     {
       label: '活跃天数',

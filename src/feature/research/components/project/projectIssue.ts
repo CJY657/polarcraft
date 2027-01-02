@@ -185,14 +185,14 @@ export function buildProjectIssue(project: ProjectIssueSource): ProjectIssue {
     || '对这个现象感到好奇、愿意动手做实验或记录数据的同学都很欢迎';
   const missingRoles = cleanText(project.challenge_missing_roles_zh)
     || cleanText(project.recruitment_requirements)
-    || (project.is_recruiting === false ? '目前小组成员已满，暂不招募新伙伴' : '欢迎愿意一起动手做实验、整理数据或查资料的同学加入');
+    || (project.is_recruiting === false ? '课题组目前暂停招募。' : '欢迎愿意一起动手做实验、整理数据或查资料的同学加入');
   const beginnerSteps = cleanText(project.challenge_beginner_steps_zh)
     || cleanText(project.basic_plan_zh)
-    || '先看懂课题背景，亲手复现一次基础现象，拍下你的第一组观察照片或数据';
+    || '先了解课题背景，再尝试复现实验现象，拍下照片或记录数据。';
   const objectives = cleanText(project.challenge_objectives_zh)
     || cleanText(project.research_questions_zh)
     || cleanText(project.description_zh)
-    || '观察并记录核心现象，提出自己的猜想，用实验照片或数据来验证它';
+    || '观察并记录实验现象，提出假设，再用实验数据检验假设。';
   const roleOptions = getProjectIssueRoleOptions(project);
 
   return {
@@ -200,15 +200,15 @@ export function buildProjectIssue(project: ProjectIssueSource): ProjectIssue {
     state: getProjectIssueStateMeta(project.status),
     value: cleanText(project.challenge_value_zh)
       || cleanText(project.description_zh)
-      || '组长还没有补充详细的课题背景，你可以先看看上方的课题简介和已有的实验记录',
+      || '组长尚未填写研究意义。',
     objectives,
     beginnerSteps,
     minDeliverables: cleanText(project.challenge_min_deliverables_zh)
       || '一份清晰的实验观察记录（附上实拍图或数据表），以及简短的阶段小结',
     reviewCriteria: cleanText(project.challenge_review_criteria_zh)
-      || '实验步骤清楚、方便同学复现，得出的结论有真实的照片或数据支撑',
+      || '实验步骤清楚，其他人能按步骤复现。结论有观测图像或实验数据支持。',
     timeline: cleanText(project.challenge_timeline_zh)
-      || '建议第 1 周先完成上手观察，之后每周和小组同步一次进展',
+      || '建议第 1 周完成初步观察，之后每周和组员交流一次进展。',
     difficulty,
     difficultyLabel: difficultyLabels[difficulty],
     roles,

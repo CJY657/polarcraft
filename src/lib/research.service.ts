@@ -664,7 +664,7 @@ export const researchApi = {
     const response = await api.put(`/api/research/projects/${projectId}/leadership-transfer`, {
       targetUserId,
     });
-    ensureApiSuccess(response, '发起组长转让失败');
+    ensureApiSuccess(response, '未能发送接任邀请，请重试');
   },
 
   /**
@@ -675,7 +675,7 @@ export const researchApi = {
     const response = await api.delete(
       `/api/research/projects/${projectId}/leadership-transfer/${transferId}`
     );
-    ensureApiSuccess(response, '取消组长转让失败');
+    ensureApiSuccess(response, '未能撤回邀请，请重试');
   },
 
   /**
@@ -686,7 +686,7 @@ export const researchApi = {
     const response = await api.post(
       `/api/research/projects/${projectId}/leadership-transfer/${transferId}/accept`
     );
-    ensureApiSuccess(response, '接受组长转让失败');
+    ensureApiSuccess(response, '未能接受邀请，请重试');
   },
 
   /**
@@ -697,7 +697,7 @@ export const researchApi = {
     const response = await api.post(
       `/api/research/projects/${projectId}/leadership-transfer/${transferId}/decline`
     );
-    ensureApiSuccess(response, '拒绝组长转让失败');
+    ensureApiSuccess(response, '未能拒绝邀请，请重试');
   },
 
   /**
@@ -851,28 +851,28 @@ export const researchApi = {
 
   /**
    * Get project evidence
-   * 获取课题证据库
+   * 获取课题产出
    */
   getProjectEvidence: async (projectId: string): Promise<ProjectEvidence[]> => {
     const response = await api.get<ProjectEvidence[]>(`/api/research/projects/${projectId}/evidence`);
-    return unwrapApiData(response, '获取证据库失败');
+    return unwrapApiData(response, '暂时无法获取课题产出，请稍后重试。');
   },
 
   /**
    * Create project evidence
-   * 新增课题证据
+   * 添加课题产出
    */
   createProjectEvidence: async (
     projectId: string,
     input: UpsertProjectEvidenceInput
   ): Promise<ProjectEvidence> => {
     const response = await api.post<ProjectEvidence>(`/api/research/projects/${projectId}/evidence`, input);
-    return unwrapApiData(response, '新增证据失败');
+    return unwrapApiData(response, '未能添加产出，请重试。');
   },
 
   /**
    * Reorder project evidence
-   * 调整课题证据顺序
+   * 调整课题产出顺序
    */
   reorderProjectEvidence: async (
     projectId: string,
@@ -882,12 +882,12 @@ export const researchApi = {
       `/api/research/projects/${projectId}/evidence/order`,
       input
     );
-    return unwrapApiData(response, '更新证据顺序失败');
+    return unwrapApiData(response, '未能保存产出顺序，请刷新后重试。');
   },
 
   /**
    * Update project evidence
-   * 更新课题证据
+   * 更新课题产出
    */
   updateProjectEvidence: async (
     projectId: string,
@@ -898,21 +898,21 @@ export const researchApi = {
       `/api/research/projects/${projectId}/evidence/${evidenceId}`,
       input
     );
-    return unwrapApiData(response, '更新证据失败');
+    return unwrapApiData(response, '未能更新产出，请重试。');
   },
 
   /**
    * Delete project evidence
-   * 删除课题证据
+   * 删除课题产出
    */
   deleteProjectEvidence: async (projectId: string, evidenceId: string): Promise<void> => {
     const response = await api.delete(`/api/research/projects/${projectId}/evidence/${evidenceId}`);
-    ensureApiSuccess(response, '删除证据失败');
+    ensureApiSuccess(response, '未能删除产出，请重试。');
   },
 
   /**
    * Upload project evidence attachment
-   * 上传课题证据附件
+   * 上传课题产出附件
    */
   uploadProjectEvidenceAttachment: async (
     projectId: string,
@@ -923,7 +923,7 @@ export const researchApi = {
       `/api/research/projects/${projectId}/evidence-attachments/${category}`,
       file
     );
-    return unwrapApiData(response, '上传证据附件失败');
+    return unwrapApiData(response, '未能上传附件，请重试。');
   },
 
   /**

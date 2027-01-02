@@ -70,7 +70,7 @@ function createProjectUploadAuthorizer(options: {
       }
 
       if (options.requireEvidenceCategory && !isEvidenceUploadCategory(req.params.category)) {
-        res.error('证据附件类别无效', 'INVALID_CATEGORY', 400);
+        res.error('不支持这种附件类型，请选择其他文件。', 'INVALID_CATEGORY', 400);
         return;
       }
 
@@ -117,7 +117,7 @@ const authorizeProjectCoverUpload = createProjectUploadAuthorizer({
 const authorizeProjectEvidenceUpload = createProjectUploadAuthorizer({
   scopePrefix: 'project-evidence',
   hasPermission: (access) => access.canWrite,
-  forbiddenMessage: '只有课题成员可以上传证据附件',
+  forbiddenMessage: '只有课题组成员可以为课题产出上传附件。',
   requireEvidenceCategory: true,
 });
 

@@ -429,11 +429,11 @@ export const profileApi = {
 
   /**
    * Get public project evidence
-   * 获取公开课题证据库
+   * 获取公开课题的产出
    */
   getPublicProjectEvidence: async (projectId: string): Promise<ProjectEvidence[]> => {
     const response = await api.get<ProjectEvidence[]>(`/api/profile/public-projects/${projectId}/evidence`);
-    return unwrapApiData(response, '获取公开课题证据失败');
+    return unwrapApiData(response, '暂时无法获取课题产出，请稍后重试。');
   },
 
   /**

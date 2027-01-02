@@ -4,6 +4,10 @@ logs
 !README.md
 !**/README.md
 !DESIGN.md
+!/AGENTS.md
+!/GLOSSARY.md
+!/docs/agents/*.md
+!/docs/adr/*.md
 !src/feature/gallery/design.md
 *.log
 npm-debug.log*

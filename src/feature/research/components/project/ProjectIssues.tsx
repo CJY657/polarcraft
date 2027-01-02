@@ -180,7 +180,7 @@ export function ProjectIssuePreview({
       <div className="space-y-4">
         {showCurrentGapAndFirstStep && (
           <div>
-            <p className={sheetLabelClass}>当前缺口</p>
+            <p className={sheetLabelClass}>招募需求</p>
             <IssueRoleList
               options={issue.missingRoleOptions}
               fallbackItems={issue.missingRoleItems}
@@ -191,7 +191,7 @@ export function ProjectIssuePreview({
         )}
 
         <div>
-          <p className={sheetLabelClass}>适合角色</p>
+          <p className={sheetLabelClass}>组内分工</p>
           <IssueList items={issue.roleItems} fallback={issue.roles} maxItems={4} />
         </div>
 
@@ -273,11 +273,11 @@ export function ProjectIssueDetail({
       text: issue.minDeliverables,
     },
     {
-      step: '评价标准',
+      step: '评审标准',
       text: issue.reviewCriteria,
     },
     {
-      step: '时间与要求',
+      step: '时间安排',
       text: issue.timeline,
       extraItems: requirementItems,
     },
@@ -303,7 +303,7 @@ export function ProjectIssueDetail({
 
   return (
     <div className={cn('research-notebook-stack', className)} aria-label="议题正文">
-      {/* 第 01 页手账：最新进展与议题价值 */}
+      {/* 第 01 页手账：最新进展与研究意义 */}
       <section
         id="notebook-sheet-progress"
         className="research-notebook-sheet"
@@ -313,7 +313,7 @@ export function ProjectIssueDetail({
 
         <div className="research-notebook-head">
           <h2 className="text-lg font-semibold text-[var(--paper-foreground)]">
-            {issue.progress ? '最新进展与议题价值' : '议题价值'}
+            {issue.progress ? '最新进展与研究意义' : '研究意义'}
           </h2>
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -332,7 +332,7 @@ export function ProjectIssueDetail({
                   </p>
                 </div>
                 <div className="mt-4 border-t border-[var(--research-line)] pt-4">
-                  <p className={sheetLabelClass}>议题价值</p>
+                  <p className={sheetLabelClass}>研究意义</p>
                   <p className="whitespace-pre-wrap text-base leading-7 text-[var(--paper-foreground)]">
                     {issue.value}
                   </p>
@@ -354,7 +354,7 @@ export function ProjectIssueDetail({
           className="research-notebook-sheet"
           data-folded={foldedSheets['notebook-sheet-hypothesis'] ? 'true' : 'false'}
         >
-          <SheetTab sheetId="notebook-sheet-hypothesis" label="猜想" onFocus={focusSheet} />
+          <SheetTab sheetId="notebook-sheet-hypothesis" label="假设" onFocus={focusSheet} />
 
           <div className="research-notebook-head">
             <h2 className="text-lg font-semibold text-[var(--paper-foreground)]">
@@ -431,13 +431,13 @@ export function ProjectIssueDetail({
                           </div>
 
                           <div className="research-qh-box-hypothesis">
-                            <p className={sheetLabelClass}>H{index + 1} · 对应假设</p>
+                            <p className={sheetLabelClass}>H{index + 1} · 研究假设</p>
                             {hypothesis ? (
                               <p className="whitespace-pre-wrap text-base font-medium leading-7 text-[var(--paper-foreground)]">
                                 {hypothesis}
                               </p>
                             ) : (
-                              <p className="text-base text-[var(--research-muted)]">待补充对应假设</p>
+                              <p className="text-base text-[var(--research-muted)]">待补充研究假设</p>
                             )}
                           </div>
                         </div>
@@ -478,7 +478,7 @@ export function ProjectIssueDetail({
         </section>
       )}
 
-      {/* 第 03 页手账：研究目标与实验路线 */}
+      {/* 第 03 页手账：研究目标与实验方案 */}
       <section
         id="notebook-sheet-experiment"
         className="research-notebook-sheet"
@@ -488,7 +488,7 @@ export function ProjectIssueDetail({
 
         <div className="research-notebook-head">
           <h2 className="text-lg font-semibold text-[var(--paper-foreground)]">
-            研究目标与实验路线
+            研究目标与实验方案
           </h2>
 
           <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -538,7 +538,7 @@ export function ProjectIssueDetail({
             {(hasBasicPlan || hasExtendedPlan) && (
               <div className="research-plan-folder">
                 {hasBasicPlan && hasExtendedPlan ? (
-                  <div className="research-plan-tabs" role="tablist" aria-label="切换实验阶段路线">
+                  <div className="research-plan-tabs" role="tablist" aria-label="切换实验方案">
                     <button
                       type="button"
                       role="tab"
@@ -589,7 +589,7 @@ export function ProjectIssueDetail({
         )}
       </section>
 
-      {/* 第 04 页手账：加入指南与合作约定 */}
+      {/* 第 04 页手账：入组指南与合作约定 */}
       <section
         id="notebook-sheet-join"
         className="research-notebook-sheet"
@@ -599,7 +599,7 @@ export function ProjectIssueDetail({
 
         <div className="research-notebook-head">
           <h2 className="text-lg font-semibold text-[var(--paper-foreground)]">
-            加入指南与合作约定
+            入组指南与合作约定
           </h2>
 
           <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -621,7 +621,7 @@ export function ProjectIssueDetail({
             >
               <div className="research-qh-box flex flex-col gap-4">
                 <div>
-                  <h3 className={sheetLabelClass}>当前缺口</h3>
+                  <h3 className={sheetLabelClass}>招募需求</h3>
                   <IssueRoleList
                     options={issue.missingRoleOptions}
                     fallbackItems={issue.missingRoleItems}
@@ -630,13 +630,13 @@ export function ProjectIssueDetail({
                 </div>
 
                 <div className="border-t border-[var(--research-line)] pt-4">
-                  <h3 className={sheetLabelClass}>适合角色</h3>
+                  <h3 className={sheetLabelClass}>组内分工</h3>
                   <IssueList items={issue.roleItems} fallback={issue.roles} />
                 </div>
               </div>
 
               <div className="research-qh-box">
-                <h3 className={sheetLabelClass}>上手第一步</h3>
+                <h3 className={sheetLabelClass}>入门步骤</h3>
                 <p className="whitespace-pre-wrap text-base font-medium leading-7 text-[var(--paper-foreground)]">
                   {issue.beginnerSteps}
                 </p>
@@ -650,7 +650,7 @@ export function ProjectIssueDetail({
                 aria-expanded={isAppendixOpen}
                 className="research-appendix-trigger"
               >
-                <span>合作约定（阶段成果 · 评价标准 · 时间与要求）</span>
+                <span>合作约定（阶段成果 · 评审标准 · 时间安排）</span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-sm font-normal text-[var(--research-muted)]">
                   {isAppendixOpen ? '收起' : '展开'}
                   <ChevronDown

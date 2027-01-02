@@ -73,10 +73,10 @@ describe('ProjectActivityFeed', () => {
     expect(mockGetProjectActivity).toHaveBeenCalledWith('project-1', 15);
     expect(screen.getByText('把课题阶段从「进行中」推进到「待评审」')).toBeTruthy();
     expect(screen.getByText('完成了任务「整理观察数据」')).toBeTruthy();
-    expect(screen.getByText('提交了实验证据「同心干涉环照片」')).toBeTruthy();
+    expect(screen.getByText('添加了课题产出「同心干涉环照片」')).toBeTruthy();
     expect(screen.getByText('加入了课题组（分工：图像处理）')).toBeTruthy();
     expect(screen.getByText('提交了同伴评审')).toBeTruthy();
-    expect(screen.getByText('接受转让并成为新组长')).toBeTruthy();
+    expect(screen.getByText('接受邀请，接任组长')).toBeTruthy();
     expect(screen.getAllByText('刚刚').length).toBe(6);
   });
 
@@ -106,7 +106,7 @@ describe('ProjectActivityFeed', () => {
 
     expect(await screen.findByText('服务繁忙，请稍后再试')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '重试' }));
-    expect(await screen.findByText('更新了实验证据「光谱数据表」')).toBeTruthy();
+    expect(await screen.findByText('更新了课题产出「光谱数据表」')).toBeTruthy();
   });
 
   it('maps evidence, member restore, and unknown actions accurately', () => {
@@ -115,7 +115,7 @@ describe('ProjectActivityFeed', () => {
       '回复了讨论留言'
     );
     expect(getActivityLabel(createActivity({ action: 'task_created', changes: {} }))).toBe('创建了任务');
-    expect(getActivityLabel(createActivity({ action: 'evidence_created', changes: {} }))).toBe('提交了实验证据');
+    expect(getActivityLabel(createActivity({ action: 'evidence_created', changes: {} }))).toBe('添加了课题产出');
     expect(
       getActivityLabel(
         createActivity({ action: 'member_joined', changes: { added_by: 'owner-1', desired_role: '数据分析' } })

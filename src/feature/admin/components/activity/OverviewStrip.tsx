@@ -71,7 +71,7 @@ function buildCells(result: AdminActivityResponse, noun: string): Cell[] {
       label: "学习行为",
       value: summary.learning_actions,
       previous: previous?.learning_actions,
-      definition: `进入实验、标记实验完成、完成测验，以及在虚拟课题组里建课题、提交申请、讨论、交证据、完成任务的合计次数。`,
+      definition: `进入实验、标记实验完成、完成测验，以及在虚拟课题组创建议题、提交申请、参与讨论、添加课题产出和完成任务的合计次数。`,
     },
     progress
       ? {

@@ -2,7 +2,7 @@
  * Project Activity Feed
  * 课题最近动态
  *
- * 在右侧栏展示活动日志的最近若干条记录（阶段推进、讨论留言、任务完成、证据提交、
+ * 在右侧栏展示活动日志的最近若干条记录（阶段推进、讨论留言、任务完成、添加课题产出、
  * 成员入组、同伴评审、会议安排与组长交接），使用单层竖向时间线连接事件节点，
  * 让成员与登录访客快速读清课题组的演化脉络。
  */
@@ -43,12 +43,12 @@ export function getActivityLabel(item: ProjectActivityItem): string {
         : '完成了任务';
     case 'evidence_created':
       return typeof changes.title === 'string' && changes.title
-        ? `提交了实验证据「${changes.title}」`
-        : '提交了实验证据';
+        ? `添加了课题产出「${changes.title}」`
+        : '添加了课题产出';
     case 'evidence_updated':
       return typeof changes.title === 'string' && changes.title
-        ? `更新了实验证据「${changes.title}」`
-        : '更新了实验证据';
+        ? `更新了课题产出「${changes.title}」`
+        : '更新了课题产出';
     case 'member_joined': {
       const desiredRole =
         typeof changes.desired_role === 'string' && changes.desired_role.trim()
@@ -67,7 +67,7 @@ export function getActivityLabel(item: ProjectActivityItem): string {
         ? `归档了会议纪要「${changes.title}」`
         : '归档了会议纪要';
     case 'project_leadership_transferred':
-      return '接受转让并成为新组长';
+      return '接受邀请，接任组长';
     case 'create_node':
       return '添加了画布节点';
     case 'delete_node':

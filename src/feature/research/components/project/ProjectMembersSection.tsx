@@ -159,7 +159,7 @@ export function ProjectMembersSection({
                   className="inline-flex h-8 items-center gap-1 rounded-lg px-3 text-sm font-medium text-[var(--color-destructive)] transition-colors duration-150 hover:bg-[var(--research-surface)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {leadershipTransferAction === "cancel" && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
-                  取消转让
+                  撤回邀请
                 </button>
               )}
             </div>
@@ -254,7 +254,7 @@ export function ProjectMembersSection({
                       {leadershipTransferAction === nominateAction && (
                         <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                       )}
-                      {visiblePendingLeadershipTransfer ? "更换人选" : "转让组长"}
+                      {visiblePendingLeadershipTransfer ? "更换人选" : "邀请接任组长"}
                     </button>
                   )}
                   {canRemove && (
@@ -308,7 +308,7 @@ export function ProjectMembersSection({
                   {isAddingFormerMemberId === member.user_id && (
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                   )}
-                  拉回
+                  重新添加
                 </button>
               </li>
             ))}

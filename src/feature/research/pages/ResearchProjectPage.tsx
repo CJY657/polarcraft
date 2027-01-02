@@ -359,7 +359,7 @@ export function ResearchProjectPage() {
       await refreshProjectData();
     } catch (err) {
       console.error("Failed to restore member:", err);
-      setRestoreMemberError(err instanceof Error ? err.message : "拉回成员失败");
+      setRestoreMemberError(err instanceof Error ? err.message : "未能重新添加成员，请重试");
     } finally {
       setIsAddingFormerMemberId(null);
     }
@@ -395,7 +395,7 @@ export function ResearchProjectPage() {
     void runLeadershipTransferAction(
       `nominate:${targetUserId}`,
       () => researchApi.nominateProjectLeadershipTransfer(projectId, targetUserId),
-      "发起组长转让失败"
+      "未能发送接任邀请，请重试"
     );
   };
 
@@ -589,7 +589,7 @@ export function ResearchProjectPage() {
           <div className="mb-6 flex items-center gap-2 rounded-lg border border-[var(--research-line)] bg-[var(--research-head)] px-4 py-2 text-[var(--research-muted)]">
             <Eye className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
             <p className="text-sm">
-              {isPublicGuestMode ? "你正在浏览公开课题详情" : "你正在以只读模式浏览这个课题"}
+              {isPublicGuestMode ? "你正在查看课题的公开内容。" : "当前为只读模式，无法编辑课题。"}
             </p>
           </div>
         )}
@@ -633,7 +633,7 @@ export function ResearchProjectPage() {
                 aria-expanded={isDescriptionExpanded}
                 className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-[var(--paper-foreground)] underline decoration-[var(--research-line)] underline-offset-4 transition-colors duration-150 hover:decoration-[var(--paper-foreground)]"
               >
-                {isDescriptionExpanded ? "收起简介" : "展开完整简介"}
+                {isDescriptionExpanded ? "收起简介" : "展开简介"}
                 <ChevronDown
                   strokeWidth={1.5}
                   className={`h-4 w-4 transition-transform duration-150 ${isDescriptionExpanded ? "rotate-180" : ""}`}
@@ -666,7 +666,7 @@ export function ResearchProjectPage() {
                           onClick={() => openEditDialog()}
                           className="research-button inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-sm font-medium"
                         >
-                          编辑信息
+                          编辑课题
                         </button>
                         <button
                           onClick={() => setIsSettingsDialogOpen(true)}
@@ -702,7 +702,7 @@ export function ResearchProjectPage() {
         {/* 生命周期：独立一行的细长步骤条 */}
         <section
           id="project-lifecycle"
-          aria-label="课题生命周期"
+          aria-label="课题阶段"
           className="research-card mt-8 scroll-mt-36 overflow-x-auto px-5 py-4"
         >
           <ProjectLifecycleJourney status={displayProject.status} variant="compact" />
@@ -893,13 +893,13 @@ export function ResearchProjectPage() {
                   setLeadershipTransferCandidate(member);
                 }}
                 onAcceptLeadershipTransfer={() => {
-                  handlePendingLeadershipTransfer("accept", "接受组长转让失败");
+                  handlePendingLeadershipTransfer("accept", "未能接受邀请，请重试");
                 }}
                 onDeclineLeadershipTransfer={() => {
-                  handlePendingLeadershipTransfer("decline", "拒绝组长转让失败");
+                  handlePendingLeadershipTransfer("decline", "未能拒绝邀请，请重试");
                 }}
                 onCancelLeadershipTransfer={() => {
-                  handlePendingLeadershipTransfer("cancel", "取消组长转让失败");
+                  handlePendingLeadershipTransfer("cancel", "未能撤回邀请，请重试");
                 }}
               />
             )}
@@ -997,13 +997,13 @@ export function ResearchProjectPage() {
 
       <ResearchConfirmDialog
         open={leadershipTransferCandidate !== null}
-        title={project?.pending_leadership_transfer ? "确认更换组长人选" : "确认转让组长"}
+        title={project?.pending_leadership_transfer ? "更换组长人选？" : "邀请成员接任组长？"}
         description={
           leadershipTransferCandidate
-            ? `将邀请 ${formatUserIdentity(leadershipTransferCandidate)} 接任组长。对方需在 7 天内接受；完成后现任组长会保留为普通成员。`
+            ? `${project?.pending_leadership_transfer ? "原邀请将失效。" : ""}将邀请 ${formatUserIdentity(leadershipTransferCandidate)} 接任组长。对方在 7 天内接受邀请后，现任组长将转为普通成员。`
             : undefined
         }
-        confirmLabel={project?.pending_leadership_transfer ? "确认更换" : "确认转让"}
+        confirmLabel={project?.pending_leadership_transfer ? "更换并发送邀请" : "发送邀请"}
         cancelLabel="取消"
         onCancel={() => setLeadershipTransferCandidate(null)}
         onConfirm={handleNominateLeadershipTransfer}

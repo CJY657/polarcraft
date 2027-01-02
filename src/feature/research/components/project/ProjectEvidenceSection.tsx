@@ -70,12 +70,12 @@ const MAX_EVIDENCE_ATTACHMENTS = 10;
 let draftAttachmentSequence = 0;
 
 const EVIDENCE_TYPE_OPTIONS: Array<{ value: ProjectEvidenceType; label: string }> = [
-  { value: 'image_observation', label: '图像观察' },
-  { value: 'data_table', label: '数据表格' },
-  { value: 'source_literature', label: '来源文献' },
+  { value: 'image_observation', label: '观测图像' },
+  { value: 'data_table', label: '实验数据' },
+  { value: 'source_literature', label: '参考文献' },
   { value: 'experiment_log', label: '实验记录' },
-  { value: 'code_prototype', label: '代码原型' },
-  { value: 'failure_record', label: '失败记录' },
+  { value: 'code_prototype', label: '代码与原型' },
+  { value: 'failure_record', label: '试错记录' },
   { value: 'other', label: '其他' },
 ];
 
@@ -225,7 +225,7 @@ function EvidenceOrderItem({
           onClick={onMoveUp}
           disabled={isSaving || index === 0}
           className="research-button rounded-lg p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label={`上移证据 ${evidence.title}`}
+          aria-label={`上移产出 ${evidence.title}`}
         >
           <ArrowUp className="h-4 w-4" />
         </button>
@@ -234,7 +234,7 @@ function EvidenceOrderItem({
           onClick={onMoveDown}
           disabled={isSaving || isLast}
           className="research-button rounded-lg p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label={`下移证据 ${evidence.title}`}
+          aria-label={`下移产出 ${evidence.title}`}
         >
           <ArrowDown className="h-4 w-4" />
         </button>
@@ -279,7 +279,7 @@ export function ProjectEvidenceSection({
         : await researchApi.getProjectEvidence(projectId);
       setEvidenceItems(items);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '加载证据库失败');
+      setLoadError(err instanceof Error ? err.message : '请稍后重试。');
     } finally {
       setIsLoading(false);
     }
@@ -335,11 +335,11 @@ export function ProjectEvidenceSection({
 
     const unsupportedFile = files.find((file) => !getAttachmentCategory(file));
     if (unsupportedFile) {
-      setFormError('当前附件仅支持图片、视频、PDF 和 PPTX 文件');
+      setFormError('请选择图片、视频、PDF 或 PowerPoint 文件。');
       return;
     }
     if (draftAttachments.length + files.length > MAX_EVIDENCE_ATTACHMENTS) {
-      setFormError(`每条证据最多保留 ${MAX_EVIDENCE_ATTACHMENTS} 个附件`);
+      setFormError(`每项产出最多可添加 ${MAX_EVIDENCE_ATTACHMENTS} 个附件。`);
       return;
     }
 
@@ -421,7 +421,7 @@ export function ProjectEvidenceSection({
       setEvidenceItems(Array.isArray(saved) && saved.length > 0 ? saved : orderedEvidence);
       setIsReordering(false);
     } catch (err) {
-      setOrderError(err instanceof Error ? err.message : '保存证据顺序失败，请刷新后重试');
+      setOrderError(err instanceof Error ? err.message : '未能保存产出顺序，请刷新后重试。');
     } finally {
       setIsSavingOrder(false);
     }
@@ -436,7 +436,7 @@ export function ProjectEvidenceSection({
 
     const title = formState.title.trim();
     if (!title) {
-      setFormError('请填写证据标题');
+      setFormError('请填写产出标题。');
       return;
     }
 
@@ -502,7 +502,7 @@ export function ProjectEvidenceSection({
       await loadEvidence();
       closeForm({ force: true });
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : '保存证据失败');
+      setFormError(err instanceof Error ? err.message : '未能保存产出，请重试。');
     } finally {
       setIsSaving(false);
       setUploadProgress(null);
@@ -521,7 +521,7 @@ export function ProjectEvidenceSection({
       await loadEvidence();
       setDeleteTarget(null);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : '删除证据失败');
+      setLoadError(err instanceof Error ? err.message : '未能删除产出，请重试。');
     } finally {
       setIsDeleting(false);
     }
@@ -529,7 +529,7 @@ export function ProjectEvidenceSection({
 
   return (
     <ResearchSectionCard
-      title="证据库"
+      title="实验结果与课题产出"
       actions={
         canManage && (
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -569,7 +569,7 @@ export function ProjectEvidenceSection({
                 onClick={openCreateForm}
                 className="research-button research-button-primary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium"
               >
-                新增证据
+                添加产出
               </button>
             )}
           </div>
@@ -578,7 +578,7 @@ export function ProjectEvidenceSection({
     >
       {!canManage && (
         <p className="research-panel-soft mb-4 rounded-md px-4 py-3 text-base leading-6 text-[var(--research-muted)]">
-          只读浏览：新增和编辑证据仅对课题成员开放。
+          当前只能查看课题产出，不能添加或编辑。
         </p>
       )}
 
@@ -587,10 +587,10 @@ export function ProjectEvidenceSection({
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <h3 className="text-lg font-semibold text-[var(--paper-foreground)]">
-                {formMode === 'edit' ? '编辑研究证据' : '新增研究证据'}
+                {formMode === 'edit' ? '编辑课题产出' : '添加课题产出'}
               </h3>
               <p className="mt-1 text-base text-[var(--research-muted)]">
-                可以上传实拍图、视频、PDF 或演示文稿，在线表格或代码仓库也可以直接贴在外部链接里
+                可以直接记录实验数据和观察结果，也可以附上图像、报告或代码仓库链接。
               </p>
             </div>
             <button
@@ -598,7 +598,7 @@ export function ProjectEvidenceSection({
               onClick={() => closeForm()}
               disabled={isSaving}
               className="research-button rounded-lg p-2 text-[var(--research-muted)] disabled:cursor-not-allowed disabled:opacity-60"
-              aria-label="关闭证据表单"
+              aria-label="关闭课题产出表单"
             >
               <X className="h-4 w-4" />
             </button>
@@ -617,7 +617,7 @@ export function ProjectEvidenceSection({
             </label>
 
             <label className="grid gap-2 text-base font-medium text-[var(--paper-foreground)]">
-              证据类型
+              产出类型
               <select
                 value={formState.evidenceType}
                 onChange={(event) => (
@@ -637,7 +637,7 @@ export function ProjectEvidenceSection({
             </label>
 
             <label className="grid gap-2 text-base font-medium text-[var(--paper-foreground)] md:col-span-2">
-              过程说明
+              产出说明
               <textarea
                 value={formState.description}
                 onChange={(event) => setFormState((state) => ({ ...state, description: event.target.value }))}
@@ -672,8 +672,8 @@ export function ProjectEvidenceSection({
           <div className="mt-4 rounded-xl border border-[var(--research-line)] bg-[var(--research-chip)] p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-base font-semibold text-[var(--paper-foreground)]">可选附件上传</p>
-                <p className="mt-1 text-sm text-[var(--research-muted)]">支持图片、视频、PDF、PPTX</p>
+                <p className="text-base font-semibold text-[var(--paper-foreground)]">附件（选填）</p>
+                <p className="mt-1 text-sm text-[var(--research-muted)]">支持图片、视频、PDF 和 PowerPoint 文件</p>
               </div>
               <button
                 type="button"
@@ -695,7 +695,7 @@ export function ProjectEvidenceSection({
             />
 
             <div className="mt-4 flex items-center justify-between gap-3 text-sm text-[var(--research-muted)]">
-              <span>附件队列</span>
+              <span>附件列表</span>
               <span>{draftAttachments.length}/{MAX_EVIDENCE_ATTACHMENTS}</span>
             </div>
 
@@ -728,7 +728,7 @@ export function ProjectEvidenceSection({
                         <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-[var(--paper-foreground)]">
                           <span className="max-w-full truncate">{attachmentName}</span>
                           <span className="shrink-0 text-[var(--research-muted)]">
-                            {isPrimary ? '主附件' : '支持材料'}
+                            {isPrimary ? '主附件' : '补充附件'}
                           </span>
                           {draftAttachment.status === 'pending' && (
                             <span className="shrink-0 text-[var(--research-muted)]">待上传</span>
@@ -811,7 +811,7 @@ export function ProjectEvidenceSection({
               className="research-button research-button-primary inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-base font-medium disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isSaving ? '保存中…' : '保存证据'}
+              {isSaving ? '保存中…' : '保存产出'}
             </button>
           </div>
         </form>
@@ -831,7 +831,7 @@ export function ProjectEvidenceSection({
             <div className="flex items-start gap-3">
               <AlertCircle className="mt-0.5 h-5 w-5 text-[var(--color-destructive)]" />
               <div>
-                <p className="text-base font-semibold text-[var(--paper-foreground)]">证据库加载失败</p>
+                <p className="text-base font-semibold text-[var(--paper-foreground)]">课题产出加载失败</p>
                 <p className="mt-1 text-base text-[var(--research-muted)]">{loadError}</p>
               </div>
             </div>
@@ -853,7 +853,7 @@ export function ProjectEvidenceSection({
             <ImageIcon className="h-5 w-5" />
           </div>
           <p className="mt-4 text-lg font-semibold text-[var(--paper-foreground)]">
-            {canManage ? '还没有研究证据' : '该课题还没有公开沉淀的研究证据'}
+            {canManage ? '还没有课题产出' : '暂无可查看的课题产出'}
           </p>
           {canManage && (
             <button
@@ -862,7 +862,7 @@ export function ProjectEvidenceSection({
               className="research-button research-button-primary mt-4 inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-base font-medium"
             >
               <Plus className="h-4 w-4" />
-              上传第一条研究证据
+              添加第一项产出
             </button>
           )}
         </div>
@@ -921,7 +921,7 @@ export function ProjectEvidenceSection({
                         type="button"
                         onClick={() => openEditForm(evidence)}
                         className="research-button rounded-lg p-2 text-[var(--research-muted)]"
-                        aria-label={`编辑证据 ${evidence.title}`}
+                        aria-label={`编辑产出 ${evidence.title}`}
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -929,7 +929,7 @@ export function ProjectEvidenceSection({
                         type="button"
                         onClick={() => setDeleteTarget(evidence)}
                         className="research-button rounded-lg p-2 text-[var(--color-destructive)]"
-                        aria-label={`删除证据 ${evidence.title}`}
+                        aria-label={`删除产出 ${evidence.title}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -982,7 +982,7 @@ export function ProjectEvidenceSection({
                           <FileText className="h-4 w-4 shrink-0" />
                           <span className="truncate">{getAttachmentLabel(attachment)}</span>
                           <span className="shrink-0 text-sm text-[var(--research-muted)]">
-                            {index === 0 ? '主附件' : '支持材料'}
+                            {index === 0 ? '主附件' : '补充附件'}
                           </span>
                           {fileSize && <span className="shrink-0 text-sm text-[var(--research-muted)]">{fileSize}</span>}
                         </a>
@@ -1004,9 +1004,9 @@ export function ProjectEvidenceSection({
 
       <ResearchConfirmDialog
         open={Boolean(deleteTarget)}
-        title="删除这条证据？"
-        description="删除后无法恢复，后续引用可能失去依据。"
-        confirmLabel="确认删除"
+        title="删除这项产出？"
+        description={`删除后将无法恢复「${deleteTarget?.title}」，请先确认是否还有人需要引用它。`}
+        confirmLabel="删除产出"
         cancelLabel="取消"
         onConfirm={() => void handleDeleteEvidence()}
         onCancel={() => {
